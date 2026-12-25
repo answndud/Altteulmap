@@ -87,6 +87,8 @@ export function useMapRoutePlaces({
   const activeRequestControllerRef = useRef<AbortController | null>(null);
   const shouldIgnoreFirstViewportSyncRef = useRef(false);
   const clusterFocusViewportLockUntilRef = useRef(0);
+  // 검색 조건 변경 요청이 지도 이동 요청에 밀려 취소돼도 선택 해제는 한 번 적용한다.
+  const pendingSelectionResetRef = useRef(false);
   const [isManualRefreshPending, setIsManualRefreshPending] = useState(false);
   const [, startViewportRefresh] = useTransition();
 
@@ -108,6 +110,7 @@ export function useMapRoutePlaces({
 
     shouldIgnoreFirstViewportSyncRef.current = searchScope === "viewport";
     lastViewportRequestPathRef.current = initialApiPath;
+    pendingSelectionResetRef.current = true;
     setViewport(initialViewport);
     setState((current) => ({
       status: "loading",
@@ -123,6 +126,7 @@ export function useMapRoutePlaces({
         }
 
         activeRequestControllerRef.current = null;
+        pendingSelectionResetRef.current = false;
         onResetSelectedPlace();
         setOptimisticClusterPlaces(null);
         setState({ status: "success", data, error: null });
@@ -243,7 +247,10 @@ export function useMapRoutePlaces({
 
           activeRequestControllerRef.current = null;
           setState({ status: "success", data, error: null });
-          onResetSelectedPlace();
+          if (pendingSelectionResetRef.current) {
+            pendingSelectionResetRef.current = false;
+            onResetSelectedPlace();
+          }
           setOptimisticClusterPlaces(null);
         } catch (error) {
           if (
