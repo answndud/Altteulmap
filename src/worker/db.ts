@@ -259,10 +259,6 @@ export function assertWorkerDatabaseReadEnabled(
   env: WorkerDatabaseBindings,
   label: string,
 ) {
-  if (isWorkerMockDataEnabled(env)) {
-    return;
-  }
-
   if (!getWorkerDatabaseConnection(env)) {
     throw new WorkerDatabaseUnavailableError(
       `${label} requires HYPERDRIVE or DATABASE_URL when USE_MOCK_DATA is not true.`,

@@ -83,9 +83,7 @@ export function logWorkerOperationalEvent(
     JSON.stringify({
       level: "error",
       event,
-      ...Object.fromEntries(
-        Object.entries(fields).filter(([, value]) => value !== undefined),
-      ),
+      ...fields,
     }),
   );
 }

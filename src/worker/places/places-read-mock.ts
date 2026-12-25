@@ -4,6 +4,7 @@ import type {
   WorkerPlaceDetailResult,
   WorkerPlaceViewer,
 } from "@/worker/places/places-read-types";
+import { getFilteredPlaces, getMapBounds, getPlaceById } from "@/features/places/queries";
 import { toPlacePreviewRecord } from "@/worker/places/places-read-mappers";
 import {
   getCappedMapListItems,
@@ -13,9 +14,6 @@ import {
 export async function listMockMapPlaces(
   query: PlaceQuery = {},
 ): Promise<WorkerMapPlacesResult> {
-  const { getFilteredPlaces, getMapBounds } = await import(
-    "@/features/places/queries"
-  );
   const allItems = getFilteredPlaces(query).map((place) =>
     toPlacePreviewRecord({
       internalId: place.id,
@@ -55,7 +53,6 @@ export async function getMockPlaceDetail(
   slug: string,
   viewer: WorkerPlaceViewer,
 ): Promise<WorkerPlaceDetailResult> {
-  const { getPlaceById } = await import("@/features/places/queries");
   const place = getPlaceById(slug);
 
   if (!place) {

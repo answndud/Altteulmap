@@ -108,7 +108,7 @@ test("클러스터 모드는 전체 행 대신 격자 집계를 쓰되 JS 클러
     assert.equal(result.markerMode, getMapMarkerMode(inBounds.length, 11, null));
     assert.equal(result.markerMode, "cluster", "시드 데이터가 클러스터 모드가 될 만큼 있어야 한다");
 
-    const expected = getClusterOnlyMapMarkers(inBounds, wide, null, 11).filter(
+    const expected = getClusterOnlyMapMarkers(inBounds, null, 11).filter(
       (marker) => marker.kind === "cluster",
     );
     const actual = result.mapMarkers.filter((marker) => marker.kind === "cluster");
