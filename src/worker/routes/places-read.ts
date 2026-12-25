@@ -302,6 +302,19 @@ export function registerPlacesReadRoutes(
         dependencies.noStoreHeaders,
       );
     }
+    // PostgreSQL 문자열은 NUL을 담을 수 없으므로 DB에 가기 전에 거절한다.
+    if (query?.includes("\0")) {
+      return c.json(
+        {
+          error: {
+            code: "INVALID_QUERY",
+            message: "검색어에 사용할 수 없는 문자가 있습니다.",
+          },
+        },
+        400,
+        dependencies.noStoreHeaders,
+      );
+    }
     const searchScope: PlaceSearchScope =
       query && searchParams.get("scope") === "global" ? "global" : "viewport";
     const bounds = parseMapBounds(searchParams);

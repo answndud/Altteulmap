@@ -1,9 +1,7 @@
 import {
   assertWorkerDatabaseReadEnabled,
-  isWorkerDatabaseConnectivityError,
   isWorkerDatabaseEnabled,
   isWorkerMockDataEnabled,
-  markWorkerDatabaseUnavailable,
   WorkerDatabaseUnavailableError,
   type WorkerDatabaseBindings,
   withWorkerDatabaseReadTimeout,
@@ -37,9 +35,6 @@ export async function listWorkerMapPlaces(
       listDatabaseMapPlaces(env, query),
     );
   } catch (error) {
-    if (isWorkerDatabaseConnectivityError(error)) {
-      markWorkerDatabaseUnavailable();
-    }
     console.error(
       "Failed to load worker map places from database.",
       error,
@@ -68,9 +63,6 @@ export async function getWorkerPlaceDetail(
       getDatabasePlaceDetail(env, slug, viewer),
     );
   } catch (error) {
-    if (isWorkerDatabaseConnectivityError(error)) {
-      markWorkerDatabaseUnavailable();
-    }
     console.error(
       "Failed to load worker place detail from database.",
       error,

@@ -24,6 +24,7 @@ import {
   closeWorkerDatabaseConnection,
   getWorkerDb,
   markWorkerDatabaseUnavailable,
+  resetWorkerDatabaseBreaker,
   withWorkerDatabaseConnection,
 } from "../../src/worker/db";
 import { assertTestDatabaseReady, getTestDatabaseUrl } from "./test-database";
@@ -211,16 +212,16 @@ async function loginAsAdmin(password: string, env: Record<string, unknown>) {
 }
 
 test("DB circuit breaker가 열려도 공개된 기본 비밀번호로 관리자 세션이 발급되지 않는다", async () => {
-  const globals = globalThis as { __altteulmapWorkerDbUnavailableUntil?: number };
-
-  markWorkerDatabaseUnavailable();
+  for (let failure = 0; failure < 3; failure += 1) {
+    markWorkerDatabaseUnavailable();
+  }
   try {
     const response = await loginAsAdmin("admin1234", workerEnv);
 
     assert.equal(response.status, 503);
     assert.equal((response.headers.get("set-cookie") ?? "").includes(AUTH_SESSION_COOKIE_NAME), false);
   } finally {
-    globals.__altteulmapWorkerDbUnavailableUntil = 0;
+    resetWorkerDatabaseBreaker();
   }
 });
 
