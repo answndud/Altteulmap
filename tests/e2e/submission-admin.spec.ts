@@ -153,7 +153,7 @@ test("장소를 등록하고 운영자가 승인하면 홈 검색에 노출된�
       .filter({ hasText: uniqueName })
       .first();
 
-    );
+    await expect(pendingCard).toBeVisible();
     await pendingCard.getByTestId("admin-latitude").fill(latitude);
     await pendingCard.getByTestId("admin-longitude").fill(longitude);
     await pendingCard.getByTestId("admin-approve-button").click();
