@@ -24,7 +24,7 @@ jobs:
           test -n "$SMOKE_PUBLIC_URL" || { echo "SMOKE_PUBLIC_URL secret is required"; exit 1; }
           curl --fail --silent --show-error --retry 2 --retry-delay 5 \
             "${SMOKE_PUBLIC_URL%/}/api/health?deep=1" | tee health.json
-          grep -q '"status":"ok"' health.json
+          jq -e '.status == "ok"' health.json > /dev/null
 
       - name: Keep scheduled workflows enabled
         env:
