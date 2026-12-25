@@ -12,7 +12,6 @@ export function useNaverMapKeyState() {
   const [runtimeNaverMapKeyId, setRuntimeNaverMapKeyId] = useState(
     buildTimeNaverMapKeyId,
   );
-  const [shouldBootMap, setShouldBootMap] = useState(false);
   const [status, setStatus] = useState<MapStatus>("loading");
   const naverMapKeyId = shouldUseLocalTileFallback ? "" : runtimeNaverMapKeyId;
 
@@ -23,7 +22,6 @@ export function useNaverMapKeyState() {
     }
 
     if (buildTimeNaverMapKeyId) {
-      setShouldBootMap(true);
       return;
     }
 
@@ -46,7 +44,6 @@ export function useNaverMapKeyState() {
 
         setRuntimeNaverMapKeyId(keyId);
         setStatus(keyId ? "loading" : "missing-key");
-        setShouldBootMap(Boolean(keyId));
       })
       .catch(() => {
         if (!isDisposed) {
@@ -61,9 +58,7 @@ export function useNaverMapKeyState() {
 
   return {
     naverMapKeyId,
-    shouldBootMap,
     shouldUseLocalTileFallback,
-    setShouldBootMap,
     setStatus,
     status,
   };

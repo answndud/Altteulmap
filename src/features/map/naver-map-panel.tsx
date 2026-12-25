@@ -19,7 +19,6 @@ import { useNaverMapContainerSize } from "@/features/map/use-naver-map-container
 import { useNaverMapKeyState } from "@/features/map/use-naver-map-key-state";
 import { useNaverMapMarkerRendering } from "@/features/map/use-naver-map-marker-rendering";
 import { useNaverMapPendingActions } from "@/features/map/use-naver-map-pending-actions";
-import { useNaverMapRuntimeError } from "@/features/map/use-naver-map-runtime-error";
 import { useNaverMapViewportFocus } from "@/features/map/use-naver-map-viewport-focus";
 import { useNaverMapWindowResizeSync } from "@/features/map/use-naver-map-window-resize-sync";
 import { useTransientMapMessage } from "@/features/map/use-transient-map-message";
@@ -117,9 +116,7 @@ function NaverMapPanelContent({
   const containerSize = useNaverMapContainerSize(mapContainerRef);
   const {
     naverMapKeyId,
-    shouldBootMap,
     shouldUseLocalTileFallback,
-    setShouldBootMap,
     setStatus,
     status,
   } = useNaverMapKeyState();
@@ -147,23 +144,9 @@ function NaverMapPanelContent({
   const showPreview = status !== "ready";
 
   const selectPlace = useCallback(
-    (place: PlacePreviewRecord) => {
-      if (naverMapKeyId) {
-        setShouldBootMap(true);
-      }
-
-      onSelectPlace?.(place);
-    },
-    [naverMapKeyId, onSelectPlace, setShouldBootMap],
+    (place: PlacePreviewRecord) => onSelectPlace?.(place),
+    [onSelectPlace],
   );
-  const requestMapBoot = useCallback(() => {
-    if (!naverMapKeyId) {
-      return false;
-    }
-
-    setShouldBootMap(true);
-    return true;
-  }, [naverMapKeyId, setShouldBootMap]);
   const clearMapInstance = useCallback(() => {
     markerInstancesRef.current.forEach((marker) => marker.setMap?.(null));
     markerInstancesRef.current = [];
@@ -207,6 +190,7 @@ function NaverMapPanelContent({
     locationMessage,
     runLocateCurrentPosition,
   } = useNaverMapActions({
+    canBootMap: Boolean(naverMapKeyId),
     currentLocationMarkerRef,
     emitViewportChange,
     failMap,
@@ -216,12 +200,6 @@ function NaverMapPanelContent({
     onClusterFocusViewport,
     pendingClusterFocusRef,
     pendingLocateCurrentPositionRef,
-    requestMapBoot,
-  });
-
-  useNaverMapRuntimeError({
-    failMap,
-    naverMapKeyId,
   });
 
   useNaverMapInitialization({
@@ -234,7 +212,6 @@ function NaverMapPanelContent({
     mapMarkers,
     naverMapKeyId,
     setStatus,
-    shouldBootMap,
   });
 
   useNaverMapPendingActions({
@@ -291,7 +268,7 @@ function NaverMapPanelContent({
       : status === "error"
         ? "지도를 불러오지 못해 임시 미리보기로 표시합니다."
         : showPreview
-          ? shouldBootMap
+          ? naverMapKeyId
             ? "지도를 불러오는 중입니다."
             : "지도를 준비하는 중입니다."
           : null;
@@ -311,11 +288,7 @@ function NaverMapPanelContent({
         />
 
         {showPreview ? (
-          <div
-            className="pointer-events-none absolute inset-0"
-            onPointerDownCapture={requestMapBoot}
-            onKeyDownCapture={requestMapBoot}
-          >
+          <div className="pointer-events-none absolute inset-0">
             <PreviewMap
               activePlaceId={activePlaceId ?? null}
               bounds={initialBounds}

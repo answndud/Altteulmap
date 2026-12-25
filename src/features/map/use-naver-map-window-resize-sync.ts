@@ -27,17 +27,8 @@ export function useNaverMapWindowResizeSync({
       return;
     }
 
-    const syncViewport = () => {
-      mapInstanceRef.current?.autoResize?.();
-      emitViewportChange();
-    };
-
-    syncViewport();
-    window.addEventListener("resize", syncViewport);
-
-    return () => {
-      window.removeEventListener("resize", syncViewport);
-    };
+    mapInstanceRef.current.autoResize?.();
+    emitViewportChange();
   }, [
     containerSize.height,
     containerSize.width,

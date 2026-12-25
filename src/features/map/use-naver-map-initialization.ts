@@ -32,7 +32,6 @@ type UseNaverMapInitializationOptions = {
   mapMarkers: PlaceMapMarkerRecord[];
   naverMapKeyId: string;
   setStatus: Dispatch<SetStateAction<MapStatus>>;
-  shouldBootMap: boolean;
 };
 
 export function useNaverMapInitialization({
@@ -45,12 +44,10 @@ export function useNaverMapInitialization({
   mapMarkers,
   naverMapKeyId,
   setStatus,
-  shouldBootMap,
 }: UseNaverMapInitializationOptions) {
   useEffect(() => {
     if (
       !naverMapKeyId ||
-      !shouldBootMap ||
       !mapContainerRef.current ||
       containerSize.width === 0 ||
       containerSize.height === 0 ||
@@ -60,7 +57,6 @@ export function useNaverMapInitialization({
     }
 
     let cancelled = false;
-    let resizeTimeoutId: number | null = null;
 
     loadNaverMapSdk(naverMapKeyId)
       .then((naver) => {
@@ -102,24 +98,10 @@ export function useNaverMapInitialization({
           map.fitBounds?.(new maps.LatLngBounds(southWest, northEast));
         }
 
-        const syncViewport = () => {
-          map.autoResize?.();
-          emitViewportChange();
-        };
-
+        // 이동, 확대, 크기 변경은 모두 idle로 끝난다.
         maps.Event.addListener(map, "idle", () => {
           emitViewportChange();
         });
-        maps.Event.addListener(map, "zoom_changed", () => {
-          window.requestAnimationFrame(syncViewport);
-        });
-        maps.Event.addListener(map, "dragend", () => {
-          window.requestAnimationFrame(syncViewport);
-        });
-
-        window.requestAnimationFrame(syncViewport);
-        window.setTimeout(syncViewport, 0);
-        resizeTimeoutId = window.setTimeout(syncViewport, 180);
         setStatus("ready");
       })
       .catch((error) => {
@@ -130,10 +112,6 @@ export function useNaverMapInitialization({
 
     return () => {
       cancelled = true;
-
-      if (resizeTimeoutId !== null) {
-        window.clearTimeout(resizeTimeoutId);
-      }
     };
   }, [
     containerSize.height,
@@ -146,6 +124,5 @@ export function useNaverMapInitialization({
     mapMarkers,
     naverMapKeyId,
     setStatus,
-    shouldBootMap,
   ]);
 }
