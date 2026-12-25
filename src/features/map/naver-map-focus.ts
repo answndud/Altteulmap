@@ -19,32 +19,22 @@ import type {
 } from "@/features/places/types";
 
 type PanToActivePlaceOptions = {
-  activePlace: PlaceMapPlaceMarkerRecord | null;
-  map: NaverMapInstance | null;
+  activePlace: PlaceMapPlaceMarkerRecord;
+  map: NaverMapInstance;
 };
 
 export function panNaverMapToActivePlace({
   activePlace,
   map,
 }: PanToActivePlaceOptions) {
-  if (!activePlace || !map) {
-    return true;
-  }
-
-  const LatLng = getLoadedNaverMapSdk()?.maps?.LatLng;
-
-  if (!LatLng) {
-    return false;
-  }
+  // 지도가 준비된 뒤에만 호출되므로 SDK와 LatLng는 있다.
+  const { LatLng } = getLoadedNaverMapSdk()!.maps;
 
   const currentViewport = getViewportFromMap(map);
 
-  if (isPlaceInsideViewport(activePlace, currentViewport)) {
-    return true;
+  if (!isPlaceInsideViewport(activePlace, currentViewport)) {
+    map.panTo?.(new LatLng(activePlace.latitude, activePlace.longitude));
   }
-
-  map.panTo?.(new LatLng(activePlace.latitude, activePlace.longitude));
-  return true;
 }
 
 type FocusNaverMapPlacesOptions = {
@@ -52,7 +42,7 @@ type FocusNaverMapPlacesOptions = {
   focusPlacesKey: string | null | undefined;
   initialBounds: PlaceBounds | null | undefined;
   lastFocusPlacesKeyRef: MutableRefObject<string | null>;
-  map: NaverMapInstance | null;
+  map: NaverMapInstance;
   mapMarkers: PlaceMapMarkerRecord[];
 };
 
@@ -64,20 +54,16 @@ export function focusNaverMapPlaces({
   map,
   mapMarkers,
 }: FocusNaverMapPlacesOptions) {
-  if (!map || !focusPlacesKey || mapMarkers.length === 0) {
-    return true;
+  if (!focusPlacesKey || mapMarkers.length === 0) {
+    return;
   }
 
   if (lastFocusPlacesKeyRef.current === focusPlacesKey) {
-    return true;
+    return;
   }
 
-  const maps = getLoadedNaverMapSdk()?.maps;
-  const LatLng = maps?.LatLng;
-
-  if (!LatLng || !maps) {
-    return false;
-  }
+  const { maps } = getLoadedNaverMapSdk()!;
+  const { LatLng } = maps;
 
   lastFocusPlacesKeyRef.current = focusPlacesKey;
 
@@ -101,6 +87,4 @@ export function focusNaverMapPlaces({
   window.setTimeout(() => {
     emitViewportChange();
   }, 100);
-
-  return true;
 }

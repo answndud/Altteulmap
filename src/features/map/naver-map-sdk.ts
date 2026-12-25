@@ -127,10 +127,7 @@ export function loadNaverMapSdk(keyId: string) {
     const callbackName = "__altteulmapNaverMapReady__";
     let settled = false;
     const timeoutId = window.setTimeout(() => {
-      cleanup();
-      document.getElementById(NAVER_MAP_SCRIPT_ID)?.remove();
-      naverMapSdkPromise = null;
-      reject(new Error("NAVER Maps SDK timed out while loading."));
+      settleError(new Error("NAVER Maps SDK timed out while loading."));
     }, NAVER_MAP_SDK_TIMEOUT_MS);
 
     const settleError = (error: Error) => {
@@ -166,20 +163,6 @@ export function loadNaverMapSdk(keyId: string) {
     sdkWindow.navermap_authFailure = () => {
       settleError(new Error("NAVER Maps authentication failed."));
     };
-
-    const existingScript = document.getElementById(
-      NAVER_MAP_SCRIPT_ID,
-    ) as HTMLScriptElement | null;
-
-    if (existingScript) {
-      existingScript.addEventListener(
-        "error",
-        () => settleError(new Error("Failed to load the NAVER Maps SDK script.")),
-        { once: true },
-      );
-
-      return;
-    }
 
     const script = document.createElement("script");
     script.id = NAVER_MAP_SCRIPT_ID;

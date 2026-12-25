@@ -40,14 +40,7 @@ export function useNaverMapViewportFocus({
     }
 
     try {
-      if (
-        !panNaverMapToActivePlace({
-          activePlace,
-          map: mapInstanceRef.current,
-        })
-      ) {
-        failMap("NAVER Maps LatLng API is unavailable.");
-      }
+      panNaverMapToActivePlace({ activePlace, map: mapInstanceRef.current });
     } catch (error) {
       failMap("Failed to move the NAVER map viewport.", error);
     }
@@ -59,18 +52,14 @@ export function useNaverMapViewportFocus({
     }
 
     try {
-      if (
-        !focusNaverMapPlaces({
-          emitViewportChange,
-          focusPlacesKey,
-          initialBounds,
-          lastFocusPlacesKeyRef,
-          map: mapInstanceRef.current,
-          mapMarkers,
-        })
-      ) {
-        failMap("NAVER Maps LatLng API is unavailable.");
-      }
+      focusNaverMapPlaces({
+        emitViewportChange,
+        focusPlacesKey,
+        initialBounds,
+        lastFocusPlacesKeyRef,
+        map: mapInstanceRef.current,
+        mapMarkers,
+      });
     } catch (error) {
       failMap("Failed to focus the NAVER map viewport.", error);
     }

@@ -73,23 +73,10 @@ export function PreviewMap({
   });
   const dataBounds = getPreviewBounds(markers);
   const shouldShowLocalTiles = isLocalMapFallbackHost();
-  const zoomScale =
-    shouldShowLocalTiles && enableLocalWheelZoom
-      ? 2 ** (localFallbackZoom - LOCAL_FALLBACK_TILE_ZOOM)
-      : 1;
-  const latRange =
-    Math.max(dataBounds.maxLat - dataBounds.minLat, 0.01) / zoomScale;
-  const lngRange =
-    Math.max(dataBounds.maxLng - dataBounds.minLng, 0.01) / zoomScale;
-  const bounds =
-    shouldShowLocalTiles && enableLocalWheelZoom
-      ? {
-          minLat: localFallbackCenter.latitude - latRange / 2,
-          maxLat: localFallbackCenter.latitude + latRange / 2,
-          minLng: localFallbackCenter.longitude - lngRange / 2,
-          maxLng: localFallbackCenter.longitude + lngRange / 2,
-        }
-      : dataBounds;
+  // 휠 확대·끌기는 로컬 타일 지도에서만 쓴다. 이때 마커 위치는 타일 좌표로 잡는다.
+  const isLocalInteractive = shouldShowLocalTiles && enableLocalWheelZoom;
+  const latRange = Math.max(dataBounds.maxLat - dataBounds.minLat, 0.01);
+  const lngRange = Math.max(dataBounds.maxLng - dataBounds.minLng, 0.01);
   const centerTilePoint = getTilePoint(localFallbackCenter, localFallbackZoom);
   // 마커 크기가 px이므로 캔버스도 실제 px이어야 늘어나지 않는다.
   const markerCanvasWidth = Math.max(1, localFallbackViewportSize.width);
@@ -103,17 +90,15 @@ export function PreviewMap({
         },
         localFallbackZoom,
       );
-      const top =
-        shouldShowLocalTiles && enableLocalWheelZoom
+      const top = isLocalInteractive
           ? localFallbackViewportSize.height / 2 +
             (markerTilePoint.y - centerTilePoint.y) * LOCAL_FALLBACK_TILE_SIZE
-          : (((bounds.maxLat - marker.latitude) / latRange) * 0.7 + 0.1) *
+          : (((dataBounds.maxLat - marker.latitude) / latRange) * 0.7 + 0.1) *
             markerCanvasHeight;
-      const left =
-        shouldShowLocalTiles && enableLocalWheelZoom
+      const left = isLocalInteractive
           ? localFallbackViewportSize.width / 2 +
             (markerTilePoint.x - centerTilePoint.x) * LOCAL_FALLBACK_TILE_SIZE
-          : (((marker.longitude - bounds.minLng) / lngRange) * 0.72 + 0.08) *
+          : (((marker.longitude - dataBounds.minLng) / lngRange) * 0.72 + 0.08) *
             markerCanvasWidth;
 
       return {
@@ -136,12 +121,12 @@ export function PreviewMap({
   }, []);
 
   useEffect(() => {
-    if (!shouldShowLocalTiles || !enableLocalWheelZoom) {
+    if (!isLocalInteractive) {
       return;
     }
 
     setLocalFallbackCenter(fallbackInitialCenter);
-  }, [enableLocalWheelZoom, fallbackInitialCenter, shouldShowLocalTiles]);
+  }, [fallbackInitialCenter, isLocalInteractive]);
 
   useEffect(() => {
     const previewMap = previewMapRef.current;
@@ -170,7 +155,7 @@ export function PreviewMap({
   useEffect(() => {
     const previewMap = previewMapRef.current;
 
-    if (!previewMap || !shouldShowLocalTiles || !enableLocalWheelZoom) {
+    if (!previewMap || !isLocalInteractive) {
       return;
     }
 
@@ -184,11 +169,11 @@ export function PreviewMap({
     return () => {
       previewMap.removeEventListener("wheel", handleWheel);
     };
-  }, [enableLocalWheelZoom, shouldShowLocalTiles, zoomLocalFallback]);
+  }, [isLocalInteractive, zoomLocalFallback]);
 
   const handleLocalPointerDown = useCallback(
     (event: PointerEvent<HTMLDivElement>) => {
-      if (!shouldShowLocalTiles || !enableLocalWheelZoom || event.button !== 0) {
+      if (!isLocalInteractive || event.button !== 0) {
         return;
       }
 
@@ -206,12 +191,7 @@ export function PreviewMap({
         startCenterTile: getTilePoint(localFallbackCenter, localFallbackZoom),
       };
     },
-    [
-      enableLocalWheelZoom,
-      localFallbackCenter,
-      localFallbackZoom,
-      shouldShowLocalTiles,
-    ],
+    [isLocalInteractive, localFallbackCenter, localFallbackZoom],
   );
 
   const handleLocalPointerMove = useCallback(

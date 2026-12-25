@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { createMapHref } from "@/client/features/map/map-query";
@@ -23,15 +23,11 @@ export function MapCategoryTray({
     0,
   );
   const [activeGroupSlug, setActiveGroupSlug] = useState(
-    selectedCategory?.parentSlug ?? categoryGroups[0]?.slug ?? null,
+    selectedCategory?.parentSlug ?? categoryGroups[0]!.slug,
   );
-  const activeGroup = useMemo(
-    () =>
-      categoryGroups.find((group) => group.slug === activeGroupSlug) ??
-      categoryGroups[0] ??
-      null,
-    [activeGroupSlug],
-  );
+  const activeGroup =
+    categoryGroups.find((group) => group.slug === activeGroupSlug) ??
+    categoryGroups[0]!;
 
   return (
     <div className="grid gap-4">
@@ -67,7 +63,7 @@ export function MapCategoryTray({
           </p>
           <div className="altteulmap-scroll-row">
             {categoryGroups.map((group) => {
-              const isGroupSelected = group.slug === activeGroup?.slug;
+              const isGroupSelected = group.slug === activeGroup.slug;
               const isGroupActive = group.children.some(
                 (category) => category.slug === activeCategory,
               );
@@ -100,47 +96,45 @@ export function MapCategoryTray({
         </div>
       </div>
 
-      {activeGroup ? (
-        <section className="grid gap-3 border-t border-[var(--altteul-surface-border)] pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-semibold text-[var(--altteul-text-strong)]">
-                {activeGroup.name}
-              </h3>
-              <p className="mt-1 text-xs text-[var(--altteul-text-tertiary)]">
-                세부 업종을 골라 결과를 바로 좁힙니다.
-              </p>
-            </div>
-            <span className="altteulmap-badge whitespace-nowrap px-2.5 py-1 text-xs font-medium">
-              {activeGroup.children.length}개 업종
-            </span>
+      <section className="grid gap-3 border-t border-[var(--altteul-surface-border)] pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-semibold text-[var(--altteul-text-strong)]">
+              {activeGroup.name}
+            </h3>
+            <p className="mt-1 text-xs text-[var(--altteul-text-tertiary)]">
+              세부 업종을 골라 결과를 바로 좁힙니다.
+            </p>
           </div>
+          <span className="altteulmap-badge whitespace-nowrap px-2.5 py-1 text-xs font-medium">
+            {activeGroup.children.length}개 업종
+          </span>
+        </div>
 
-          <div className="altteulmap-chip-grid">
-            {activeGroup.children.map((category) => {
-              const isActive = activeCategory === category.slug;
+        <div className="altteulmap-chip-grid">
+          {activeGroup.children.map((category) => {
+            const isActive = activeCategory === category.slug;
 
-              return (
-                <Link
-                  key={category.slug}
-                  to={createMapHref({
-                    category: category.slug,
-                    query: activeQuery,
-                    scope: activeSearchScope,
-                  })}
-                  className={`altteulmap-chip inline-flex min-w-0 items-center justify-center border px-3 py-2 text-center text-xs font-medium leading-tight break-keep transition sm:text-sm ${
-                    isActive
-                      ? "altteulmap-accent-chip"
-                      : "border-[var(--altteul-surface-border)] bg-[var(--altteul-bg-surface)] text-[var(--altteul-text-primary)] hover:bg-[var(--altteul-surface-fill-hover)]"
-                  }`}
-                >
-                  {category.name}
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
+            return (
+              <Link
+                key={category.slug}
+                to={createMapHref({
+                  category: category.slug,
+                  query: activeQuery,
+                  scope: activeSearchScope,
+                })}
+                className={`altteulmap-chip inline-flex min-w-0 items-center justify-center border px-3 py-2 text-center text-xs font-medium leading-tight break-keep transition sm:text-sm ${
+                  isActive
+                    ? "altteulmap-accent-chip"
+                    : "border-[var(--altteul-surface-border)] bg-[var(--altteul-bg-surface)] text-[var(--altteul-text-primary)] hover:bg-[var(--altteul-surface-fill-hover)]"
+                }`}
+              >
+                {category.name}
+              </Link>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }

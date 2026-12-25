@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { loadAdminSession } from "@/client/routes/admin/api";
 import type { LoadState } from "@/client/routes/admin/types";
 
 export function useAdminData<T>(load: () => Promise<T>) {
   const [state, setState] = useState<LoadState<T>>({ status: "loading" });
+  const [version, setVersion] = useState(0);
+  const reload = useCallback(() => setVersion((value) => value + 1), []);
 
   useEffect(() => {
     let active = true;
@@ -57,7 +59,7 @@ export function useAdminData<T>(load: () => Promise<T>) {
     return () => {
       active = false;
     };
-  }, [load]);
+  }, [load, version]);
 
-  return state;
+  return { reload, state };
 }

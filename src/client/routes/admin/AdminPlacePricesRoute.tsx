@@ -15,17 +15,14 @@ import { formatKrw, formatPriceText } from "@/features/places/price";
 
 export function AdminPlacePricesRoute() {
   const { id } = useParams();
-  const [version, setVersion] = useState(0);
   const loadPlacePriceDetail = useCallback(
-    () => {
-      void version;
-      return fetchJson<AdminPlacePriceDetail>(
+    () =>
+      fetchJson<AdminPlacePriceDetail>(
         `/api/admin/prices/places/${encodeURIComponent(id ?? "")}`,
-      );
-    },
-    [id, version],
+      ),
+    [id],
   );
-  const state = useAdminData(loadPlacePriceDetail);
+  const { reload, state } = useAdminData(loadPlacePriceDetail);
 
   return (
     <AdminFrame
@@ -67,7 +64,7 @@ export function AdminPlacePricesRoute() {
                           other.verificationStatus === "verified",
                       )}
                       disabled={data.source !== "database"}
-                      onChanged={() => setVersion((value) => value + 1)}
+                      onChanged={reload}
                     />
                   ))}
                 </div>

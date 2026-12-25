@@ -62,26 +62,6 @@ export function getPreviewBounds(
   };
 }
 
-function createPlaceDisplayMarker(
-  place: PlaceMapPlaceMarkerRecord,
-  isActive: boolean,
-  offsetX = 0,
-  offsetY = 0,
-  zIndex = isActive ? 1000 : 100,
-): PlaceDisplayMarker {
-  return {
-    kind: "place",
-    id: place.id,
-    latitude: place.latitude,
-    longitude: place.longitude,
-    isActive,
-    offsetX,
-    offsetY,
-    zIndex,
-    place,
-  };
-}
-
 export function getDisplayMarkers(
   mapMarkers: PlaceMapMarkerRecord[],
   activePlaceId: string | null,
@@ -135,13 +115,17 @@ export function getDisplayMarkers(
     const isActive = marker.id === activePlaceId;
     const offset = offsets.get(marker.id) ?? { x: 0, y: 0, zIndex: 100 };
 
-    return createPlaceDisplayMarker(
-      marker,
+    return {
+      kind: "place",
+      id: marker.id,
+      latitude: marker.latitude,
+      longitude: marker.longitude,
       isActive,
-      offset.x,
-      offset.y,
-      isActive ? 1000 : offset.zIndex,
-    );
+      offsetX: offset.x,
+      offsetY: offset.y,
+      zIndex: isActive ? 1000 : offset.zIndex,
+      place: marker,
+    };
   }) satisfies MapDisplayMarker[];
 }
 

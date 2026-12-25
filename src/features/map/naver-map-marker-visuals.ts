@@ -1,4 +1,4 @@
-import type { getLoadedNaverMapSdk } from "@/features/map/naver-map-sdk";
+import type { NaverMapsSdk } from "@/features/map/naver-map-sdk";
 import type { PlacePreviewRecord } from "@/features/places/types";
 import { formatPriceText } from "@/features/places/price";
 
@@ -9,15 +9,6 @@ type PlaceMarkerPriceInput = Pick<
 
 export function formatMarkerCount(count: number) {
   return new Intl.NumberFormat("ko-KR").format(count);
-}
-
-function escapeHtml(value: string) {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
 }
 
 export function getPlaceMarkerVisual(
@@ -67,22 +58,41 @@ export function getClusterMarkerVisual(placeCount: number) {
   };
 }
 
+export function getClusterMarkerSizeClass(placeCount: number) {
+  if (placeCount >= 100) {
+    return "altteulmap-cluster-marker--lg";
+  }
+
+  return placeCount >= 20
+    ? "altteulmap-cluster-marker--md"
+    : "altteulmap-cluster-marker--sm";
+}
+
+export function getPlaceMarkerToneClass(
+  place: PlaceMarkerPriceInput,
+  isActive: boolean,
+) {
+  if (isActive) {
+    return "altteulmap-marker-icon--active";
+  }
+
+  return place.verificationStatus === "verified"
+    ? "altteulmap-marker-icon--verified"
+    : "altteulmap-marker-icon--unverified";
+}
+
 function createPlaceMarkerIconHtml(
   place: PlaceMarkerPriceInput,
   isActive: boolean,
 ) {
-  const safeLabel = escapeHtml(formatPriceText(place.representativePriceAmount));
-  const toneClass = isActive
-    ? "altteulmap-marker-icon--active"
-    : place.verificationStatus === "verified"
-      ? "altteulmap-marker-icon--verified"
-      : "altteulmap-marker-icon--unverified";
+  const label = formatPriceText(place.representativePriceAmount);
+  const toneClass = getPlaceMarkerToneClass(place, isActive);
 
   return `
     <div class="altteulmap-marker-icon ${toneClass}">
       <span class="altteulmap-marker-icon__tail"></span>
       <span class="altteulmap-marker-icon__label">
-        ${safeLabel}
+        ${label}
       </span>
     </div>
   `;
@@ -91,16 +101,9 @@ function createPlaceMarkerIconHtml(
 export function createMapMarkerIcon(
   place: PlaceMarkerPriceInput,
   isActive: boolean,
-  naver: ReturnType<typeof getLoadedNaverMapSdk>,
-  offset = { x: 0, y: 0 },
+  { Point, Size }: NaverMapsSdk["maps"],
+  offset: { x: number; y: number },
 ) {
-  const Point = naver?.maps.Point;
-  const Size = naver?.maps.Size;
-
-  if (!Point || !Size) {
-    return undefined;
-  }
-
   const visual = getPlaceMarkerVisual(place, isActive);
 
   return {
@@ -121,12 +124,7 @@ export function formatClusterMinPrice(amount: number | undefined) {
 function createClusterIconHtml(placeCount: number, minPriceAmount?: number) {
   const priceLabel = formatClusterMinPrice(minPriceAmount);
 
-  const sizeClass =
-    placeCount >= 100
-      ? "altteulmap-cluster-marker--lg"
-      : placeCount >= 20
-        ? "altteulmap-cluster-marker--md"
-        : "altteulmap-cluster-marker--sm";
+  const sizeClass = getClusterMarkerSizeClass(placeCount);
 
   return `
     <div class="altteulmap-cluster-marker ${sizeClass}">
@@ -140,16 +138,9 @@ function createClusterIconHtml(placeCount: number, minPriceAmount?: number) {
 
 export function createClusterMarkerIcon(
   placeCount: number,
-  naver: ReturnType<typeof getLoadedNaverMapSdk>,
+  { Point, Size }: NaverMapsSdk["maps"],
   minPriceAmount?: number,
 ) {
-  const Point = naver?.maps.Point;
-  const Size = naver?.maps.Size;
-
-  if (!Point || !Size) {
-    return undefined;
-  }
-
   const visual = getClusterMarkerVisual(placeCount);
 
   return {
