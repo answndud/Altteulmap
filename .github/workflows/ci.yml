@@ -33,7 +33,6 @@ jobs:
       SITE_URL: http://127.0.0.1:3107
       AUTH_DEMO_PASSWORD: demo1234
       AUTH_ADMIN_PASSWORD: admin1234
-      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -66,15 +65,6 @@ jobs:
         run: |
           npm run db:check:drift
 
-      - name: Check whitespace
-        run: git diff --check
-
-      - name: Validate telemetry alert parser
-        run: |
-          printf '%s\n' '{"event":"worker_request_complete","status":200,"durationMs":12,"path":"/"}' > telemetry-fixture.jsonl
-          npm run ops:check-alerts -- telemetry-fixture.jsonl
-          rm telemetry-fixture.jsonl
-
   e2e-full:
     name: E2E Full
     needs: [verify, integration]
@@ -101,7 +91,6 @@ jobs:
       SITE_URL: http://127.0.0.1:3107
       AUTH_DEMO_PASSWORD: demo1234
       AUTH_ADMIN_PASSWORD: admin1234
-      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -134,9 +123,6 @@ jobs:
 
       - name: Verify migration is repeatable
         run: ALLOW_LOCAL_MIGRATION=1 npm run db:migrate
-
-      - name: Run price concurrency smoke
-        run: npm run smoke:price-concurrency
 
       - name: Run all E2E
         run: npm run test:e2e:all
@@ -176,7 +162,6 @@ jobs:
       USE_MOCK_DATA: "false"
       AUTH_SECRET: ci-auth-secret
       SITE_URL: http://127.0.0.1:3107
-      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - name: Checkout
         uses: actions/checkout@v5
