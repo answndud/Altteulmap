@@ -59,6 +59,7 @@ export function MapMobileSurfaces({
       {selectedPlace && !isDesktopLayout ? (
         <div className="xl:hidden">
           <PlaceDetailSheet
+            key={selectedPlace.id}
             bookmarked={bookmarkedPlaceIds.has(selectedPlace.id)}
             loginHref={loginHref}
             place={selectedPlace}

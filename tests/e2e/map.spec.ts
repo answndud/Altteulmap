@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { DEMO_EMAIL, DEMO_PASSWORD, loginWithCredentials } from "./helpers/auth";
 import { pickSearchablePlace } from "./helpers/place";
 
 const SEOUL_BOOTSTRAP_BOUNDS = {
@@ -350,4 +351,59 @@ test("홈에서 인기 장소 섹션이 보이고 상세 패널을 열 수 있�
     .toContain("source=detail_sheet");
   const detailShareCall = await getLatestShareCall(page);
   expect(detailShareCall?.title).toContain(expectedPlaceName);
+});
+
+test("B80: 시트를 연 채 다른 장소를 고르면 그 장소의 좋아요·저장 상태를 보여준다", async ({ page }) => {
+  await loginWithCredentials(page, {
+    callbackUrl: "/",
+    email: DEMO_EMAIL,
+    password: DEMO_PASSWORD,
+  });
+  await expect(page).toHaveURL(/\/$/);
+
+  const response = await page.request.get("/api/places/map?query=%EA%B9%80&scope=global");
+  const [first, second] = ((await response.json()) as { items: Array<{ id: string }> }).items;
+
+  // 앞선 실행의 상태가 남아 있어도 같은 출발점에서 시작한다.
+  for (const place of [first!, second!]) {
+    const headers = { Origin: new URL(page.url()).origin };
+    await page.request.put(`/api/places/${place.id}/reaction`, { data: { reaction: null }, headers });
+    await page.request.put(`/api/bookmarks/${place.id}`, { data: { bookmarked: false }, headers });
+  }
+
+  await page.getByTestId("search-scope-global").check({ force: true });
+  await page.getByTestId("place-search-input").fill("김");
+  await page.getByTestId("place-search-submit").click();
+
+  const sheet = page.getByTestId("place-detail-sheet");
+  const like = sheet.getByTestId("reaction-like-button");
+  const likeCount = sheet.getByTestId("reaction-like-count");
+  const bookmark = sheet.getByTestId(`bookmark-toggle-${second!.id}`);
+  const secondListCount = page.getByTestId(`place-list-like-count-${second!.id}`);
+
+  await expect(sheet).toHaveCount(0);
+  await page.getByTestId(`place-list-item-open-${first!.id}`).click();
+  const firstCount = parseCount(await likeCount.textContent());
+  await like.click();
+  await expect(likeCount).toHaveText(String(firstCount + 1));
+  await sheet.getByTestId(`bookmark-toggle-${first!.id}`).click();
+  await expect(sheet.getByTestId(`bookmark-toggle-${first!.id}`)).toHaveText("저장됨");
+
+  const expectedCount = parseCount(await secondListCount.textContent());
+  await page.getByTestId(`place-list-item-open-${second!.id}`).click();
+
+  await expect(likeCount).toHaveText(String(expectedCount));
+  await expect(bookmark).toHaveText("저장");
+
+  const reactionRequest = page.waitForRequest((request) =>
+    request.method() === "PUT" && request.url().includes(`/api/places/${second!.id}/reaction`),
+  );
+  await like.click();
+  expect((await reactionRequest).postDataJSON()).toEqual({ reaction: "like" });
+
+  const bookmarkRequest = page.waitForRequest((request) =>
+    request.method() === "PUT" && request.url().includes(`/api/bookmarks/${second!.id}`),
+  );
+  await bookmark.click();
+  expect((await bookmarkRequest).postDataJSON()).toEqual({ bookmarked: true });
 });
