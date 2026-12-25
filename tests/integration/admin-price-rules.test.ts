@@ -49,6 +49,23 @@ test("확인된 항목이 없으면 확인 전 항목도 대표가 된다", asyn
   assert.equal((await itemsOf(place.id))[0]?.isRepresentative, true);
 });
 
+test("이름을 바꾼 항목에 연결된 대기 제보를 승인해도 이름은 유지된다", async () => {
+  const place = await fixtures.place();
+  const item = await fixtures.item(place.id, "새 이름");
+  await approve(await fixtures.report(place.id, "옛 이름", { priceItemId: item }));
+
+  assert.deepEqual((await itemsOf(place.id)).map((row) => [row.label, row.amount]), [["새 이름", 6000]]);
+});
+
+test("옛 이름의 항목이 다시 생겼어도 연결된 대기 제보 승인은 성공한다", async () => {
+  const place = await fixtures.place();
+  const item = await fixtures.item(place.id, "새 이름");
+  await fixtures.item(place.id, "옛 이름");
+  await approve(await fixtures.report(place.id, "옛 이름", { priceItemId: item }));
+
+  assert.deepEqual((await itemsOf(place.id)).map((row) => row.label).sort(), ["새 이름", "옛 이름"]);
+});
+
 test("같은 제보자의 두 제보가 모두 승인돼도 unverified다", async () => {
   const place = await fixtures.place();
   const reporterVisitorId = crypto.randomUUID();

@@ -184,14 +184,10 @@ export async function moderateWorkerPriceReport(
         sql`case when ${isOlder} then ${column} else ${next} end`;
       // 오래된 제보라도 현재 가격과 금액이 같으면 검증 근거가 된다.
       const isOtherPrice = sql`${isOlder} and ${priceItems.amount} <> ${existingReport.amount}`;
+      // 제보 뒤에 운영자가 항목 이름을 바꿨을 수 있어 label·normalizedLabel은 덮어쓰지 않는다.
       const [updatedPriceItem] = await tx
         .update(priceItems)
         .set({
-          label: unlessOlder(priceItems.label, existingReport.label),
-          normalizedLabel: unlessOlder(
-            priceItems.normalizedLabel,
-            existingReport.normalizedLabel,
-          ),
           amount: unlessOlder(priceItems.amount, existingReport.amount),
           unitLabel: unlessOlder(priceItems.unitLabel, existingReport.unitLabel),
           isActive: unlessOlder(priceItems.isActive, true),
