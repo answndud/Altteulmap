@@ -15,7 +15,6 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["html"]] : [["list"]],
   use: {
     baseURL,
-    trace: "on-first-retry",
     screenshot: "only-on-failure",
     video: "retain-on-failure",
   },

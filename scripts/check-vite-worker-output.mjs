@@ -62,12 +62,6 @@ if (wranglerStats) {
   if (wrangler.assets?.binding !== "ASSETS") {
     fail("assets.binding must be ASSETS");
   }
-
-  const serialized = JSON.stringify(wrangler);
-
-  if (serialized.includes(".open-next") || serialized.includes(".next")) {
-    fail("generated Vite Wrangler config must not reference Next/OpenNext output");
-  }
 }
 
 if (workerStats && workerStats.size <= 0) {

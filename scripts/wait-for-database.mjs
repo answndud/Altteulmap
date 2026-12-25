@@ -5,15 +5,14 @@ import postgres from "postgres";
 import { loadEnvFilesWithShellPrecedence } from "./lib/load-env-files.mjs";
 
 loadEnvFilesWithShellPrecedence({
-  cwd: process.cwd(),
   filenames: [".env", ".env.local"],
 });
 
 const databaseUrl = process.env.DATABASE_URL ??
   "postgresql://postgres:postgres@127.0.0.1:5432/altteulmap";
-const timeoutMs = Number(process.env.DB_READY_TIMEOUT_MS ?? 30_000);
-const intervalMs = Number(process.env.DB_READY_INTERVAL_MS ?? 500);
-const deadline = Date.now() + (Number.isFinite(timeoutMs) ? timeoutMs : 30_000);
+const timeoutMs = 30_000;
+const intervalMs = 500;
+const deadline = Date.now() + timeoutMs;
 
 function wait(milliseconds) {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -50,7 +49,7 @@ async function main() {
       process.stdout.write(`[db-ready] ready: ${target}\n`);
       return;
     } catch {
-      await wait(Math.max(100, Number.isFinite(intervalMs) ? intervalMs : 500));
+      await wait(intervalMs);
     }
   }
 

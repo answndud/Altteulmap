@@ -1,8 +1,7 @@
 import net from "node:net";
-import process from "node:process";
 import { rmSync } from "node:fs";
 
-const port = Number(process.env.E2E_PORT ?? 3107);
+const port = 3107;
 
 function isPortInUse() {
   return new Promise((resolve) => {

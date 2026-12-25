@@ -9,7 +9,6 @@ const projectRoot = process.cwd();
 const outputDir = path.join(projectRoot, "docs", "readme");
 
 loadEnvFilesWithShellPrecedence({
-  cwd: projectRoot,
   filenames: [".env", ".env.local", ".env.production.local"],
 });
 
@@ -74,9 +73,6 @@ async function captureSubmit(browser) {
   await page.getByTestId("place-submit-form").waitFor({ state: "visible" });
 
   await page.getByTestId("submit-name").fill("보문분식");
-  if ((await page.getByTestId("submit-business-name").count()) > 0) {
-    await page.getByTestId("submit-business-name").fill("보문분식 본점");
-  }
   await page.getByTestId("submit-category").selectOption("bunsik");
   await page.getByTestId("submit-district").fill("서울 성북구");
   await page.getByTestId("submit-road-address").fill("서울 성북구 보문로 123");
