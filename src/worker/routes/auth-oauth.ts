@@ -174,6 +174,15 @@ export function registerAuthOAuthRoutes(
         }),
       );
 
+      if (syncedUser === "PASSWORD_ACCOUNT_EXISTS") {
+        return redirectToLoginError(
+          c.req.raw,
+          c.env,
+          "OAuthPasswordAccountExists",
+          decodedState.callbackUrl,
+        );
+      }
+
       if (!syncedUser) {
         return redirectToLoginError(
           c.req.raw,
