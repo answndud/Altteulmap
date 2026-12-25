@@ -1,0 +1,48 @@
+base_db email='bm100@load.test' conc=6: OLD reqs=101 p50=23205 max=23272 KB=187 failed=0 | NEW reqs=1 p50=1337 max=1338 KB=58 ratio=17.4x sameIds=true n=2 
+base_db email='bm50@load.test' conc=40: OLD reqs=51 p50=3998 max=3998 KB=90 failed=0 | NEW reqs=1 p50=1308 max=1310 KB=29 ratio=3.1x sameIds=true n=3 
+base_db email='bm100@load.test' conc=40: OLD reqs=101 p50=5243 max=5377 KB=187 failed=0 | NEW reqs=1 p50=1336 max=1337 KB=58 ratio=3.9x sameIds=true n=3 
+base_db 6791 stats OLD (Promise.all)            p50=1104 p95=1105 n=5 KB=0.8
+base_db 6791 stats serial (Hyperdrive-like)     p50=2193 p95=2195 n=5 KB=0.7
+base_db 6791 stats NEW one statement            p50=1101 p95=1102 n=5 KB=0.7
+base_db 6791 admin places OLD                   p50=1647 p95=1648 n=5 KB=0.1
+base_db 6791 admin places NEW one stmt          p50=1101 p95=1102 n=5 KB=0.0
+base_db 6791 admin reports OLD                  p50=1282 p95=1282 n=5 KB=0.1
+base_db 6791 admin reports NEW page50+counts    p50=1100 p95=1101 n=5 KB=0.0
+base_db 6791 detail normal OLD                  p50=919 p95=921 n=5 KB=1.2
+base_db 6791 detail normal NEW                  p50=739 p95=740 n=5 KB=2.0
+huge_db 6791 stats OLD (Promise.all)            p50=1362 p95=1457 n=5 KB=1.0
+huge_db 6791 stats serial (Hyperdrive-like)     p50=2469 p95=2501 n=5 KB=0.9
+huge_db 6791 stats NEW one statement            p50=1257 p95=1327 n=5 KB=0.9
+huge_db 6791 admin places OLD                   p50=2420 p95=2426 n=5 KB=0.2
+/home/user/Altteulmap/node_modules/src/pg-core/session.ts:73
+				throw new DrizzleQueryError(queryString, params, e as Error);
+				      ^
+
+DrizzleQueryError: Failed query: select "users"."id", "users"."email", "users"."nickname", "users"."role", "auth_sessions"."expires" from "auth_sessions" inner join "users" on "users"."id" = "auth_sessions"."user_id" where ("auth_sessions"."session_token" = $1 and "auth_sessions"."expires" > $2) limit $3
+params: 590fe9ecb676e93e1c47b707ebe9b5fb2cdf68969aaf9e033a799bc2c432c788,2026-12-25T02:01:32.704Z,1
+    at PostgresJsPreparedQuery.queryWithCache (/home/user/Altteulmap/node_modules/src/pg-core/session.ts:73:11)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async <anonymous> (/home/user/Altteulmap/node_modules/src/postgres-js/session.ts:58:17)
+    at async getSessionFromRequest (/home/user/Altteulmap/src/worker/auth/session.ts:213:17)
+    at async <anonymous> (/tmp/claude-0/s/628887512362/scratchpad/dbread/e2e.ts:14:126)
+    at async <anonymous> (/home/user/Altteulmap/src/worker/db.ts:246:14)
+    at async <anonymous> (/tmp/claude-0/s/628887512362/scratchpad/dbread/e2e.ts:14:71)
+    at async <anonymous> (/tmp/claude-0/s/628887512362/scratchpad/dbread/e2e.ts:22:154) {
+  query: 'select "users"."id", "users"."email", "users"."nickname", "users"."role", "auth_sessions"."expires" from "auth_sessions" inner join "users" on "users"."id" = "auth_sessions"."user_id" where ("auth_sessions"."session_token" = $1 and "auth_sessions"."expires" > $2) limit $3',
+  params: [
+    '590fe9ecb676e93e1c47b707ebe9b5fb2cdf68969aaf9e033a799bc2c432c788',
+    '2026-12-25T02:01:32.704Z',
+    1
+  ],
+  cause: Error: connect ECONNREFUSED 127.0.0.1:6791
+      at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1638:16)
+      at TCPConnectWrap.callbackTrampoline (node:internal/async_hooks:130:17) {
+    errno: -111,
+    code: 'ECONNREFUSED',
+    syscall: 'connect',
+    address: '127.0.0.1',
+    port: 6791
+  }
+}
+
+Node.js v22.24.0

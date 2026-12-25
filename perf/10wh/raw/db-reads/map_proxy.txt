@@ -1,0 +1,44 @@
+1
+== preview kept
+z11          old p50=1074 p95=1076 KB=100 gz=18 | new p50=1074 p95=1076 KB=100 gz=18 n=3 items 100->100 count 500/500 markersEqual=true top100same=true 
+G 서울         old p50=1205 p95=1213 KB=569 gz=94 | new p50=1457 p95=1463 KB=351 gz=58 n=3 items 502->100 count 502/502 markersEqual=true top100same=false 
+G 가          old p50=1483 p95=1491 KB=1162 gz=196 | new p50=1919 p95=1925 KB=673 gz=111 n=3 items 1000->100 count 1000/1000 markersEqual=true top100same=false 
+V 김밥 z11     old p50=941 p95=941 KB=37 gz=4 | new p50=959 p95=959 KB=32 gz=4 n=3 items 34->34 count 34/34 markersEqual=false top100same=false 
+== NOPREV
+z11          old p50=1073 p95=1073 KB=100 gz=18 | new p50=1008 p95=1009 KB=58 gz=11 n=3 items 100->100 count 500/500 markersEqual=false top100same=true
+Command did not complete within its 120s timeout and was moved to the background (ID: b9cappthu). Output is being written to: /tmp/claude-0/-home-user-Altteulmap/12f4a710-1b16-5bed-bb1c-38ed71c06a16/tasks/b9cappthu.output. You will be notified when it completes. If it is still running after 30m in the background, it will be stopped and you will be notified. It is running now: do not start a second copy while it runs. To check interim output, use Read on that file path.
+Session cwd remains /home/user/Altteulmap; directory changes made by the backgrounded command do not apply to subsequent commands.
+=====
+1
+== preview kept
+z11          old p50=1074 p95=1076 KB=100 gz=18 | new p50=1074 p95=1076 KB=100 gz=18 n=3 items 100->100 count 500/500 markersEqual=true top100same=true 
+G 서울         old p50=1205 p95=1213 KB=569 gz=94 | new p50=1457 p95=1463 KB=351 gz=58 n=3 items 502->100 count 502/502 markersEqual=true top100same=false 
+G 가          old p50=1483 p95=1491 KB=1162 gz=196 | new p50=1919 p95=1925 KB=673 gz=111 n=3 items 1000->100 count 1000/1000 markersEqual=true top100same=false 
+V 김밥 z11     old p50=941 p95=941 KB=37 gz=4 | new p50=959 p95=959 KB=32 gz=4 n=3 items 34->34 count 34/34 markersEqual=false top100same=false 
+== NOPREV
+z11          old p50=1073 p95=1073 KB=100 gz=18 | new p50=1008 p95=1009 KB=58 gz=11 n=3 items 100->100 count 500/500 markersEqual=false top100same=true 
+G 서울         old p50=1208 p95=1208 KB=569 gz=94 | new p50=1035 p95=1035 KB=77 gz=16 n=3 items 502->100 count 502/502 markersEqual=false top100same=false 
+G 가          old p50=1488 p95=1489 KB=1162 gz=196 | new p50=1084 p95=1084 KB=125 gz=26 n=3 items 1000->100 count 1000/1000 markersEqual=false top100same=false 
+V 김밥 z11     old p50=937 p95=941 KB=37 gz=4 | new p50=957 p95=961 KB=32 gz=4 n=3 items 34->34 count 34/34 markersEqual=false top100same=false 
+== NOPREV huge
+z11          old p50=1172 p95=1208 KB=115 gz=18 | new p50=1065 p95=1088 KB=60 gz=13 n=3 items 100->100 count 48576/48576 markersEqual=false top100same=true 
+z7           old p50=1725 p95=1744 KB=392 gz=46 | new p50=1103 p95=1109 KB=86 gz=20 n=3 items 100->100 count 98020/98020 markersEqual=false top100same=true 
+G 김밥         old p50=2689 p95=2752 KB=2234 gz=243 | new p50=1476 p95=1785 KB=136 gz=28 n=3 items 2000->100 count 5302/5302 markersEqual=false top100same=true 
+G 서울         old p50=2648 p95=2805 KB=2118 gz=359 | new p50=1429 p95=1468 KB=121 gz=27 n=3 items 2000->100 count 48814/48814 markersEqual=false top100same=true 
+
+[exited with code 124]
+base_db email='bm5@load.test' conc=6: OLD reqs=6 p50=2595 max=2607 KB=8 failed=0 | NEW reqs=1 p50=1284 max=1286 KB=3 ratio=2.0x sameIds=true n=3 
+base_db email='bm20@load.test' conc=6: OLD reqs=21 p50=6453 max=6498 KB=39 failed=0 | NEW reqs=1 p50=1292 max=1297 KB=12 ratio=5.0x sameIds=true n=3 
+ 01:37:42 up 23 min,  0 user,  load average: 1.24, 2.05, 1.44
+total 44
+drwx------ 8 root root 4096 Dec 25 01:25 .
+drwx------ 3 root root 4096 Dec 25 01:14 ..
+-rw-r--r-- 1 root root 3332 Dec 25 01:25 BRIEF.md
+drwxr-xr-x 6 root root 4096 Dec 25 01:25 archive
+-rw-r--r-- 1 root root    0 Dec 25 01:22 bench.lock
+drwxr-xr-x 2 root root 4096 Dec 25 01:33 dbread
+drwxr-xr-x 5 root root 4096 Dec 25 01:37 fe
+drwxr-xr-x 2 root root 4096 Dec 25 01:21 harness
+-rw-r--r-- 1 root root 5953 Dec 25 01:17 scale.sql
+drwxr-xr-x 5 root root 4096 Dec 25 01:36 wk
+drwxr-xr-x 2 root root 4096 Dec 25 01:37 wr

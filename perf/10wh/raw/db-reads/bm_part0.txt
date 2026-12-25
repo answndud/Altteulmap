@@ -1,0 +1,6 @@
+base_db email='bm5@load.test' conc=6: OLD reqs=6 p50=2595 max=2607 KB=8 failed=0 | NEW reqs=1 p50=1284 max=1286 KB=3 ratio=2.0x sameIds=true n=3 
+base_db email='bm20@load.test' conc=6: OLD reqs=21 p50=6453 max=6498 KB=39 failed=0 | NEW reqs=1 p50=1292 max=1297 KB=12 ratio=5.0x sameIds=true n=3 
+base_db email='bm50@load.test' conc=6: OLD reqs=51 p50=12928 max=12943 KB=90 failed=0 | NEW reqs=1 p50=1313 max=1318 KB=29 ratio=9.8x sameIds=true n=3 
+base_db email='bm20@load.test' conc=100: OLD reqs=21 p50=2622 max=2648 KB=39 failed=0 | NEW reqs=1 p50=1293 max=1293 KB=12 ratio=2.0x sameIds=true n=3 
+
+[exited with code 144]
