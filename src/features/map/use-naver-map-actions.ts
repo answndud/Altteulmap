@@ -54,14 +54,16 @@ export function useNaverMapActions({
       const { maps } = getLoadedNaverMapSdk()!;
 
       try {
-        const nextCenter = new maps.LatLng(marker.latitude, marker.longitude);
         const currentZoom = mapInstanceRef.current.getZoom?.() ?? 13;
         const nextZoom = Math.min(getClusterFocusZoom(marker, currentZoom), 17);
 
-        onClusterFocusViewport?.(
-          getClusterViewport(marker, nextZoom),
-          marker.previewPlaces,
+        const nextViewport = getClusterViewport(marker, nextZoom);
+        const nextCenter = new maps.LatLng(
+          nextViewport.center.lat,
+          nextViewport.center.lng,
         );
+
+        onClusterFocusViewport?.(nextViewport, marker.previewPlaces);
         mapInstanceRef.current.setCenter?.(nextCenter);
         mapInstanceRef.current.setZoom?.(nextZoom);
         mapInstanceRef.current.panTo?.(nextCenter);
