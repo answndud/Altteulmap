@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -34,16 +33,9 @@ export function MobilePlaceListSheet({
 }) {
   const [dragStartY, setDragStartY] = useState<number | null>(null);
   const openSheet = () => onModeChange("peek");
-  const renderMobilePortal = (content: ReactNode) => {
-    if (typeof document === "undefined") {
-      return content;
-    }
-
-    return createPortal(content, document.body);
-  };
 
   if (mode === "hidden") {
-    return renderMobilePortal(
+    return createPortal(
       <div
         className="pointer-events-auto fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-[2147483647] flex justify-center xl:hidden"
         onClickCapture={openSheet}
@@ -65,7 +57,8 @@ export function MobilePlaceListSheet({
           </span>
         </button>
       </div>,
-    );
+    document.body,
+  );
   }
 
   const isExpanded = mode === "expanded";
@@ -219,5 +212,7 @@ export function MobilePlaceListSheet({
     </section>
   );
 
-  return renderMobilePortal(sheet);
+  return createPortal(sheet,
+    document.body,
+  );
 }
