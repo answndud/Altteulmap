@@ -745,3 +745,10 @@ test("B79: 목록의 저장 버튼도 실패를 알리고 401이면 로그인으
   await button.click();
   await expect(page).toHaveURL(/\/login/);
 });
+
+test("B126: 버튼과 입력창에 글자 크기 유틸리티가 적용된다", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("place-search-submit")).toHaveCSS("font-size", "14px", { timeout: 3000 });
+  await expect(page.getByTestId("place-search-submit")).toHaveCSS("font-weight", "500");
+  await expect(page.getByTestId("place-search-input")).toHaveCSS("font-size", "14px");
+});

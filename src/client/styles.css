@@ -64,11 +64,14 @@ body {
   font-kerning: normal;
 }
 
-button,
-input,
-textarea,
-select {
-  font: inherit;
+/* 레이어 밖에 두면 글자 크기·굵기 유틸리티를 덮는다. */
+@layer base {
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
 }
 
 .altteulmap-naver-map img {
