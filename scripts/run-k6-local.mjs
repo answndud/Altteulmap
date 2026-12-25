@@ -6,6 +6,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import process from "node:process";
 
+import postgres from "postgres";
+
 const cwd = process.cwd();
 const port = Number(process.env.K6_LOCAL_PORT ?? 8799);
 const baseUrl = `http://127.0.0.1:${port}`;
@@ -38,19 +40,25 @@ async function waitForHealth() {
   throw new Error("Worker did not start in time.");
 }
 
-function cleanup() {
+async function cleanup() {
+  const sql = postgres(databaseUrl, { max: 1, prepare: false, connect_timeout: 5 });
+
   try {
-    execFileSync(
-      "docker",
-      [
-        "exec", "altteulmap-postgres-1", "psql", "-U", "postgres", "-d", "altteulmap", "-c",
-        "delete from price_reports where label like 'k6 부하%'",
-      ],
-      { stdio: "ignore" },
-    );
-    execFileSync("node", ["scripts/reset-rate-limits.mjs"], { cwd, stdio: "ignore" });
+    await sql`delete from price_reports where label like 'k6 부하%'`;
   } catch {
     console.warn("정리에 실패했다. 필요하면 label like 'k6 부하%' 제보를 직접 지운다.");
+  } finally {
+    await sql.end({ timeout: 1 });
+  }
+
+  try {
+    execFileSync("node", ["scripts/reset-rate-limits.mjs"], {
+      cwd,
+      stdio: "ignore",
+      env: { ...process.env, DATABASE_URL: databaseUrl },
+    });
+  } catch {
+    console.warn("rate limit 초기화에 실패했다.");
   }
 }
 
@@ -71,6 +79,7 @@ writeFileSync(
 const worker = spawn("npx", ["wrangler", "dev", "--config", wranglerConfig, "--local", "--port", String(port)], {
   cwd,
   stdio: "ignore",
+  env: { ...process.env, CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: databaseUrl },
 });
 
 let exitCode = 0;
@@ -91,6 +100,6 @@ try {
   console.error(String(error.message ?? error));
 } finally {
   worker.kill("SIGTERM");
-  cleanup();
+  await cleanup();
   process.exitCode = exitCode;
 }

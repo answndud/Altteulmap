@@ -167,7 +167,17 @@ async function main() {
         ? place.lastPriceUpdatedAt
         : "local-seed";
       const validPriceItems = place.priceItems.filter((item) => item.amount > 0);
-      const validHistory = place.history.filter((entry) => entry.amount > 0);
+      // 최신 가격과 같은 이력(이름·금액·날짜)은 아래에서 최신 가격으로 한 번만 넣는다.
+      const priceKey = (label: string, amount: number, date: string) =>
+        JSON.stringify([normalizePriceLabel(label), amount, date]);
+      const currentPriceKeys = new Set(
+        validPriceItems.map((item) => priceKey(item.label, item.amount, item.reportedAt)),
+      );
+      const validHistory = place.history.filter(
+        (entry) =>
+          entry.amount > 0 &&
+          !currentPriceKeys.has(priceKey(entry.label, entry.amount, entry.recordedAt)),
+      );
       placeInternalIdBySlug.set(place.id, placeId);
 
       await tx.insert(places).values({

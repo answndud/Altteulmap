@@ -207,7 +207,7 @@ export function MobilePlaceListSheet({
                   <ViteBookmarkToggleButton
                     compact
                     iconOnly
-                    initialBookmarked={bookmarkedPlaceIds.has(place.id)}
+                    bookmarked={bookmarkedPlaceIds.has(place.id)}
                     loginHref={loginHref}
                     placeId={place.id}
                     onUpdate={(nextBookmarked) =>

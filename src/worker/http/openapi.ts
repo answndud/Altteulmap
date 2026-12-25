@@ -168,7 +168,12 @@ export const apiOperationDocs: Record<string, ApiOperationDoc> = {
     access: "admin",
     body: adminPriceItemUpdateSchema,
   },
-  "GET /api/admin/reports": { summary: "신고 큐", tag: "관리자", access: "admin" },
+  "GET /api/admin/reports": {
+    summary: "신고 큐(offset 페이지네이션)",
+    tag: "관리자",
+    access: "admin",
+    notes: "쿼리: page·limit(최대 100)·status(open|reviewing|resolved|dismissed). 응답: items·count·returnedCount·truncated·page·limit·statusCounts.",
+  },
   "PATCH /api/admin/reports/:id": {
     summary: "신고 처리",
     tag: "관리자",

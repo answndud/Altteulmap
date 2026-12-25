@@ -23,7 +23,6 @@ type OAuthState = {
 type OAuthTokenResponse = {
   access_token?: string;
   refresh_token?: string;
-  expires_in?: number;
   token_type?: string;
   scope?: string;
   id_token?: string;
@@ -40,7 +39,6 @@ const oauthTokenResponseSchema = z
   .object({
     access_token: z.string().optional(),
     refresh_token: z.string().optional(),
-    expires_in: z.number().finite().nonnegative().optional(),
     token_type: z.string().optional(),
     scope: z.string().optional(),
     id_token: z.string().optional(),

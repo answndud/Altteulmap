@@ -14,14 +14,17 @@ type MapRoutePanelState = {
   data: {
     bounds: PlaceBounds | null;
     count: number;
+    filters: {
+      category: string | null;
+      query: string | null;
+      searchScope: PlaceSearchScope;
+    };
   } | null;
 };
 
 type UseMapRoutePanelPropsInput = {
-  activeCategory: string | null;
   isManualRefreshPending: boolean;
   mapMarkers: PlaceMapMarkerRecord[];
-  query: string;
   searchScope: PlaceSearchScope;
   selectedCategoryLabel: string | null;
   selectedPlace: PlacePreviewRecord | null;
@@ -37,14 +40,12 @@ type UseMapRoutePanelPropsInput = {
 };
 
 export function useMapRoutePanelProps({
-  activeCategory,
   isManualRefreshPending,
   mapMarkers,
   onClusterFocusViewport,
   onRefreshViewportPlaces,
   onSelectPlace,
   onViewportChange,
-  query,
   searchScope,
   selectedCategoryLabel,
   selectedPlace,
@@ -54,9 +55,10 @@ export function useMapRoutePanelProps({
   return useMemo(
     () => ({
       activePlaceId: selectedPlace?.id ?? null,
+      // 요청 조건이 아니라 받은 결과 기준이어야 새 마커가 온 뒤에 한 번만 옮긴다.
       focusPlacesKey:
-        query && searchScope === "global"
-          ? `${query}:${activeCategory ?? "all"}`
+        state.data?.filters.searchScope === "global" && state.data.filters.query
+          ? `${state.data.filters.query}:${state.data.filters.category ?? "all"}`
           : null,
       initialBounds: state.data?.bounds ?? null,
       isLoading: state.status === "loading",
@@ -76,19 +78,18 @@ export function useMapRoutePanelProps({
       onViewportChange,
     }),
     [
-      activeCategory,
       isManualRefreshPending,
       mapMarkers,
       onClusterFocusViewport,
       onRefreshViewportPlaces,
       onSelectPlace,
       onViewportChange,
-      query,
       searchScope,
       selectedCategoryLabel,
       selectedPlace?.id,
       state.data?.bounds,
       state.data?.count,
+      state.data?.filters,
       state.status,
       viewport,
     ],

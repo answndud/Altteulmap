@@ -44,7 +44,43 @@ async function createUniquePlaceSlug(
   }
 }
 
+const SLUG_ATTEMPTS = 8;
+
+/** 조회와 삽입 사이에 다른 등록이 같은 slug를 차지한 경우만 골라낸다. */
+function isSlugConflict(error: unknown) {
+  let current = error;
+
+  // drizzle은 원래 오류를 cause에 담아 감싼다.
+  for (let depth = 0; depth < 5 && current && typeof current === "object"; depth += 1) {
+    const { code, constraint_name, cause } = current as Record<string, unknown>;
+
+    if (code === "23505") {
+      return constraint_name === "places_slug_unique";
+    }
+
+    current = cause;
+  }
+
+  return false;
+}
+
 export async function createDatabasePlaceSubmission(
+  env: WorkerDatabaseBindings,
+  input: PlaceSubmissionInput,
+  actor: WorkerPublicWriteActor,
+) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await insertPlaceSubmission(env, input, actor);
+    } catch (error) {
+      if (attempt >= SLUG_ATTEMPTS || !isSlugConflict(error)) {
+        throw error;
+      }
+    }
+  }
+}
+
+async function insertPlaceSubmission(
   env: WorkerDatabaseBindings,
   input: PlaceSubmissionInput,
   actor: WorkerPublicWriteActor,

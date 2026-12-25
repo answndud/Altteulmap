@@ -103,3 +103,34 @@ describe("seed target guard", () => {
     assert.ok((await sql`select 1 from places limit 1`).length === 1);
   });
 });
+
+describe("seed price history", () => {
+  it("does not insert the same price twice", async () => {
+    // 위 describe가 DB를 지우므로 별도 임시 DB를 쓴다.
+    const name = "altteulmap_seed_dup_test";
+    const target = withDatabase(name);
+    const server = postgres(withDatabase("postgres"), { max: 1, onnotice: () => {} });
+    await server.unsafe(`drop database if exists ${name} with (force)`);
+    await server.unsafe(`create database ${name}`);
+    const env = { ...baseEnv, DATABASE_URL: target, ALLOW_LOCAL_MIGRATION: "1", ALLOW_LOCAL_SEED: "1" };
+    const sql = postgres(target, { max: 1 });
+
+    try {
+      for (const script of [["scripts/migrate-production.mjs"], ["--import", tsx, "src/db/seed.ts"]]) {
+        const result = spawnSync("node", script, { encoding: "utf8", env });
+        assert.equal(result.status, 0, result.stderr);
+      }
+      const [{ duplicates }] = await sql`
+        select count(*)::int as duplicates from (
+          select 1 from price_reports
+          group by place_id, normalized_label, amount, created_at
+          having count(*) > 1
+        ) d`;
+      assert.equal(duplicates, 0);
+    } finally {
+      await sql.end();
+      await server.unsafe(`drop database if exists ${name} with (force)`);
+      await server.end();
+    }
+  });
+});

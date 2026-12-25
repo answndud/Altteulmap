@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { createMapHref } from "@/client/features/map/map-query";
 import { RouteResetDetails } from "@/features/map/route-reset-details";
@@ -20,6 +20,8 @@ export function MapSearchControls({
   searchScope: PlaceSearchScope;
   selectedCategory: { name: string; parentName: string } | null;
 }) {
+  const navigate = useNavigate();
+
   return (
     <section
       className="grid gap-2 border-b border-[var(--altteul-surface-border)] pb-2 sm:gap-3 sm:pb-4"
@@ -27,11 +29,30 @@ export function MapSearchControls({
     >
       <h1 className="sr-only">알뜰 지도</h1>
 
-      <form action="/" className="grid gap-2" data-testid="place-search-form">
+      <form
+        action="/"
+        className="grid gap-2"
+        data-testid="place-search-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const fields = new FormData(form);
+          // 입력값을 현재 URL 기준으로 되돌린 뒤 이동한다. 바뀐 값은 새 key로 다시 그린다.
+          form.reset();
+          navigate(
+            createMapHref({
+              category: activeCategory,
+              query: String(fields.get("q") ?? ""),
+              scope: fields.get("scope") === "global" ? "global" : "viewport",
+            }),
+          );
+        }}
+      >
         <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
           <label className="grid min-w-0 gap-1.5">
             <span className="sr-only">장소나 서비스 검색</span>
             <input
+              key={query}
               type="search"
               name="q"
               defaultValue={query}
@@ -68,6 +89,7 @@ export function MapSearchControls({
             <div className="altteulmap-segmented w-fit">
               <label className="cursor-pointer">
                 <input
+                  key={searchScope}
                   type="radio"
                   name="scope"
                   value="viewport"
@@ -83,6 +105,7 @@ export function MapSearchControls({
               </label>
               <label className="cursor-pointer">
                 <input
+                  key={searchScope}
                   type="radio"
                   name="scope"
                   value="global"

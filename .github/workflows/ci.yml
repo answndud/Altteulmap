@@ -64,8 +64,7 @@ jobs:
 
       - name: Check migration drift
         run: |
-          npm run db:generate
-          git diff --exit-code drizzle src/db/schema.ts
+          npm run db:check:drift
 
       - name: Check whitespace
         run: git diff --check

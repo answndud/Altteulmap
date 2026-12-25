@@ -169,20 +169,34 @@ test("client interaction performance baseline", async ({ page }) => {
     }),
   );
 
+  // 새로고침 결과가 화면에 반영됐는지 알 수 있게, 실제 응답의 첫 장소 이름만 바꿔 돌려준다.
+  const refreshedName = "새로고침 반영 확인";
+
   measurements.push(
     await measure("map.refresh_to_place_list_visible", async () => {
+      await page.route(
+        "**/api/places/map?**",
+        async (route) => {
+          const response = await route.fetch();
+
+          if (!response.ok()) {
+            await route.fulfill({ response });
+            return;
+          }
+
+          const payload = (await response.json()) as MapPlacesResponse;
+          payload.items[0].name = refreshedName;
+          await route.fulfill({ response, json: payload });
+        },
+        { times: 1 },
+      );
       const responsePromise = page.waitForResponse((response) =>
         response.url().includes("/api/places/map?"),
       );
 
       await page.getByTestId("map-refresh-button").click();
-      await responsePromise;
-      await expect(
-        page
-          .getByTestId("place-list")
-          .locator('[data-testid^="place-list-item-"]')
-          .first(),
-      ).toBeVisible();
+      expect((await responsePromise).ok()).toBeTruthy();
+      await expect(page.getByTestId("place-list")).toContainText(refreshedName);
     }),
   );
 
@@ -192,10 +206,28 @@ test("client interaction performance baseline", async ({ page }) => {
       await page.getByTestId("map-refresh-button").click();
 
       await expect(page.locator('[data-marker-kind="cluster"]').first()).toBeVisible();
+
+      // 클릭 전부터 있던 마커로 통과하지 않도록, 클릭이 일으킨 응답에만 있는 마커를 기다린다.
+      const zoomedResponsePromise = page.waitForResponse((response) => {
+        const url = new URL(response.url());
+
+        return (
+          url.pathname === "/api/places/map" &&
+          Number(url.searchParams.get("zoom")) > 9
+        );
+      });
       await clickFirstViewportCluster(page);
-      await expect(
-        page.locator('[data-testid^="map-preview-marker-"]').first(),
-      ).toBeVisible();
+      const zoomedResponse = await zoomedResponsePromise;
+
+      expect(zoomedResponse.ok()).toBeTruthy();
+
+      const fixtureIds = new Set(clusterPayload.mapMarkers.map((marker) => marker.id));
+      const newMarker = ((await zoomedResponse.json()) as MapPlacesResponse).mapMarkers.find(
+        (marker) => !fixtureIds.has(marker.id),
+      );
+
+      expect(newMarker, "cluster click should load new markers").toBeDefined();
+      await expect(page.getByTestId(`map-preview-marker-${newMarker?.id}`)).toBeVisible();
     }),
   );
 
