@@ -240,8 +240,12 @@ function databaseUnavailableResponse(message: string) {
   });
 }
 
+const kstDateFormatter = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Seoul",
+});
+
 function formatDate(date: Date) {
-  return date.toISOString().slice(0, 10);
+  return kstDateFormatter.format(date);
 }
 
 registerHealthRoute(app, {

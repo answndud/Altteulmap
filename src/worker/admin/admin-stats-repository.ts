@@ -32,6 +32,10 @@ export type AdminStats = {
 
 type Row = Record<string, unknown>;
 
+const kstDateFormatter = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Seoul",
+});
+
 function toInt(value: unknown) {
   return Number(value ?? 0);
 }
@@ -101,7 +105,7 @@ export async function getWorkerAdminStats(
         id: String(row.id),
         nickname: String(row.nickname ?? ""),
         role: String(row.role ?? "user"),
-        createdAt: new Date(row.created_at as string | Date).toISOString().slice(0, 10),
+        createdAt: kstDateFormatter.format(new Date(row.created_at as string | Date)),
       })),
     },
     sessions: { active: toInt(sessionRows[0]?.active) },
