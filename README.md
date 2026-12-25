@@ -101,7 +101,7 @@ GitHub Actions가 main push와 PR마다 unit·integration·E2E·품질 게이트
 
 - DB가 단일 VPS라 이중화·PITR이 없고, RPO는 VPS의 일별 백업 기준 최대 24시간입니다. VPS 밖 사본(맥, 암호화한 Workers KV)은 월 단위입니다. 새 서버 복구는 덤프 복원과 앱 조회까지 리허설했고, Cloudflare 재연결은 실행해 보지 않았습니다.
 - 실제 사용자 트래픽이 없고, k6 부하는 로컬(40 req/s)과 운영 읽기 저강도까지만 측정해 처리량 상한은 모릅니다.
-- Kakao/Naver OAuth는 redirect·state·callback 거부까지만 자동 검증하고, 실제 계정 로그인은 미검증입니다.
+- Kakao/Naver OAuth는 redirect·state·callback 거부까지만 자동 검증합니다. 실제 계정 로그인은 운영에서 직접 확인했습니다(2026-12-25).
 - 관리자 화면의 검수 제안 패널은 저장된 제안을 검증해 보여 주는 경계까지이며, 제안을 생성하는 외부 AI 연동은 없습니다.
 
 ## 화면
