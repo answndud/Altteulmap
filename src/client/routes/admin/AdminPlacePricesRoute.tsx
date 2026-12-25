@@ -57,6 +57,12 @@ export function AdminPlacePricesRoute() {
                     <PriceItemEditor
                       key={item.id}
                       item={item}
+                      hasOtherVerified={data.item!.priceItems.some(
+                        (other) =>
+                          other.id !== item.id &&
+                          other.isActive &&
+                          other.verificationStatus === "verified",
+                      )}
                       disabled={data.source !== "database"}
                       onChanged={() => setVersion((value) => value + 1)}
                     />
@@ -73,24 +79,40 @@ export function AdminPlacePricesRoute() {
   );
 }
 
+/** 입력 중인 값은 두고, 저장된 값이 바뀐 필드만 새 값으로 맞춘다. */
+function useServerValue<T>(serverValue: T) {
+  const [value, setValue] = useState(serverValue);
+  const [seen, setSeen] = useState(serverValue);
+
+  if (seen !== serverValue) {
+    setSeen(serverValue);
+    setValue(serverValue);
+  }
+
+  return [value, setValue] as const;
+}
+
 function PriceItemEditor({
   item,
+  hasOtherVerified,
   disabled,
   onChanged,
 }: {
   item: AdminPriceItem;
+  hasOtherVerified: boolean;
   disabled: boolean;
   onChanged: () => void;
 }) {
-  const [label, setLabel] = useState(item.label);
-  const [amount, setAmount] = useState(String(item.amount));
-  const [unitLabel, setUnitLabel] = useState(item.unitLabel ?? "");
-  const [verificationStatus, setVerificationStatus] = useState(
+  const [label, setLabel] = useServerValue(item.label);
+  const [amount, setAmount] = useServerValue(String(item.amount));
+  const [unitLabel, setUnitLabel] = useServerValue(item.unitLabel ?? "");
+  const [verificationStatus, setVerificationStatus] = useServerValue(
     item.verificationStatus,
   );
-  const [isRepresentative, setIsRepresentative] = useState(item.isRepresentative);
-  const [isActive, setIsActive] = useState(item.isActive);
+  const [isRepresentative, setIsRepresentative] = useServerValue(item.isRepresentative);
+  const [isActive, setIsActive] = useServerValue(item.isActive);
   const [message, setMessage] = useState<string | null>(null);
+  const representativeBlocked = hasOtherVerified && verificationStatus !== "verified";
 
   async function submit() {
     setMessage("저장 중입니다.");
@@ -105,7 +127,7 @@ function PriceItemEditor({
           amount: Number(amount),
           unitLabel,
           verificationStatus,
-          isRepresentative,
+          isRepresentative: isRepresentative && !representativeBlocked,
           isActive,
         }),
       });
@@ -182,11 +204,17 @@ function PriceItemEditor({
         <label className="inline-flex items-center gap-2">
           <input
             type="checkbox"
-            checked={isRepresentative}
+            checked={isRepresentative && !representativeBlocked}
+            disabled={representativeBlocked}
             onChange={(event) => setIsRepresentative(event.target.checked)}
           />
           대표 가격
         </label>
+        {representativeBlocked ? (
+          <span className="text-xs text-[var(--altteul-text-tertiary)]">
+            확인된 항목이 있어 확인 전 항목은 대표로 지정할 수 없습니다.
+          </span>
+        ) : null}
         <label className="inline-flex items-center gap-2">
           <input
             type="checkbox"

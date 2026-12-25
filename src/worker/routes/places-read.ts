@@ -214,7 +214,9 @@ async function getPlaceViewerFromRequest(
   request: Request,
   env: PlacesReadBindings,
 ): Promise<WorkerPlaceViewer> {
-  const session = await getSessionFromRequest(request, env);
+  const session = await getSessionFromRequest(request, env, {
+    anonymousWhenUnavailable: true,
+  });
 
   if (session) {
     return {

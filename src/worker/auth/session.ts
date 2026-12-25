@@ -5,12 +5,16 @@ import { and, eq, gt, lt } from "drizzle-orm";
 import { authSessions, users } from "@/db/schema";
 import type { WorkerAuthUserRecord } from "@/worker/auth/auth-repository";
 import {
+  getWorkerDatabaseConnectionSource,
   getWorkerDb,
+  isWorkerDatabaseConnectivityError,
   isWorkerDatabaseEnabled,
   isWorkerMockDataEnabled,
   withExistingOrNewWorkerDatabaseConnection,
   type WorkerDatabaseBindings,
+  WorkerDatabaseUnavailableError,
 } from "@/worker/db";
+import { DomainError } from "@/worker/http/api-error";
 import { getCookieValue } from "@/worker/http/cookies";
 
 export const AUTH_SESSION_COOKIE_NAME = "altteulmap.session";
@@ -188,10 +192,22 @@ export async function issueSession(env: SessionEnv, user: WorkerAuthUserRecord) 
   return { value: token, maxAge: AUTH_SESSION_MAX_AGE };
 }
 
-/** 요청 쿠키로 세션을 찾는다. role·이메일은 매번 users에서 읽어 강등이 즉시 반영된다. */
+function sessionUnavailable() {
+  return new DomainError(
+    "DATABASE_UNAVAILABLE",
+    "로그인 상태를 지금 확인할 수 없습니다. 잠시 후 다시 시도해주세요.",
+  );
+}
+
+/**
+ * 요청 쿠키로 세션을 찾는다. role·이메일은 매번 users에서 읽어 강등이 즉시 반영된다.
+ * 쿠키가 있는데 DB를 쓸 수 없으면 로그아웃으로 보이지 않게 503을 던진다.
+ * 로그인 없이도 되는 요청(공개 읽기·방문 기록)은 anonymousWhenUnavailable을 쓴다.
+ */
 export async function getSessionFromRequest(
   request: Request,
   env: SessionEnv,
+  { anonymousWhenUnavailable = false } = {},
 ): Promise<LocalSession | null> {
   const cookieValue = getCookieValue(
     request.headers.get("cookie"),
@@ -207,7 +223,12 @@ export async function getSessionFromRequest(
   }
 
   if (!isWorkerDatabaseEnabled(env)) {
-    return null;
+    // 연결 설정이 아예 없는 구성에는 확인할 세션 저장소가 없으므로 세션 없음으로 본다.
+    if (anonymousWhenUnavailable || getWorkerDatabaseConnectionSource(env) === "missing") {
+      return null;
+    }
+
+    throw sessionUnavailable();
   }
 
   const [row] = await withExistingOrNewWorkerDatabaseConnection(env, () =>
@@ -228,7 +249,17 @@ export async function getSessionFromRequest(
         ),
       )
       .limit(1),
-  );
+  ).catch((error: unknown) => {
+    if (
+      !anonymousWhenUnavailable &&
+      (error instanceof WorkerDatabaseUnavailableError ||
+        isWorkerDatabaseConnectivityError(error))
+    ) {
+      throw sessionUnavailable();
+    }
+
+    throw error;
+  });
 
   if (!row) {
     return null;

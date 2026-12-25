@@ -11,6 +11,7 @@ import { formatPriceText } from "@/features/places/price";
 
 export function AdminPlacesRoute() {
   const [version, setVersion] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
   const loadPlaces = useCallback(
     () => {
       void version;
@@ -29,6 +30,9 @@ export function AdminPlacesRoute() {
       <AdminAccessGate state={state}>
         {(data) => (
           <div className="grid gap-4">
+              {notice ? (
+                <p role="status" className="text-sm text-[var(--altteul-text-secondary)]">{notice}</p>
+              ) : null}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <DataBadge source={data.source} mock={data.mock} />
               <span className="altteulmap-badge border-[var(--altteul-surface-border)] bg-[var(--altteul-bg-surface)] text-[var(--altteul-text-secondary)]">
@@ -42,7 +46,10 @@ export function AdminPlacesRoute() {
                     key={place.id}
                     place={place}
                     disabled={data.mock}
-                    onChanged={() => setVersion((value) => value + 1)}
+                    onChanged={(message) => {
+                        setNotice(message);
+                        setVersion((value) => value + 1);
+                      }}
                   />
                 ))}
               </div>
@@ -63,7 +70,7 @@ function PendingPlaceCard({
 }: {
   place: PendingPlace;
   disabled: boolean;
-  onChanged: () => void;
+  onChanged: (message: string) => void;
 }) {
   const [latitude, setLatitude] = useState(
     typeof place.latitude === "number" ? String(place.latitude) : "",
@@ -90,7 +97,7 @@ function PendingPlaceCard({
       );
 
       setStatus(result.message);
-      onChanged();
+      onChanged(result.message);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "처리하지 못했습니다.");
     }
