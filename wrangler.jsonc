@@ -26,6 +26,13 @@
   },
   "assets": {
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    // 브라우저 주소 이동에도 Worker가 먼저 응답해야 하는 경로다. 여기에 없으면 SPA HTML이 나간다.
+    "run_worker_first": [
+      "/api/*",
+      "/robots.txt",
+      "/sitemap.xml",
+      "/manifest.webmanifest"
+    ]
   }
 }

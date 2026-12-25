@@ -78,7 +78,7 @@ function PendingPlaceCard({
     try {
       const body =
         decision === "approve"
-          ? { decision, latitude: Number(latitude), longitude: Number(longitude) }
+          ? { decision, latitude, longitude }
           : { decision };
       const result = await fetchJson<AdminActionResult<PendingPlace>>(
         `/api/admin/places/${place.id}`,

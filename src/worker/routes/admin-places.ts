@@ -66,7 +66,8 @@ export function registerAdminPlaceRoutes(
     if (!parsed.success) {
       throw new DomainError(
         "VALIDATION_FAILED",
-        "장소 검토 입력값 검증에 실패했습니다.",
+        // 관리자 화면은 message만 보여 주므로 첫 번째 검증 사유를 담는다.
+        parsed.error.issues[0]?.message ?? "장소 검토 입력값 검증에 실패했습니다.",
         parsed.error.flatten(),
       );
     }

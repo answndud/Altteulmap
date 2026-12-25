@@ -448,6 +448,20 @@ export function registerPlacesReadRoutes(
   });
 
   app.get("/api/places/:id", async (c) => {
+    // PostgreSQL 문자열은 NUL을 담을 수 없으므로 DB에 가기 전에 거절한다.
+    if (c.req.param("id").includes("\0")) {
+      return c.json(
+        {
+          error: {
+            code: "INVALID_PLACE_ID",
+            message: "장소 주소에 사용할 수 없는 문자가 있습니다.",
+          },
+        },
+        400,
+        dependencies.noStoreHeaders,
+      );
+    }
+
     const isEdgeCacheable = isAnonymousDetailEdgeCacheable(c.req.raw);
 
     if (isEdgeCacheable) {

@@ -6,16 +6,26 @@ import postgres from "postgres";
 
 import { loadEnvFilesWithShellPrecedence } from "./lib/load-env-files.mjs";
 
-loadEnvFilesWithShellPrecedence({
-  cwd: process.cwd(),
-  filenames: [".env", ".env.local", ".env.production", ".env.production.local"],
-});
+// 로컬 migration은 호출자가 넘긴 DATABASE_URL만 대상으로 한다. env 파일을 읽으면 그 안의 운영 URL이 끼어든다.
+// loopback은 운영으로 가는 SSH 터널일 수도 있으므로 host만으로는 로컬이라고 판단하지 않는다.
+const isLocalMigration = process.env.ALLOW_LOCAL_MIGRATION === "1";
+
+if (!isLocalMigration) {
+  loadEnvFilesWithShellPrecedence({
+    cwd: process.cwd(),
+    filenames: [".env", ".env.local", ".env.production", ".env.production.local"],
+  });
+}
 
 function printLine(message = "") {
   process.stdout.write(`${message}\n`);
 }
 
 function getDatabaseUrl() {
+  if (isLocalMigration) {
+    return process.env.DATABASE_URL;
+  }
+
   return process.env.PRODUCTION_DATABASE_URL ?? process.env.DATABASE_URL;
 }
 
@@ -32,7 +42,8 @@ function parseDatabaseUrl(rawUrl) {
 }
 
 function isLocalDatabase(host) {
-  return host === "127.0.0.1" || host === "localhost" || host === "::1";
+  // URL.hostname은 IPv6 주소를 대괄호째 돌려준다.
+  return host === "127.0.0.1" || host === "localhost" || host === "[::1]";
 }
 
 async function assertExistingPriceDataIsValid(client) {
@@ -107,15 +118,23 @@ async function main() {
 
   if (!rawUrl) {
     throw new Error(
-      "PRODUCTION_DATABASE_URL or DATABASE_URL is required to run migrations.",
+      isLocalMigration
+        ? "DATABASE_URL is required to run a local migration."
+        : "PRODUCTION_DATABASE_URL or DATABASE_URL is required to run migrations.",
     );
   }
 
   const connection = parseDatabaseUrl(rawUrl);
 
+  if (isLocalMigration && !isLocalDatabase(connection.host)) {
+    throw new Error(
+      `Refusing local migration against a non-local database host: ${connection.host}`,
+    );
+  }
+
   if (
+    !isLocalMigration &&
     isLocalDatabase(connection.host) &&
-    process.env.ALLOW_LOCAL_MIGRATION !== "1" &&
     process.env.PRODUCTION_VIA_SSH_TUNNEL !== "1"
   ) {
     throw new Error(

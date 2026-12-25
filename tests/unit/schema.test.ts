@@ -75,3 +75,22 @@ test("public write schemas coerce prices and preserve validation limits", () => 
     true,
   );
 });
+
+test("장소 승인은 빈 좌표와 국내를 벗어난 좌표를 거부한다", () => {
+  const approve = (latitude: unknown, longitude: unknown) =>
+    placeModerationSchema.safeParse({ decision: "approve", latitude, longitude });
+
+  assert.equal(approve("", "").success, false);
+  assert.equal(approve("   ", " ").success, false);
+  assert.equal(approve(0, 0).success, false);
+  assert.equal(approve("37.5665", "0").success, false);
+  assert.deepEqual(approve(" 37.5665 ", "126.978").data, {
+    decision: "approve",
+    latitude: 37.5665,
+    longitude: 126.978,
+  });
+  assert.equal(
+    placeModerationSchema.safeParse({ decision: "reject", latitude: "", longitude: "  " }).success,
+    true,
+  );
+});
