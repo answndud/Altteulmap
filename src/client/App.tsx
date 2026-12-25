@@ -18,7 +18,7 @@ const navItems = [
 ];
 
 function Shell({ children }: { children: React.ReactNode }) {
-  const { clearSession, sessionUser } = useSession();
+  const { clearSession, sessionUnknown, sessionUser } = useSession();
 
   async function signOut() {
     await fetch("/api/auth/signout", {
@@ -88,6 +88,13 @@ function Shell({ children }: { children: React.ReactNode }) {
                   로그아웃
                 </button>
               </>
+            ) : sessionUnknown ? (
+              <span
+                data-testid="session-unknown"
+                className="px-3 py-2 text-xs text-[var(--altteul-text-tertiary)]"
+              >
+                로그인 상태 확인 불가
+              </span>
             ) : (
               <Link
                 to="/login"
