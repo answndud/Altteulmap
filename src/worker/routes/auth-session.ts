@@ -12,21 +12,17 @@ import { appendCookie } from "@/worker/http/cookies";
 import { getOrigin, normalizeCallbackUrl } from "@/worker/http/urls";
 import type {
   AuthBindings,
-  AuthRouteDependencies,
 } from "@/worker/routes/auth-support";
 
 export function registerAuthSessionRoutes(
   app: Hono<{ Bindings: AuthBindings; Variables: { requestId: string } }>,
-  dependencies: AuthRouteDependencies<AuthBindings>,
 ) {
   app.get("/api/auth/csrf", (c) => {
     const csrfToken = crypto.randomUUID();
     const response = c.json(
       {
         csrfToken,
-      },
-      200,
-      dependencies.noStoreHeaders,
+      }
     );
 
     appendCookie(response, c.req.raw, {
@@ -45,10 +41,10 @@ export function registerAuthSessionRoutes(
     const session = await getSessionFromRequest(c.req.raw, c.env);
 
     if (!session) {
-      return c.json({}, 200, dependencies.noStoreHeaders);
+      return c.json({});
     }
 
-    return c.json(session, 200, dependencies.noStoreHeaders);
+    return c.json(session);
   });
 
   app.post("/api/auth/signout", async (c) => {
@@ -65,11 +61,9 @@ export function registerAuthSessionRoutes(
       origin,
     );
     // 쿠키만 지우면 탈취된 토큰이 살아 있으므로 서버 세션 행도 삭제한다.
-    await dependencies.runWorkerDatabaseRoute(c.env, () =>
-      revokeSession(c.req.raw, c.env),
-    );
+    await revokeSession(c.req.raw, c.env);
     const response = shouldReturnJson
-      ? c.json({ url: callbackUrl }, 200, dependencies.noStoreHeaders)
+      ? c.json({ url: callbackUrl })
       : c.redirect(new URL(callbackUrl, origin).toString());
 
     appendCookie(response, c.req.raw, {
@@ -111,6 +105,6 @@ export function registerAuthSessionRoutes(
       };
     }
 
-    return c.json(providers, 200, dependencies.noStoreHeaders);
+    return c.json(providers);
   });
 }

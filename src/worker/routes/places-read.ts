@@ -10,7 +10,10 @@ import {
 } from "@/worker/places/places-read-repository";
 import type { WorkerPlaceViewer } from "@/worker/places/places-read-types";
 import { getSessionFromRequest } from "@/worker/auth/session";
-import { withWorkerDatabaseConnection } from "@/worker/db";
+import {
+  withWorkerDatabaseConnection,
+  WorkerDatabaseUnavailableError,
+} from "@/worker/db";
 import { getVerifiedVisitorIdFromRequest } from "@/worker/abuse/public-write-actor";
 import {
   getEdgeCacheFreshness,
@@ -19,6 +22,8 @@ import {
 import { describeErrorForLog } from "@/worker/http/errors";
 import type { WorkerDatabaseBindings } from "@/worker/db";
 import { isUuid } from "@/worker/http/uuid";
+import { DomainError } from "@/worker/http/api-error";
+import { getMockPublicWriteComments } from "@/worker/routes/public-write-support";
 
 type PlacesReadBindings = WorkerDatabaseBindings & {
   ASSETS: AssetFetcher;
@@ -29,12 +34,16 @@ type PlacesReadVariables = {
   requestId: string;
 };
 
-type PlacesReadRouteDependencies = {
-  databaseUnavailableResponse(message: string): Response;
-  getMockComments(placeId: string, visitorId: string | null): unknown[];
-  isWorkerDatabaseUnavailableError(error: unknown): boolean;
-  noStoreHeaders: Record<string, string>;
-};
+/** 저장소의 DB 불가를 화면용 문구의 503으로 바꾼다. 응답은 onError가 만든다. */
+function orUnavailable(message: string) {
+  return (error: unknown): never => {
+    if (error instanceof WorkerDatabaseUnavailableError) {
+      throw new DomainError("DATABASE_UNAVAILABLE", message);
+    }
+
+    throw error;
+  };
+}
 
 const MAX_MAP_QUERY_LENGTH = 120;
 
@@ -114,7 +123,6 @@ function isAnonymousDetailEdgeCacheable(request: Request) {
 
 async function getEdgeCacheEntry(
   request: Request,
-  noStoreHeaders: Record<string, string>,
   statusHeader: string,
   windows?: { freshSeconds: number; staleSeconds: number },
 ): Promise<{ response: Response; freshness: EdgeCacheFreshness } | null> {
@@ -149,7 +157,7 @@ async function getEdgeCacheEntry(
   }
 
   const headers = new Headers(cached.headers);
-  headers.set("Cache-Control", noStoreHeaders["Cache-Control"]);
+  headers.set("Cache-Control", "no-store, max-age=0");
   headers.set(statusHeader, freshness === "stale" ? "edge-stale" : "edge-hit");
   headers.delete(EDGE_CACHED_AT_HEADER);
 
@@ -276,7 +284,6 @@ export function registerPlacesReadRoutes(
     Bindings: PlacesReadBindings;
     Variables: PlacesReadVariables;
   }>,
-  dependencies: PlacesReadRouteDependencies,
 ) {
   app.get("/api/places/map", async (c) => {
     const searchParams = new URL(c.req.url).searchParams;
@@ -291,8 +298,7 @@ export function registerPlacesReadRoutes(
             message: "검색어는 120자 이하로 입력해 주세요.",
           },
         },
-        400,
-        dependencies.noStoreHeaders,
+        400
       );
     }
     // PostgreSQL 문자열은 NUL을 담을 수 없으므로 DB에 가기 전에 거절한다.
@@ -304,8 +310,7 @@ export function registerPlacesReadRoutes(
             message: "검색어에 사용할 수 없는 문자가 있습니다.",
           },
         },
-        400,
-        dependencies.noStoreHeaders,
+        400
       );
     }
     const searchScope: PlaceSearchScope =
@@ -323,8 +328,7 @@ export function registerPlacesReadRoutes(
             message: "지도 검색 범위가 올바르지 않습니다.",
           },
         },
-        400,
-        dependencies.noStoreHeaders,
+        400
       );
     }
     const zoom = parseFiniteNumber(searchParams.get("zoom"));
@@ -346,7 +350,6 @@ export function registerPlacesReadRoutes(
     if (isEdgeCacheable) {
       const cachedEntry = await getEdgeCacheEntry(
         c.req.raw,
-        dependencies.noStoreHeaders,
         "X-Altteulmap-Map-Cache",
         { freshSeconds: MAP_EDGE_CACHE_SECONDS, staleSeconds: MAP_EDGE_STALE_SECONDS },
       );
@@ -375,7 +378,6 @@ export function registerPlacesReadRoutes(
                     {
                       status: 200,
                       headers: {
-                        ...dependencies.noStoreHeaders,
                         "Content-Type": "application/json",
                         "Server-Timing": `db;dur=${Math.round(performance.now() - startedAt)}`,
                       },
@@ -409,23 +411,12 @@ export function registerPlacesReadRoutes(
       snapshot: forceRefresh
         ? undefined
         : { origin: new URL(c.req.url).origin, context: tryGetExecutionContext(c) },
-    }).catch((error: unknown) => {
-      if (dependencies.isWorkerDatabaseUnavailableError(error)) {
-        return null;
-      }
-
-      throw error;
-    });
-
-    if (!result) {
-      return dependencies.databaseUnavailableResponse("지도 장소 목록을 불러오지 못했습니다.");
-    }
+    }).catch(orUnavailable("지도 장소 목록을 불러오지 못했습니다."));
 
     const response = c.json(
       buildMapResponseBody(result, responseFilters),
       200,
       {
-        ...dependencies.noStoreHeaders,
         "X-Altteulmap-Map-Cache": result.cacheStatus,
         "Server-Timing": `db;dur=${Math.round(performance.now() - mapDbStartedAt)}`,
       },
@@ -449,7 +440,7 @@ export function registerPlacesReadRoutes(
     source: Awaited<ReturnType<typeof getWorkerPlaceDetail>>["source"],
     visitorId: string | null,
   ) {
-    const mockComments = dependencies.getMockComments(place.id, visitorId);
+    const mockComments = getMockPublicWriteComments(place.id, visitorId);
 
     return {
       item: {
@@ -492,9 +483,7 @@ export function registerPlacesReadRoutes(
 
           await putEdgeCache(
             request,
-            Response.json(buildDetailResponseBody(fresh.item, fresh.source, null), {
-              headers: dependencies.noStoreHeaders,
-            }),
+            Response.json(buildDetailResponseBody(fresh.item, fresh.source, null)),
             DETAIL_EDGE_CACHE_SECONDS,
             DETAIL_EDGE_STALE_SECONDS,
           );
@@ -516,8 +505,7 @@ export function registerPlacesReadRoutes(
             message: "장소 주소에 사용할 수 없는 문자가 있습니다.",
           },
         },
-        400,
-        dependencies.noStoreHeaders,
+        400
       );
     }
 
@@ -531,8 +519,7 @@ export function registerPlacesReadRoutes(
             message: "목록 조회 조건을 확인해 주세요.",
           },
         },
-        400,
-        dependencies.noStoreHeaders,
+        400
       );
     }
 
@@ -542,30 +529,18 @@ export function registerPlacesReadRoutes(
       c.req.param("id"),
       parsed.data.cursor,
       await getPlaceViewerFromRequest(c.req.raw, c.env),
-    ).catch((error: unknown) => {
-      if (dependencies.isWorkerDatabaseUnavailableError(error)) {
-        return null;
-      }
-
-      throw error;
-    });
-
-    if (!result) {
-      return dependencies.databaseUnavailableResponse("코멘트를 불러오지 못했습니다.");
-    }
+    ).catch(orUnavailable("코멘트를 불러오지 못했습니다."));
 
     if (!result.page) {
       return c.json(
         { error: { code: "NOT_FOUND", message: "장소를 찾지 못했습니다." } },
-        404,
-        dependencies.noStoreHeaders,
+        404
       );
     }
 
     return c.json(
       { ...result.page, source: result.source, mock: result.source === "mock" },
-      200,
-      dependencies.noStoreHeaders,
+      200
     );
   });
 
@@ -579,8 +554,7 @@ export function registerPlacesReadRoutes(
             message: "장소 주소에 사용할 수 없는 문자가 있습니다.",
           },
         },
-        400,
-        dependencies.noStoreHeaders,
+        400
       );
     }
 
@@ -589,7 +563,6 @@ export function registerPlacesReadRoutes(
     if (isEdgeCacheable) {
       const cachedEntry = await getEdgeCacheEntry(
         c.req.raw,
-        dependencies.noStoreHeaders,
         "X-Altteulmap-Detail-Cache",
         { freshSeconds: DETAIL_EDGE_CACHE_SECONDS, staleSeconds: DETAIL_EDGE_STALE_SECONDS },
       );
@@ -611,17 +584,7 @@ export function registerPlacesReadRoutes(
       c.env,
       c.req.param("id"),
       await getPlaceViewerFromRequest(c.req.raw, c.env),
-    ).catch((error: unknown) => {
-      if (dependencies.isWorkerDatabaseUnavailableError(error)) {
-        return null;
-      }
-
-      throw error;
-    });
-
-    if (!result) {
-      return dependencies.databaseUnavailableResponse("장소 상세 정보를 불러오지 못했습니다.");
-    }
+    ).catch(orUnavailable("장소 상세 정보를 불러오지 못했습니다."));
 
     const place = result.item;
 
@@ -633,8 +596,7 @@ export function registerPlacesReadRoutes(
             message: "장소를 찾지 못했습니다.",
           },
         },
-        404,
-        dependencies.noStoreHeaders,
+        404
       );
     }
 
@@ -646,7 +608,6 @@ export function registerPlacesReadRoutes(
       ),
       200,
       {
-        ...dependencies.noStoreHeaders,
         // DB 구간 시간을 응답에 남겨 네트워크 지연과 DB 지연을 구분해 측정할 수 있게 한다.
         "Server-Timing": `db;dur=${Math.round(performance.now() - dbStartedAt)}`,
       },

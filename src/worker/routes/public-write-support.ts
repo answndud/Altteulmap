@@ -52,17 +52,10 @@ export function getTurnstileToken(body: unknown) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-export function isLocalTurnstileBypassAllowed(
-  request: Request,
-  _env: PublicWriteBindings,
-) {
+export function isLocalTurnstileBypassAllowed(request: Request) {
   const hostname = new URL(request.url).hostname;
 
-  return (
-    hostname === "localhost" ||
-    hostname === "127.0.0.1" ||
-    hostname === "::1"
-  );
+  return hostname === "localhost" || hostname === "127.0.0.1";
 }
 
 export async function verifyTurnstileForPublicWrite(
@@ -70,7 +63,7 @@ export async function verifyTurnstileForPublicWrite(
   request: Request,
   token: string,
 ) {
-  const canUseLocalBypass = isLocalTurnstileBypassAllowed(request, env);
+  const canUseLocalBypass = isLocalTurnstileBypassAllowed(request);
   const bypassToken = env.TURNSTILE_BYPASS_TOKEN?.trim();
 
   if (

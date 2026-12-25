@@ -13,10 +13,6 @@ export type AdminVariables = {
   requestId: string;
 };
 
-export type AdminRouteDependencies = {
-  noStoreHeaders: Record<string, string>;
-};
-
 const ADMIN_QUEUE_MAX_PAGE_NUMBER = 1_000;
 
 export function getAdminQueuePagination(request: Request) {

@@ -18,13 +18,8 @@ type PublicConfigBindings = {
   TURNSTILE_SITE_KEY?: string;
 };
 
-type PublicConfigRouteDependencies = {
-  noStoreHeaders: Record<string, string>;
-};
-
 export function registerPublicConfigRoutes(
   app: Hono<{ Bindings: PublicConfigBindings; Variables: { requestId: string } }>,
-  dependencies: PublicConfigRouteDependencies,
 ) {
   app.get("/api/categories", (c) =>
     c.json({
@@ -38,9 +33,7 @@ export function registerPublicConfigRoutes(
       {
         naverMapKeyId: getPublicNaverMapKeyId(c.env),
         turnstileSiteKey: getPublicTurnstileSiteKey(c.env),
-      },
-      200,
-      dependencies.noStoreHeaders,
+      }
     ),
   );
 }

@@ -1,18 +1,17 @@
 import type { AssetFetcher } from "@/worker/http/bindings";
 import type { WorkerAuthBindings } from "@/worker/auth/auth-repository-support";
 import {
-  applyRateLimitHeaders,
   AUTH_IP_LIMITS,
   consumeRateLimit,
   consumeRateLimitPolicy,
   RATE_LIMIT_POLICIES,
   type RateLimitPolicyName,
-  type RateLimitResult,
 } from "@/lib/rate-limit";
 import {
   ACCOUNT_LIMIT_MULTIPLIER,
   consumeWorkerPersistentRateLimit,
 } from "@/worker/abuse/rate-limit-repository";
+import { withExistingOrNewWorkerDatabaseConnection } from "@/worker/db";
 
 export type AuthBindings = WorkerAuthBindings & {
   ASSETS: AssetFetcher;
@@ -20,17 +19,11 @@ export type AuthBindings = WorkerAuthBindings & {
   SITE_URL?: string;
 };
 
-export type AuthRouteDependencies<TBindings extends AuthBindings> = {
-  noStoreHeaders: Record<string, string>;
-  runWorkerDatabaseRoute<T>(env: TBindings, load: () => Promise<T>): Promise<T>;
-};
-
 export async function consumeAuthRateLimit(
   env: AuthBindings,
   policyName: Extract<RateLimitPolicyName, "authLogin" | "authSignup">,
   request: Request,
   discriminator: string,
-  runWorkerDatabaseRoute: <T>(env: AuthBindings, load: () => Promise<T>) => Promise<T>,
 ) {
   const ip = request.headers.get("CF-Connecting-IP")?.trim() || null;
   const actorKey = `${ip ?? "unknown"}:${discriminator}`.slice(0, 160);
@@ -58,7 +51,7 @@ export async function consumeAuthRateLimit(
     });
   }
 
-  const persistent = await runWorkerDatabaseRoute(env, () =>
+  const persistent = await withExistingOrNewWorkerDatabaseConnection(env, () =>
     consumeWorkerPersistentRateLimit(env, policyName, actor, { extraKeys }),
   );
 
@@ -75,11 +68,4 @@ export async function consumeAuthRateLimit(
   const ipResult = consumeRateLimit({ policyName, ...policy, ...ipBucket });
 
   return ipResult.ok ? result : ipResult;
-}
-
-export function applyAuthRateLimitHeaders(
-  response: Response,
-  rateLimit: RateLimitResult,
-) {
-  return applyRateLimitHeaders(response, rateLimit);
 }

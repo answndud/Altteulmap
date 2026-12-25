@@ -9,7 +9,6 @@ import {
   parseAdminBody,
   requireAdminSession,
   type AdminBindings,
-  type AdminRouteDependencies,
   type AdminVariables,
 } from "@/worker/routes/admin-support";
 import { getAdminService } from "@/worker/services/admin-service";
@@ -23,7 +22,6 @@ export function registerAdminReportRoutes(
     Bindings: AdminBindings;
     Variables: AdminVariables;
   }>,
-  dependencies: AdminRouteDependencies,
 ) {
   app.get("/api/admin/reports", async (c) => {
     await requireAdminSession(c.req.raw, c.env);
@@ -50,9 +48,7 @@ export function registerAdminReportRoutes(
         statusCounts: result.statusCounts,
         source: result.source,
         mock: result.source === "mock",
-      },
-      200,
-      dependencies.noStoreHeaders,
+      }
     );
   });
 
@@ -66,6 +62,6 @@ export function registerAdminReportRoutes(
       admin,
     );
 
-    return c.json(result, 200, dependencies.noStoreHeaders);
+    return c.json(result);
   });
 }
