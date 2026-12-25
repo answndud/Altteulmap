@@ -85,6 +85,11 @@ describe("seed target guard", () => {
     assert.ok(await markerExists());
   });
 
+  it("refuses an empty account password", async () => {
+    assert.notEqual(seed({ ALLOW_LOCAL_SEED: "1", AUTH_ADMIN_PASSWORD: "" }).status, 0);
+    assert.ok(await markerExists());
+  });
+
   it("seeds a loopback database with ALLOW_LOCAL_SEED=1", async () => {
     const result = seed({ ALLOW_LOCAL_SEED: "1" });
 
