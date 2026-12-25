@@ -3,7 +3,6 @@ import { and, eq, sql, type AnyColumn } from "drizzle-orm";
 import { adminActions, places, priceItems, priceReports } from "@/db/schema";
 import type { PriceReportModerationInput } from "@/features/places/write-schema";
 import {
-  formatDate,
   placePricingLock,
   rethrowPlaceBusy,
   refreshWorkerPlacePricingSummary,
@@ -39,16 +38,12 @@ export async function moderateWorkerPriceReport(
         id: priceReports.id,
         placeId: places.id,
         placeSlug: places.slug,
-        placeName: places.name,
-        district: places.district,
         reporterUserId: priceReports.reporterUserId,
-        reporterVisitorId: priceReports.reporterVisitorId,
         priceItemId: priceReports.priceItemId,
         label: priceReports.label,
         normalizedLabel: priceReports.normalizedLabel,
         amount: priceReports.amount,
         unitLabel: priceReports.unitLabel,
-        comment: priceReports.comment,
         reportStatus: priceReports.reportStatus,
         createdAt: priceReports.createdAt,
       })
@@ -102,28 +97,14 @@ export async function moderateWorkerPriceReport(
 
       return {
         ok: true,
-      message: "가격 정보를 반려했습니다.",
+        message: "가격 정보를 반려했습니다.",
         source: "database" as const,
-        item: {
-          id: existingReport.id,
-          placeId: existingReport.placeSlug,
-          placeName: existingReport.placeName,
-          district: existingReport.district,
-          label: existingReport.label,
-          amount: existingReport.amount,
-          unitLabel: existingReport.unitLabel ?? undefined,
-          comment: existingReport.comment ?? undefined,
-          createdAt: formatDate(existingReport.createdAt),
-        },
       };
     }
 
     const [claimedReport] = await tx
       .update(priceReports)
-      .set({
-        reportStatus: "accepted",
-        snapshotVerificationStatus: "unverified",
-      })
+      .set({ reportStatus: "accepted" })
       .where(
         and(
           eq(priceReports.id, existingReport.id),
@@ -249,17 +230,6 @@ export async function moderateWorkerPriceReport(
       changedAt,
       sql`greatest(${places.lastPriceUpdatedAt}, ${itemReportedAt.toISOString()}::timestamptz)`,
     );
-    const [refreshedPriceItem] = await tx
-      .select({
-        label: priceItems.label,
-        amount: priceItems.amount,
-        unitLabel: priceItems.unitLabel,
-        verificationStatus: priceItems.verificationStatus,
-      })
-      .from(priceItems)
-      .where(eq(priceItems.id, matchedPriceItemId))
-      .limit(1);
-
     await tx.insert(adminActions).values({
       adminUserId: toAdminActionUserId(adminUser.id),
       actionType: "approve_price_report",
@@ -281,22 +251,6 @@ export async function moderateWorkerPriceReport(
           ? "더 최근 가격이 있어 이력으로만 남기고 현재 가격은 유지했습니다."
           : "가격 정보를 반영했습니다.",
       source: "database" as const,
-      item: {
-        id: existingReport.id,
-        placeId: existingReport.placeSlug,
-        placeName: existingReport.placeName,
-        district: existingReport.district,
-        label: existingReport.label,
-        amount: existingReport.amount,
-        unitLabel: existingReport.unitLabel ?? undefined,
-        comment: existingReport.comment ?? undefined,
-        createdAt: formatDate(existingReport.createdAt),
-        existingPriceLabel: refreshedPriceItem?.label ?? undefined,
-        existingPriceAmount: refreshedPriceItem?.amount ?? undefined,
-        existingPriceUnitLabel: refreshedPriceItem?.unitLabel ?? undefined,
-        existingPriceVerificationStatus:
-          refreshedPriceItem?.verificationStatus ?? undefined,
-      },
     };
   }).catch(rethrowPlaceBusy);
 }

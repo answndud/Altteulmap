@@ -18,6 +18,7 @@ import {
 } from "@/worker/http/edge-cache-freshness";
 import { describeErrorForLog } from "@/worker/http/errors";
 import type { WorkerDatabaseBindings } from "@/worker/db";
+import { isUuid } from "@/worker/http/uuid";
 
 type PlacesReadBindings = WorkerDatabaseBindings & {
   ASSETS: AssetFetcher;
@@ -196,14 +197,6 @@ async function putEdgeCache(
     .catch((error: unknown) => {
       console.debug("Failed to put map preview response into edge cache.", error);
     });
-}
-
-function isUuid(value: string | null | undefined) {
-  return Boolean(
-    value?.match(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
-    ),
-  );
 }
 
 async function getPlaceViewerFromRequest(

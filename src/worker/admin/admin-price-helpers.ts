@@ -8,31 +8,13 @@ import type {
 import { DomainError } from "@/worker/http/api-error";
 import { parseModerationSuggestion } from "@/worker/admin/moderation-suggestion-validation";
 import type { WorkerDbExecutor } from "@/worker/places/places-write-support";
+import { isUuid } from "@/worker/http/uuid";
+import { formatDate } from "@/worker/places/places-read-mappers";
 
 type VerificationStatus = "verified" | "unverified";
 
-const dateFormatter = new Intl.DateTimeFormat("sv-SE", {
-  timeZone: "Asia/Seoul",
-});
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-export function formatDate(value: Date | string | null) {
-  if (!value) {
-    return "";
-  }
-
-  const normalized = value instanceof Date ? value : new Date(value);
-
-  if (Number.isNaN(normalized.getTime())) {
-    return "";
-  }
-
-  return dateFormatter.format(normalized);
-}
-
 export function toAdminActionUserId(adminUserId?: string | null) {
-  if (!adminUserId || !UUID_PATTERN.test(adminUserId)) {
+  if (!adminUserId || !isUuid(adminUserId)) {
     return null;
   }
 
@@ -97,8 +79,7 @@ function selectRepresentativePriceItem(
     ) ??
     items.find((item) => item.verificationStatus === "verified") ??
     items.find((item) => item.isRepresentative) ??
-    items[0] ??
-    null
+    items[0]
   );
 }
 
@@ -136,10 +117,6 @@ export async function refreshWorkerPlacePricingSummary(
   }
 
   const representativeItem = selectRepresentativePriceItem(currentPriceItems);
-
-  if (!representativeItem) {
-    return;
-  }
 
   const verifiedPriceItemCount = currentPriceItems.filter(
     (item) => item.verificationStatus === "verified",

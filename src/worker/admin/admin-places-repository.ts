@@ -16,50 +16,18 @@ import {
   placePricingLock,
   rethrowPlaceBusy,
   refreshWorkerPlacePricingSummary,
+  toAdminActionUserId,
 } from "@/worker/admin/admin-price-helpers";
 import {
   ADMIN_QUEUE_MAX_PAGE_SIZE,
   ADMIN_QUEUE_PAGE_SIZE,
 } from "@/worker/admin/admin-queue-config";
 import type { WorkerDbExecutor } from "@/worker/places/places-write-support";
+import { formatDate } from "@/worker/places/places-read-mappers";
 
-type VerificationStatus = "verified" | "unverified";
 type AdminUser = {
   id: string;
 };
-
-type PendingPlacePriceItem = PendingPlace["priceItems"][number] & {
-  verificationStatus: VerificationStatus;
-  reportedAt: string;
-};
-
-const dateFormatter = new Intl.DateTimeFormat("sv-SE", {
-  timeZone: "Asia/Seoul",
-});
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-function formatDate(value: Date | string | null) {
-  if (!value) {
-    return "";
-  }
-
-  const normalized = value instanceof Date ? value : new Date(value);
-
-  if (Number.isNaN(normalized.getTime())) {
-    return "";
-  }
-
-  return dateFormatter.format(normalized);
-}
-
-function toAdminActionUserId(adminUserId?: string | null) {
-  if (!adminUserId || !UUID_PATTERN.test(adminUserId)) {
-    return null;
-  }
-
-  return adminUserId;
-}
 
 function toPendingPlaceRecord(
   row: {
@@ -78,7 +46,7 @@ function toPendingPlaceRecord(
     createdAt: Date;
   },
   categorySlug: string | null | undefined,
-  items: PendingPlacePriceItem[],
+  items: PendingPlace["priceItems"],
 ): PendingPlace {
   return {
     id: row.slug,
@@ -172,13 +140,11 @@ export async function listWorkerPendingPlaces(
             label: priceItems.label,
             amount: priceItems.amount,
             unitLabel: priceItems.unitLabel,
-            verificationStatus: priceItems.verificationStatus,
-            latestReportedAt: priceItems.latestReportedAt,
           })
           .from(priceItems)
           .where(inArray(priceItems.placeId, pendingPlaceIds))
           .orderBy(asc(priceItems.amount), asc(priceItems.label));
-  const priceItemsByPlaceId = new Map<string, PendingPlacePriceItem[]>();
+  const priceItemsByPlaceId = new Map<string, PendingPlace["priceItems"]>();
 
   for (const item of priceItemRows) {
     const items = priceItemsByPlaceId.get(item.placeId) ?? [];
@@ -188,8 +154,6 @@ export async function listWorkerPendingPlaces(
       label: item.label,
       amount: item.amount,
       unitLabel: item.unitLabel ?? undefined,
-      verificationStatus: item.verificationStatus,
-      reportedAt: formatDate(item.latestReportedAt),
     });
     priceItemsByPlaceId.set(item.placeId, items);
   }
@@ -221,18 +185,8 @@ export async function moderateWorkerPlaceSubmission(
     const [existing] = await tx
       .select({
         id: places.id,
-        slug: places.slug,
-        name: places.name,
-        businessName: places.businessName,
-        note: places.note,
-        roadAddress: places.roadAddress,
-        district: places.district,
         latitude: places.latitude,
         longitude: places.longitude,
-        primaryCategorySlug: places.primaryCategorySlug,
-        representativePriceAmount: places.representativePriceAmount,
-        representativePriceLabel: places.representativePriceLabel,
-        createdAt: places.createdAt,
         lock: placePricingLock(places.id),
       })
       .from(places)
@@ -245,19 +199,17 @@ export async function moderateWorkerPlaceSubmission(
 
     const nextStatus = input.decision === "approve" ? "active" : "hidden";
     const changedAt = new Date();
+    const approved = input.decision === "approve";
+    const coordinates = {
+      latitude: (approved ? input.latitude : undefined) ?? existing.latitude,
+      longitude: (approved ? input.longitude : undefined) ?? existing.longitude,
+    };
 
     const [claimedPlace] = await tx
       .update(places)
       .set({
         status: nextStatus,
-        latitude:
-          input.decision === "approve"
-            ? input.latitude ?? existing.latitude
-            : existing.latitude,
-        longitude:
-          input.decision === "approve"
-            ? input.longitude ?? existing.longitude
-            : existing.longitude,
+        ...coordinates,
         updatedAt: changedAt,
       })
       .where(
@@ -287,31 +239,8 @@ export async function moderateWorkerPlaceSubmission(
           : "reject_place_submission",
       targetType: "place",
       targetId: existing.id,
-      metadataJson: {
-        latitude:
-          input.decision === "approve"
-            ? input.latitude ?? existing.latitude
-            : existing.latitude,
-        longitude:
-          input.decision === "approve"
-            ? input.longitude ?? existing.longitude
-            : existing.longitude,
-      },
+      metadataJson: coordinates,
     });
-
-    const categoryMap = await loadCategoryMap(tx, [existing.id]);
-    const priceItemRows = await tx
-      .select({
-        id: priceItems.id,
-        label: priceItems.label,
-        amount: priceItems.amount,
-        unitLabel: priceItems.unitLabel,
-        verificationStatus: priceItems.verificationStatus,
-        latestReportedAt: priceItems.latestReportedAt,
-      })
-      .from(priceItems)
-      .where(eq(priceItems.placeId, existing.id))
-      .orderBy(asc(priceItems.amount), asc(priceItems.label));
 
     return {
       ok: true,
@@ -320,21 +249,6 @@ export async function moderateWorkerPlaceSubmission(
           ? "장소 제보를 승인했습니다."
           : "장소 제보를 반려했습니다.",
       source: "database" as const,
-      item: toPendingPlaceRecord(
-        {
-          ...existing,
-          internalId: existing.id,
-        },
-        categoryMap.get(existing.id),
-        priceItemRows.map((item) => ({
-          id: item.id,
-          label: item.label,
-          amount: item.amount,
-          unitLabel: item.unitLabel ?? undefined,
-          verificationStatus: item.verificationStatus,
-          reportedAt: formatDate(item.latestReportedAt),
-        })),
-      ),
     };
   }).catch(rethrowPlaceBusy);
 }

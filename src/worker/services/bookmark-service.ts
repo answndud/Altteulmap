@@ -1,17 +1,15 @@
 import type { BookmarkPageQuery } from "@/features/bookmarks/schema";
 import { getPlaceById } from "@/features/places/queries";
 import {
-  withExistingOrNewWorkerDatabaseConnection,
   type WorkerDatabaseBindings,
 } from "@/worker/db";
 import { DomainError } from "@/worker/http/api-error";
-import { describeErrorForLog } from "@/worker/http/errors";
 import {
   listDatabaseBookmarkedPlaces,
   listDatabaseBookmarks,
   setDatabaseBookmark,
 } from "@/worker/places/bookmarks-repository";
-import { selectBackend } from "@/worker/services/backend";
+import { inDatabase, selectBackend } from "@/worker/services/backend";
 
 type BookmarkUser = { id: string; email: string };
 
@@ -145,23 +143,8 @@ function listMockBookmarkedPlaces(
   return toBookmarkPage(rows.slice(0, limit + 1), limit, "mock");
 }
 
-/** DB 장애는 503으로, 의도된 도메인 실패(404 등)는 그대로 전달한다. */
-async function withDatabase<T>(
-  env: WorkerDatabaseBindings,
-  label: string,
-  load: () => Promise<T>,
-) {
-  try {
-    return await withExistingOrNewWorkerDatabaseConnection(env, load);
-  } catch (error) {
-    if (error instanceof DomainError) {
-      throw error;
-    }
-
-    console.error(`Failed to ${label}.`, describeErrorForLog(error));
-    throw new DomainError("DATABASE_UNAVAILABLE", `${label} 처리에 실패했습니다.`);
-  }
-}
+const withDatabase = <T>(env: WorkerDatabaseBindings, label: string, load: () => Promise<T>) =>
+  inDatabase(env, label, load, " 처리에 실패했습니다.");
 
 export function getBookmarkService(env: WorkerDatabaseBindings) {
   return selectBackend<BookmarkService>(

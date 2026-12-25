@@ -12,6 +12,7 @@ import {
   encodeSignedPayload,
   type LocalSession,
 } from "@/worker/auth/session";
+import { isUuid } from "@/worker/http/uuid";
 
 const VISITOR_ID_COOKIE_NAME = "altteulmap_visitor_id";
 const VISITOR_ID_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
@@ -35,14 +36,6 @@ type VisitorCookiePayload = {
 type VisitorActorEnv = {
   AUTH_SECRET?: string;
 };
-
-function isUuid(value: string | null | undefined) {
-  return Boolean(
-    value?.match(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
-    ),
-  );
-}
 
 export function getVerifiedVisitorIdFromRequest(
   request: Request,

@@ -1,9 +1,9 @@
 import type { Hono } from "hono";
 
 import { placeModerationSchema } from "@/features/submission/schema";
-import { DomainError } from "@/worker/http/api-error";
 import {
   getAdminQueuePagination,
+  parseAdminBody,
   requireAdminSession,
   type AdminBindings,
   type AdminRouteDependencies,
@@ -59,22 +59,11 @@ export function registerAdminPlaceRoutes(
 
   app.patch("/api/admin/places/:id", async (c) => {
     const admin = await requireAdminSession(c.req.raw, c.env);
-    const parsed = placeModerationSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-
-    if (!parsed.success) {
-      throw new DomainError(
-        "VALIDATION_FAILED",
-        // 관리자 화면은 message만 보여 주므로 첫 번째 검증 사유를 담는다.
-        parsed.error.issues[0]?.message ?? "장소 검토 입력값 검증에 실패했습니다.",
-        parsed.error.flatten(),
-      );
-    }
+    const input = await parseAdminBody(c.req, placeModerationSchema, "장소 검토 입력값 검증에 실패했습니다.", true);
 
     const result = await getAdminService(c.env).moderatePlace(
       c.req.param("id"),
-      parsed.data,
+      input,
       admin,
     );
 

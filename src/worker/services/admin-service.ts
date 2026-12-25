@@ -18,7 +18,6 @@ import {
 } from "@/worker/admin/admin-repository";
 import type { ReportQuery } from "@/worker/admin/admin-reports-repository";
 import {
-  withExistingOrNewWorkerDatabaseConnection,
   type WorkerDatabaseBindings,
 } from "@/worker/db";
 import {
@@ -26,9 +25,7 @@ import {
   getWorkerAdminStats,
   type AdminStats,
 } from "@/worker/admin/admin-stats-repository";
-import { DomainError } from "@/worker/http/api-error";
-import { describeErrorForLog } from "@/worker/http/errors";
-import { selectBackend } from "@/worker/services/backend";
+import { inDatabase, selectBackend } from "@/worker/services/backend";
 
 type AdminUser = { id: string };
 type Pagination = { page: number; limit: number };
@@ -65,24 +62,6 @@ type AdminService = {
   updateReport(id: string, input: ReportModerationInput, admin: AdminUser): Promise<ActionResult>;
   getStats(): Promise<AdminStats>;
 };
-
-/** DB 장애는 503 DomainError로, 의도된 도메인 실패(404·409)는 그대로 전달한다. */
-async function inDatabase<T>(
-  env: WorkerDatabaseBindings,
-  label: string,
-  load: () => Promise<T>,
-) {
-  try {
-    return await withExistingOrNewWorkerDatabaseConnection(env, load);
-  } catch (error) {
-    if (error instanceof DomainError) {
-      throw error;
-    }
-
-    console.error(`Failed to ${label}.`, describeErrorForLog(error));
-    throw new DomainError("DATABASE_UNAVAILABLE", `${label}에 실패했습니다.`);
-  }
-}
 
 const mockNotice = (what: string) =>
   `목업 모드에서는 ${what}가 실제 저장되지 않습니다.`;

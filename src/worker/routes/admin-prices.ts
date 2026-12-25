@@ -4,9 +4,9 @@ import {
   adminPriceItemUpdateSchema,
   priceReportModerationSchema,
 } from "@/features/places/write-schema";
-import { DomainError } from "@/worker/http/api-error";
 import {
   getAdminQueuePagination,
+  parseAdminBody,
   requireAdminSession,
   type AdminBindings,
   type AdminRouteDependencies,
@@ -46,21 +46,11 @@ export function registerAdminPriceRoutes(
 
   app.patch("/api/admin/prices/:id", async (c) => {
     const admin = await requireAdminSession(c.req.raw, c.env);
-    const parsed = priceReportModerationSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-
-    if (!parsed.success) {
-      throw new DomainError(
-        "VALIDATION_FAILED",
-        "가격 정보 검토 입력값을 확인해 주세요.",
-        parsed.error.flatten(),
-      );
-    }
+    const input = await parseAdminBody(c.req, priceReportModerationSchema, "가격 정보 검토 입력값을 확인해 주세요.");
 
     const result = await getAdminService(c.env).moderatePriceReport(
       c.req.param("id"),
-      parsed.data,
+      input,
       admin,
     );
 
@@ -83,21 +73,11 @@ export function registerAdminPriceRoutes(
 
   app.patch("/api/admin/price-items/:id", async (c) => {
     const admin = await requireAdminSession(c.req.raw, c.env);
-    const parsed = adminPriceItemUpdateSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-
-    if (!parsed.success) {
-      throw new DomainError(
-        "VALIDATION_FAILED",
-        "가격 항목 수정 입력값 검증에 실패했습니다.",
-        parsed.error.flatten(),
-      );
-    }
+    const input = await parseAdminBody(c.req, adminPriceItemUpdateSchema, "가격 항목 수정 입력값 검증에 실패했습니다.");
 
     const result = await getAdminService(c.env).updatePriceItem(
       c.req.param("id"),
-      parsed.data,
+      input,
       admin,
     );
 
