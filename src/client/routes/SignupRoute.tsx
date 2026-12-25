@@ -4,6 +4,9 @@ import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
+import { Screen, ScreenHeading } from "@/client/components/Screen";
+import { SocialLoginButtons } from "@/client/components/SocialLoginButtons";
+import { FormError, FormField } from "@/components/form-feedback";
 import {
   createLoginHref,
   normalizeCallbackUrl,
@@ -133,134 +136,82 @@ export function SignupRoute() {
   }
 
   return (
-    <main className="bg-[var(--altteul-bg-canvas)] px-4 py-6 sm:px-6 sm:py-8">
-      <section className="mx-auto flex min-h-[calc(100dvh-7rem)] max-w-[26rem] flex-col justify-center">
-        <form onSubmit={handleSubmit(onSubmit)} data-testid="signup-form"
-          className="altteulmap-panel p-5 sm:p-6"
+    <Screen width="form">
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        noValidate
+        data-testid="signup-form"
+        className="grid gap-5 md:mt-6"
+      >
+        <ScreenHeading title="회원가입">가게를 저장해 두고 가격을 다시 볼 수 있습니다.</ScreenHeading>
+        <FormField label="닉네임" error={errors.nickname?.message}>
+          {(field) => (
+            <input
+              {...field}
+              type="text"
+              disabled={isPending}
+              data-testid="signup-nickname"
+              autoComplete="nickname"
+              {...register("nickname")}
+            />
+          )}
+        </FormField>
+        <FormField label="이메일" error={errors.email?.message}>
+          {(field) => (
+            <input
+              {...field}
+              type="email"
+              disabled={isPending}
+              data-testid="signup-email"
+              autoComplete="email"
+              {...register("email")}
+            />
+          )}
+        </FormField>
+        <FormField label="비밀번호" hint="8자 이상" error={errors.password?.message}>
+          {(field) => (
+            <input
+              {...field}
+              type="password"
+              disabled={isPending}
+              data-testid="signup-password"
+              autoComplete="new-password"
+              {...register("password")}
+            />
+          )}
+        </FormField>
+        <FormField label="비밀번호 확인" error={errors.passwordConfirm?.message}>
+          {(field) => (
+            <input
+              {...field}
+              type="password"
+              disabled={isPending}
+              data-testid="signup-password-confirm"
+              autoComplete="new-password"
+              {...register("passwordConfirm")}
+            />
+          )}
+        </FormField>
+        {message ? <FormError testId="signup-message">{message}</FormError> : null}
+        <button
+          type="submit"
+          disabled={isPending || !canSubmit}
+          data-testid="signup-submit"
+          className="altteulmap-button altteulmap-accent-solid min-h-12 px-5 text-base font-bold disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <div className="grid gap-5">
-            <div className="grid gap-1.5">
-              <p className="altteulmap-section-kicker">계정</p>
-              <h1 className="text-2xl font-semibold text-[var(--altteul-text-strong)]">
-                회원가입
-              </h1>
-              <p className="text-sm text-[var(--altteul-text-tertiary)]">
-                북마크와 제보 내역을 계정에 연결합니다.
-              </p>
-            </div>
-
-            <section className="grid gap-3">
-              <label className="grid gap-2 text-sm text-[var(--altteul-text-secondary)]">
-                닉네임
-                <input
-                  type="text"
-                  disabled={isPending}
-                  data-testid="signup-nickname"
-                  aria-invalid={Boolean(errors.nickname)}
-                  className="altteulmap-input px-4 py-3.5 text-[var(--altteul-text-primary)]"
-                  placeholder="표시 이름"
-                  autoComplete="nickname"
-                  {...register("nickname")}
-                />
-              </label>
-              {errors.nickname ? (
-                <p className="text-xs text-[var(--altteul-danger-text)]" role="alert">
-                  {errors.nickname.message}
-                </p>
-              ) : null}
-
-              <label className="grid gap-2 text-sm text-[var(--altteul-text-secondary)]">
-                이메일
-                <input
-                  type="email"
-                  disabled={isPending}
-                  data-testid="signup-email"
-                  aria-invalid={Boolean(errors.email)}
-                  className="altteulmap-input px-4 py-3.5 text-[var(--altteul-text-primary)]"
-                  placeholder="이메일 주소"
-                  autoComplete="email"
-                  {...register("email")}
-                />
-              </label>
-              {errors.email ? (
-                <p className="text-xs text-[var(--altteul-danger-text)]" role="alert">
-                  {errors.email.message}
-                </p>
-              ) : null}
-
-              <label className="grid gap-2 text-sm text-[var(--altteul-text-secondary)]">
-                비밀번호
-                <input
-                  type="password"
-                  disabled={isPending}
-                  data-testid="signup-password"
-                  aria-invalid={Boolean(errors.password)}
-                  className="altteulmap-input px-4 py-3.5 text-[var(--altteul-text-primary)]"
-                  placeholder="8자 이상"
-                  autoComplete="new-password"
-                  {...register("password")}
-                />
-              </label>
-              {errors.password ? (
-                <p className="text-xs text-[var(--altteul-danger-text)]" role="alert">
-                  {errors.password.message}
-                </p>
-              ) : null}
-
-              <label className="grid gap-2 text-sm text-[var(--altteul-text-secondary)]">
-                비밀번호 확인
-                <input
-                  type="password"
-                  disabled={isPending}
-                  data-testid="signup-password-confirm"
-                  aria-invalid={Boolean(errors.passwordConfirm)}
-                  className="altteulmap-input px-4 py-3.5 text-[var(--altteul-text-primary)]"
-                  placeholder="비밀번호 다시 입력"
-                  autoComplete="new-password"
-                  {...register("passwordConfirm")}
-                />
-              </label>
-              {errors.passwordConfirm ? (
-                <p className="text-xs text-[var(--altteul-danger-text)]" role="alert">
-                  {errors.passwordConfirm.message}
-                </p>
-              ) : null}
-            </section>
-
-            {message ? (
-              <div
-                data-testid="signup-message"
-                className="rounded-[1rem] border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
-              >
-                {message}
-              </div>
-            ) : null}
-
-            <button
-              type="submit"
-              disabled={isPending || !canSubmit}
-              data-testid="signup-submit"
-              className="altteulmap-accent-solid altteulmap-button whitespace-nowrap px-5 py-3 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isPending ? "가입 중..." : "회원가입"}
-            </button>
-
-            <div className="grid gap-2 rounded-2xl border border-[var(--altteul-surface-border)] bg-[var(--altteul-bg-subtle)] px-4 py-3 text-xs leading-5 text-[var(--altteul-text-tertiary)]">
-              <p>회원가입 후 같은 계정으로 북마크와 제보 내역을 이어서 관리할 수 있습니다.</p>
-              <p>입력한 비밀번호는 안전하게 해시 처리되어 저장됩니다.</p>
-            </div>
-
-            <div className="flex items-center justify-center border-t border-[var(--altteul-surface-border)] pt-4 text-sm text-[var(--altteul-text-tertiary)]">
-              <Link
-                to={loginHref}
-                className="font-medium text-[var(--altteul-text-secondary)] transition hover:text-[var(--altteul-text-strong)]"
-              >
-                로그인
-              </Link>
-            </div>
-          </div>
-        </form>
-      </section>
-    </main>
+          {isPending ? "가입하는 중" : "회원가입"}
+        </button>
+      </form>
+      <SocialLoginButtons callbackUrl={callbackUrl} />
+      <p className="mt-5 flex items-center gap-2 border-t border-[var(--altteul-surface-border)] pt-3 text-sm text-[var(--altteul-text-secondary)]">
+        이미 가입하셨나요?
+        <Link
+          to={loginHref}
+          className="flex min-h-11 items-center font-semibold text-[var(--altteul-primary-text)] hover:underline"
+        >
+          로그인
+        </Link>
+      </p>
+    </Screen>
   );
 }

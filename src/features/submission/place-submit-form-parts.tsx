@@ -1,7 +1,18 @@
-import { type UseFormRegister } from "react-hook-form";
+import { useWatch, type Control, type UseFormRegister } from "react-hook-form";
+import { Link } from "react-router-dom";
 
-import { FieldError, ResultMessage } from "@/components/form-feedback";
-import { type PlaceSubmissionFormInput } from "@/features/submission/schema";
+import { ScreenHeading } from "@/client/components/Screen";
+import { PlacePriceRow } from "@/client/features/map/PlacePriceRow";
+import { PlacePriceTable } from "@/client/features/map/place-detail-parts";
+import { FormField } from "@/components/form-feedback";
+import {
+  getPlaceMarkerClassName,
+  getPlaceMarkerTag,
+} from "@/features/map/naver-map-marker-visuals";
+import {
+  type PlaceSubmissionFormInput,
+  type PlaceSubmissionFormValues,
+} from "@/features/submission/schema";
 
 export type SubmitResult = {
   ok: boolean;
@@ -20,150 +31,206 @@ export type SubmitResult = {
 };
 
 type PriceItemFieldsProps = {
-  amountError?: string;
-  isPrimary?: boolean;
+  errors?: Partial<
+    Record<"amount" | "label" | "unitLabel", { message?: string }>
+  >;
+  index: number;
   isPending: boolean;
-  labelError?: string;
   onRemove?: () => void;
   register: UseFormRegister<PlaceSubmissionFormInput>;
-  unitError?: string;
-  index: number;
 };
-
-type FormStepHeaderProps = {
-  step: string;
-  title: string;
-  description: string;
-};
-
-export function FormStepHeader({
-  step,
-  title,
-  description,
-}: FormStepHeaderProps) {
-  return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-      <div className="flex items-start gap-3">
-        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[0.65rem] border border-[var(--altteul-primary-border)] bg-[var(--altteul-primary-soft)] text-sm font-semibold text-[var(--altteul-primary-text)]">
-          {step}
-        </span>
-        <div className="grid gap-1">
-          <h2 className="text-base font-semibold text-[var(--altteul-text-strong)]">{title}</h2>
-          <p className="text-sm leading-6 text-[var(--altteul-text-tertiary)]">{description}</p>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export function PriceItemFields({
-  amountError,
-  isPrimary = false,
+  errors,
+  index,
   isPending,
-  labelError,
   onRemove,
   register,
-  unitError,
-  index,
 }: PriceItemFieldsProps) {
-  const gridClassName = isPrimary
-    ? "md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)_minmax(0,0.85fr)]"
-    : "md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.8fr)_minmax(0,0.75fr)_auto]";
-
   return (
-    <div className={`grid gap-3 ${gridClassName}`}>
-      <label className="grid min-w-0 gap-2 text-sm text-[var(--altteul-text-primary)]">
-        항목명
-        <input
-          {...register(`priceItems.${index}.label`)}
-          data-testid={`submit-price-label-${index}`}
-          className="altteulmap-input px-4 py-3.5 text-sm"
-          placeholder={isPrimary ? "예: 김치찌개, 기본 세탁" : "추가 가격 항목"}
-          disabled={isPending}
-        />
-        <FieldError>{labelError}</FieldError>
-      </label>
-
-      <label className="grid min-w-0 gap-2 text-sm text-[var(--altteul-text-primary)]">
-        가격
-        <input
-          type="number"
-          {...register(`priceItems.${index}.amount`)}
-          data-testid={`submit-price-amount-${index}`}
-          className="altteulmap-input px-4 py-3.5 text-sm"
-          placeholder="7000"
-          disabled={isPending}
-        />
-        <FieldError>{amountError}</FieldError>
-      </label>
-
-      <label className="grid min-w-0 gap-2 text-sm text-[var(--altteul-text-primary)]">
-        단위
-        <input
-          {...register(`priceItems.${index}.unitLabel`)}
-          data-testid={`submit-price-unit-${index}`}
-          className="altteulmap-input px-4 py-3.5 text-sm"
-          placeholder="예: 1인분, 1회"
-          disabled={isPending}
-        />
-        <FieldError>{unitError}</FieldError>
-      </label>
-
-      {onRemove ? (
-        <div className="flex items-end">
-          <button
-            type="button"
-            onClick={onRemove}
-            className="altteulmap-button inline-flex h-12 items-center justify-center whitespace-nowrap px-4 text-sm font-medium"
+    <div
+      role="group"
+      aria-label={`가격 ${index + 1}`}
+      className={`grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] ${
+        index > 0
+          ? "border-t border-[var(--altteul-surface-border)] pt-5"
+          : ""
+      }`}
+    >
+      <FormField label="품목" error={errors?.label?.message}>
+        {(field) => (
+          <input
+            {...field}
+            {...register(`priceItems.${index}.label`)}
+            data-testid={`submit-price-label-${index}`}
+            placeholder="예: 김치찌개"
             disabled={isPending}
-          >
-            삭제
-          </button>
-        </div>
+          />
+        )}
+      </FormField>
+      <FormField label="가격(원)" error={errors?.amount?.message}>
+        {(field) => (
+          <input
+            {...field}
+            type="number"
+            inputMode="numeric"
+            {...register(`priceItems.${index}.amount`)}
+            data-testid={`submit-price-amount-${index}`}
+            placeholder="예: 7000"
+            disabled={isPending}
+          />
+        )}
+      </FormField>
+      <FormField label="단위" isOptional error={errors?.unitLabel?.message}>
+        {(field) => (
+          <input
+            {...field}
+            {...register(`priceItems.${index}.unitLabel`)}
+            data-testid={`submit-price-unit-${index}`}
+            placeholder="예: 1인분"
+            disabled={isPending}
+          />
+        )}
+      </FormField>
+      {onRemove ? (
+        <button
+          type="button"
+          onClick={onRemove}
+          disabled={isPending}
+          className="-mt-2 min-h-10 justify-self-start text-sm text-[var(--altteul-text-secondary)] underline underline-offset-2 md:col-span-3"
+        >
+          이 가격 지우기
+        </button>
       ) : null}
     </div>
   );
 }
 
-export function SubmitResultPanel({ submitResult }: { submitResult: SubmitResult }) {
-  return (
-    <aside data-testid="submit-result" className="xl:sticky xl:top-24 xl:self-start">
-      <section className="altteulmap-panel p-5">
-        <h2 className="text-base font-semibold text-[var(--altteul-text-strong)]">접수 확인</h2>
-        <div className="mt-4 grid gap-4">
-          <ResultMessage testId="submit-result-message" isOk={submitResult.ok}>
-            {submitResult.message}
-          </ResultMessage>
+/** 적는 대로 지도와 목록에서 보일 모습을 보여 준다. */
+export function PlaceSubmitPreview({
+  control,
+}: {
+  control: Control<PlaceSubmissionFormInput, undefined, PlaceSubmissionFormValues>;
+}) {
+  const [name, categorySlug, district, roadAddress, priceItems] = useWatch({
+    control,
+    name: ["name", "categorySlug", "district", "roadAddress", "priceItems"],
+  });
+  // 서버와 같이 가장 싼 가격을 대표로 보여 준다.
+  const cheapest = priceItems
+    .map((item) => ({ amount: Number(item.amount), label: item.label }))
+    .filter((item) => Number.isFinite(item.amount) && item.amount > 0)
+    .reduce<{ amount: number; label: string } | null>(
+      (lowest, item) => (!lowest || item.amount < lowest.amount ? item : lowest),
+      null,
+    );
+  const place = {
+    address: roadAddress,
+    categorySlug,
+    district: district.trim() || "동네",
+    name: name.trim() || "가게 이름",
+    representativePriceAmount: cheapest?.amount ?? null,
+    representativePriceLabel:
+      (cheapest ?? priceItems[0])?.label.trim() || "품목",
+  };
+  const tag = getPlaceMarkerTag(place, true);
 
-          {submitResult.preview ? (
-            <div className="rounded-[0.875rem] border border-[var(--altteul-surface-border)] bg-[var(--altteul-bg-subtle)] p-4">
-              <p className="text-xs font-medium text-[var(--altteul-text-tertiary)]">
-                접수된 장소
-              </p>
-              <p
-                data-testid="submit-result-name"
-                className="mt-2 text-base font-semibold text-[var(--altteul-text-strong)]"
+  return (
+    <aside
+      aria-label="미리보기"
+      data-testid="submit-preview"
+      className="hidden lg:block"
+    >
+      <div className="sticky top-8">
+        <h2 className="text-base font-bold text-[var(--altteul-text-strong)]">
+          이렇게 보입니다
+        </h2>
+        <div className="mt-3 border border-[var(--altteul-surface-border)]">
+          <div className="flex h-44 items-center justify-center bg-[var(--altteul-bg-subtle)]">
+            <div className="w-fit">
+              <div
+                className={`${getPlaceMarkerClassName({ isActive: false, isDot: false, tag })} !cursor-default px-2.5`}
               >
-                {submitResult.preview.name}
-              </p>
-              <p className="mt-2 text-sm leading-6 text-[var(--altteul-text-secondary)]">
-                {submitResult.preview.roadAddress} · {submitResult.preview.district}
-              </p>
-              <div className="mt-4 grid gap-2">
-                {submitResult.preview.priceItems.map((item) => (
-                  <div
-                    key={`${item.label}-${item.amount}`}
-                    className="rounded-[0.75rem] border border-[var(--altteul-surface-border)] bg-[var(--altteul-bg-surface)] px-4 py-3 text-sm text-[var(--altteul-text-secondary)]"
-                  >
-                    {item.label} · {item.amount.toLocaleString("ko-KR")}원
-                    {item.unitLabel ? ` / ${item.unitLabel}` : ""}
-                  </div>
-                ))}
+                {place.representativePriceAmount
+                  ? tag.text
+                  : `${place.representativePriceLabel} 가격`}
               </div>
             </div>
-          ) : null}
+          </div>
+          <div className="border-t border-[var(--altteul-surface-border)] px-5 py-3">
+            <PlacePriceRow place={place} />
+          </div>
         </div>
-      </section>
+        <p className="mt-2.5 text-sm leading-6 text-[var(--altteul-text-secondary)]">
+          위는 지도, 아래는 목록에서 보이는 모습입니다.
+        </p>
+      </div>
     </aside>
+  );
+}
+
+function focusOnMount(element: HTMLElement | null) {
+  element?.focus();
+}
+
+export function SubmitSuccess({
+  onRestart,
+  submitResult,
+}: {
+  onRestart: () => void;
+  submitResult: SubmitResult;
+}) {
+  const { message, preview } = submitResult;
+
+  return (
+    <div
+      ref={focusOnMount}
+      tabIndex={-1}
+      data-testid="submit-result"
+      className="max-w-[35rem] outline-none"
+    >
+      <ScreenHeading title="가게를 알렸습니다" />
+      <p
+        role="status"
+        data-testid="submit-result-message"
+        className="mt-1.5 text-sm leading-6 text-[var(--altteul-text-primary)]"
+      >
+        {message}
+      </p>
+      {preview ? (
+        <div className="mt-6 border-y border-[var(--altteul-surface-border)] py-5">
+          <p
+            data-testid="submit-result-name"
+            className="text-base font-bold text-[var(--altteul-text-strong)]"
+          >
+            {preview.name}
+          </p>
+          <p className="mb-2 mt-1 text-sm text-[var(--altteul-text-secondary)]">
+            {preview.roadAddress}
+          </p>
+          <PlacePriceTable
+            items={preview.priceItems.map((item) => ({
+              ...item,
+              id: item.label,
+            }))}
+          />
+        </div>
+      ) : null}
+      <div className="mt-6 flex flex-wrap gap-2">
+        <Link
+          to="/"
+          className="altteulmap-button altteulmap-accent-solid flex min-h-12 items-center px-5 text-sm font-semibold"
+        >
+          지도로 돌아가기
+        </Link>
+        <button
+          type="button"
+          onClick={onRestart}
+          className="altteulmap-button min-h-12 !border-[var(--altteul-surface-border-strong)] px-5 text-sm font-semibold"
+        >
+          다른 가게 알리기
+        </button>
+      </div>
+    </div>
   );
 }

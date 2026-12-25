@@ -1,7 +1,5 @@
 import {
   and,
-  asc,
-  desc,
   eq,
   gte,
   ilike,
@@ -18,10 +16,18 @@ import {
   getCachedMapPreviewResult,
   setCachedMapPreviewResult,
 } from "@/features/places/map-preview-cache";
+import {
+  comparePriceDifference,
+  getPriceDifference,
+  getPriceGroup,
+  PRICE_GROUPS,
+  PRICE_LABEL_EXCLUDE_PATTERN,
+} from "@/features/places/price-catalog";
 import { deriveTrendingPlaces } from "@/features/places/trending";
 import type {
   PlaceMapClusterMarkerRecord,
   PlaceQueryBounds,
+  PlaceSort,
 } from "@/features/places/types";
 import {
   getWorkerDb,
@@ -29,6 +35,7 @@ import {
   withWorkerDatabaseReadTimeout,
 } from "@/worker/db";
 import {
+  sortPlacePreviewRecords,
   toPlacePreviewRecords,
 } from "@/worker/places/places-read-mappers";
 import {
@@ -41,6 +48,7 @@ import {
   MAP_CLUSTER_PREVIEW_PLACE_LIMIT,
   MAP_LIST_ITEM_LIMIT,
 } from "@/worker/places/places-read-markers";
+import { getBoundsFromPlaces } from "@/features/places/queries";
 import type {
   DatabasePlaceRow,
   PlaceQuery,
@@ -59,31 +67,56 @@ import {
   groupSnapshotRows,
   type ViewportClusterCell,
 } from "@/worker/places/places-snapshot-query";
-import { getBoundsFromPlaces, sortPlacesByPrice } from "@/features/places/queries";
 
 const MAP_QUERY_ROW_LIMIT = 2_000;
 // '빠른 비교' 추천 후보 수. 순서는 화면의 deriveTrendingPlaces와 같다(좋아요, 최근 갱신).
 const MAP_TRENDING_LIMIT = 6;
 
-const mapPlaceSelectFields = {
-  internalId: places.id,
-  slug: places.slug,
-  name: places.name,
-  businessName: places.businessName,
-  description: places.description,
-  note: places.note,
-  roadAddress: places.roadAddress,
-  district: places.district,
-  latitude: places.latitude,
-  longitude: places.longitude,
-  primaryCategorySlug: places.primaryCategorySlug,
-  representativePriceAmount: places.representativePriceAmount,
-  representativePriceLabel: places.representativePriceLabel,
-  likeCount: places.likeCount,
-  dislikeCount: places.dislikeCount,
-  verifiedPriceItemCount: places.verifiedPriceItemCount,
-  lastPriceUpdatedAt: places.lastPriceUpdatedAt,
+type MapPriceSource = {
+  /** FROM 절에 들어갈 테이블 식. 품목을 고르면 가게마다 그 품목의 가장 싼 가격 한 행을 붙인다. */
+  from: SQL;
+  amount: SQL;
+  label: SQL;
 };
+
+function getMapPriceSource(item: string | null | undefined): MapPriceSource {
+  const group = getPriceGroup(item);
+
+  if (!group) {
+    return {
+      from: sql`places`,
+      amount: sql`places.representative_price_amount`,
+      label: sql`places.representative_price_label`,
+    };
+  }
+
+  const pattern = group.items.map((groupItem) => groupItem.pattern).join("|");
+
+  return {
+    from: sql`places join lateral (
+      select i.amount, i.label
+        from price_items i
+       where i.place_id = places.id and i.is_active and i.amount > 0
+         and i.label ~ ${pattern} and i.label !~ ${PRICE_LABEL_EXCLUDE_PATTERN}
+       order by i.amount, i.label
+       limit 1
+    ) matched_price on true`,
+    amount: sql`matched_price.amount`,
+    label: sql`matched_price.label`,
+  };
+}
+
+function getMapPlaceColumns(source: MapPriceSource) {
+  return sql`
+    places.id as "internalId", places.slug, places.name, places.business_name as "businessName",
+    places.description, places.note, places.road_address as "roadAddress", places.district,
+    places.latitude, places.longitude, places.primary_category_slug as "primaryCategorySlug",
+    ${source.amount} as "representativePriceAmount",
+    ${source.label} as "representativePriceLabel",
+    places.like_count as "likeCount", places.dislike_count as "dislikeCount",
+    places.verified_price_item_count as "verifiedPriceItemCount",
+    places.last_price_updated_at as "lastPriceUpdatedAt"`;
+}
 
 function getDatabaseMapPlaceWhereClause({
   category,
@@ -131,14 +164,35 @@ function getDatabaseMapPlaceWhereClause({
   return and(...conditions);
 }
 
-// id까지 정해야 동률의 순서가 고정되고, 스냅샷과 SQL의 결과가 같아진다.
-const MAP_PLACE_ORDER = [asc(places.representativePriceAmount), desc(places.updatedAt), asc(places.id)];
-
 /**
- * 조건에 맞는 전체 건수를 LIMIT과 무관하게 각 행에 실어 보낸다(window count).
- * 건수 쿼리를 따로 보내면 DB 왕복이 한 번 더 늘고, 먼 DB에서는 그 한 번이 약 0.4초다.
+ * `price-catalog.ts`의 comparePlacesByValue와 같은 기준으로 DB에서 정렬한다.
+ * id까지 정해야 동률의 순서가 고정되고, 스냅샷과 SQL의 결과가 같아진다.
  */
-const totalCountField = sql<number>`(count(*) over ())::int`;
+function getDatabaseMapPlaceOrder(sort: PlaceSort, source: MapPriceSource) {
+  if (sort === "recent") {
+    return sql`places.last_price_updated_at desc, places.updated_at desc`;
+  }
+
+  const amount = sql`nullif(${source.amount}, 0)`;
+
+  if (sort === "price") {
+    return sql`${amount} asc nulls last, places.updated_at desc, places.id`;
+  }
+
+  const normalAmountCases = sql.join(
+    PRICE_GROUPS.flatMap((group) => group.items).map(
+      (item) =>
+        sql`when ${source.label} ~ ${item.pattern} then ${item.normalAmount}::int`,
+    ),
+    sql` `,
+  );
+
+  return sql`
+    ${amount} - case
+      when ${source.label} ~ ${PRICE_LABEL_EXCLUDE_PATTERN} then null
+      ${normalAmountCases}
+    end asc nulls last, ${amount} asc nulls last, places.updated_at desc, places.id`;
+}
 
 type ViewportRows =
   | { kind: "place"; rows: DatabasePlaceRow[]; total: number }
@@ -196,24 +250,59 @@ function pickTrendingRows(rows: DatabasePlaceRow[]) {
 /** 스냅샷에 담을 행. 지도 응답이 쓰는 공개 컬럼만 읽고, 상한을 넘었는지 알 수 있게 1행을 더 읽는다. */
 function loadSnapshotRows(env: WorkerDatabaseBindings) {
   // async여야 한다. drizzle 쿼리를 그대로 돌려주면 then/catch를 부를 때마다 다시 실행된다.
-  return withWorkerDatabaseReadTimeout(env, "placesSnapshot", async () =>
-    getWorkerDb(env)
-      .select(mapPlaceSelectFields)
-      .from(places)
-      .where(getDatabaseMapPlaceWhereClause({}))
-      .orderBy(...MAP_PLACE_ORDER)
-      .limit(SNAPSHOT_MAX_PLACES + 1),
-  );
+  return withWorkerDatabaseReadTimeout(env, "placesSnapshot", async () => {
+    const source = getMapPriceSource(null);
+    const result = await getWorkerDb(env).execute<DatabasePlaceRow>(sql`
+      select ${getMapPlaceColumns(source)}
+        from ${source.from}
+       where ${getDatabaseMapPlaceWhereClause({})}
+       order by ${getDatabaseMapPlaceOrder("price", source)}
+       limit ${SNAPSHOT_MAX_PLACES + 1}
+    `);
+
+    return [...result];
+  });
+}
+
+// 정렬은 스냅샷(행 배열)마다 한 번만 한다. 요청마다 하면 CPU를 크게 쓴다.
+const rowsByValue = new WeakMap<DatabasePlaceRow[], DatabasePlaceRow[]>();
+
+/** 스냅샷은 가격 순이므로, 보통 가격과의 차이로만 안정 정렬하면 SQL의 value 순서와 같다. */
+function getRowsByValue(rows: DatabasePlaceRow[]) {
+  let sorted = rowsByValue.get(rows);
+
+  if (!sorted) {
+    sorted = rows
+      .map((row) => ({
+        row,
+        difference: getPriceDifference(
+          row.representativePriceLabel ?? "",
+          row.representativePriceAmount,
+        ),
+      }))
+      .sort((left, right) => comparePriceDifference(left.difference, right.difference))
+      .map(({ row }) => row);
+    rowsByValue.set(rows, sorted);
+  }
+
+  return sorted;
 }
 
 async function findSnapshot(
   env: WorkerDatabaseBindings,
   request: SnapshotRequest | undefined,
+  sort: PlaceSort,
   maxAgeMs: number,
 ) {
-  return request
-    ? getPlacesSnapshot(env, request, maxAgeMs, () => loadSnapshotRows(env))
-    : null;
+  if (!request || sort === "recent") {
+    return null;
+  }
+
+  const snapshot = await getPlacesSnapshot(env, request, maxAgeMs, () => loadSnapshotRows(env));
+
+  return snapshot && sort === "value"
+    ? { ...snapshot, rows: getRowsByValue(snapshot.rows) }
+    : snapshot;
 }
 
 /**
@@ -227,29 +316,30 @@ async function loadDatabaseViewportRows(
   env: WorkerDatabaseBindings,
   params: {
     whereClause: SQL | undefined;
+    source: MapPriceSource;
     markerLimit: number;
+    sort: PlaceSort;
     latSpan: number;
     lngSpan: number;
   },
 ): Promise<ViewportRows> {
   const db = getWorkerDb(env);
   const where = params.whereClause ?? sql`true`;
-  const order = sql.join(MAP_PLACE_ORDER, sql`, `);
-  const columns = sql.join(
-    Object.entries(mapPlaceSelectFields).map(([alias, column]) => sql`${column} as ${sql.identifier(alias)}`),
-    sql`, `,
-  );
+  const order = getDatabaseMapPlaceOrder(params.sort, params.source);
+  const columns = getMapPlaceColumns(params.source);
+  const from = params.source.from;
   const result = await db.execute<{
     kind: "top" | "cell" | "preview" | "trending";
     total: number;
     payload: Record<string, unknown>;
   }>(sql`
-    with f as (select ${columns} from places where ${where}),
+    with f as (select ${columns} from ${from} where ${where}),
     n as (select count(*)::int as c from f)
-    -- 개별 마커 모드의 전체 행도 이 갈래다(markerLimit < MAP_LIST_ITEM_LIMIT). 동률 순서를 정렬로 고정한다.
+    -- 개별 마커 모드의 전체 행도 이 갈래라 markerLimit까지 읽는다. 동률 순서를 정렬로 고정한다.
     select 'top' as kind, n.c as total, to_jsonb(t.*) as payload
       from (
-        select ${columns} from places where ${where} order by ${order} limit ${MAP_LIST_ITEM_LIMIT}
+        select ${columns} from ${from} where ${where} order by ${order}
+        limit ${Math.max(MAP_LIST_ITEM_LIMIT, params.markerLimit)}
       ) t, n
     union all
     select 'trending', n.c, to_jsonb(r.*)
@@ -294,6 +384,7 @@ async function loadDatabaseViewportRows(
       total,
       rows: rows
         .filter((row) => row.kind === "top")
+        .slice(0, MAP_LIST_ITEM_LIMIT)
         .map((row) => row.payload as unknown as DatabasePlaceRow),
       trendingRows: rows
         .filter((row) => row.kind === "trending")
@@ -372,22 +463,38 @@ function toClusterMarkers(
     }));
 }
 
+/**
+ * 조건에 맞는 전체 건수를 LIMIT과 무관하게 각 행에 실어 보낸다(window count).
+ * 건수 쿼리를 따로 보내면 DB 왕복이 한 번 더 늘고, 먼 DB에서는 그 한 번이 약 0.4초다.
+ */
 async function loadDatabaseMapPlaceRows(
   env: WorkerDatabaseBindings,
-  whereClause: SQL | undefined,
+  params: {
+    whereClause: SQL | undefined;
+    source: MapPriceSource;
+    sort: PlaceSort;
+    limit: number;
+  },
 ) {
-  return getWorkerDb(env)
-    .select({ ...mapPlaceSelectFields, totalCount: totalCountField })
-    .from(places)
-    .where(whereClause)
-    .orderBy(...MAP_PLACE_ORDER)
-    .limit(MAP_QUERY_ROW_LIMIT);
+  const result = await getWorkerDb(env).execute<
+    DatabasePlaceRow & { totalCount: number }
+  >(sql`
+    select ${getMapPlaceColumns(params.source)}, (count(*) over ())::int as "totalCount"
+      from ${params.source.from}
+     where ${params.whereClause ?? sql`true`}
+     order by ${getDatabaseMapPlaceOrder(params.sort, params.source)}
+     limit ${params.limit}
+  `);
+
+  return [...result];
 }
 
 export async function listDatabaseMapPlaces(
   env: WorkerDatabaseBindings,
   {
     category,
+    item,
+    sort = "price",
     bounds,
     query,
     skipCache = false,
@@ -401,13 +508,17 @@ export async function listDatabaseMapPlaces(
     bounds,
     normalizedQuery,
   });
+  const source = getMapPriceSource(item);
+
   if (bounds && !normalizedQuery) {
     const markerLimit = getMapMarkerLimit(zoom, null);
     const cacheKey = buildMapPreviewCacheKey({
       bounds,
       category,
+      item,
       markerLimit,
       normalizedQuery,
+      sort,
       zoom,
     });
     const cached = !skipCache
@@ -422,7 +533,12 @@ export async function listDatabaseMapPlaces(
     }
 
     const { latSpan, lngSpan } = getStableClusterCellSize(zoom, null);
-    const snapshot = await findSnapshot(env, snapshotRequest, SNAPSHOT_VIEWPORT_MAX_AGE_MS);
+    const snapshot = await findSnapshot(
+      env,
+      item ? undefined : snapshotRequest,
+      sort,
+      SNAPSHOT_VIEWPORT_MAX_AGE_MS,
+    );
     const loaded = snapshot
       ? toViewportRows(filterSnapshotRows(snapshot.rows, { category, bounds }), {
           markerLimit,
@@ -431,7 +547,9 @@ export async function listDatabaseMapPlaces(
         })
       : await loadDatabaseViewportRows(env, {
           whereClause,
+          source,
           markerLimit,
+          sort,
           latSpan,
           lngSpan,
         });
@@ -447,7 +565,10 @@ export async function listDatabaseMapPlaces(
       mapMarkers = toClusterMarkers(loaded.cells, loaded.previewRows);
       trendingPlaces = toPlacePreviewRecords(loaded.trendingRows);
     } else {
-      const sorted = sortPlacesByPrice(toPlacePreviewRecords(loaded.rows));
+      const sorted = sortPlacePreviewRecords(
+        toPlacePreviewRecords(loaded.rows.slice(0, MAP_QUERY_ROW_LIMIT)),
+        sort,
+      );
 
       items = getCappedMapListItems(sorted);
       mapMarkers = getPlaceOnlyMapMarkers(sorted, zoom, null);
@@ -474,7 +595,12 @@ export async function listDatabaseMapPlaces(
   }
 
   const found = normalizedQuery
-    ? await findSnapshot(env, snapshotRequest, SNAPSHOT_SEARCH_MAX_AGE_MS)
+    ? await findSnapshot(
+        env,
+        item ? undefined : snapshotRequest,
+        sort,
+        SNAPSHOT_SEARCH_MAX_AGE_MS,
+      )
     : null;
   const snapshot =
     found && normalizedQuery && canSearchSnapshot(found.rows, normalizedQuery) ? found : null;
@@ -485,12 +611,20 @@ export async function listDatabaseMapPlaces(
     rows = filterSnapshotRows(snapshot.rows, { category, bounds, query: normalizedQuery });
     count = rows.length;
   } else {
-    const loaded = await loadDatabaseMapPlaceRows(env, whereClause);
+    const loaded = await loadDatabaseMapPlaceRows(env, {
+      whereClause,
+      source,
+      sort,
+      limit: MAP_QUERY_ROW_LIMIT + 1,
+    });
     rows = loaded;
     count = Number(loaded[0]?.totalCount ?? 0);
   }
 
-  const mapped = toPlacePreviewRecords(rows.slice(0, MAP_QUERY_ROW_LIMIT));
+  const mapped = sortPlacePreviewRecords(
+    toPlacePreviewRecords(rows.slice(0, MAP_QUERY_ROW_LIMIT)),
+    sort,
+  );
   const resultBounds =
     mapped.length > 0 ? getBoundsFromPlaces(mapped) : bounds ?? null;
   const markerMode = getMapMarkerMode(count, zoom, normalizedQuery);

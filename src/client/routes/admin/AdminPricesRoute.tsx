@@ -1,80 +1,133 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
+import { PriceLeaderRow } from "@/client/features/map/PriceLeaderRow";
 import { fetchJson } from "@/client/routes/admin/api";
-import { AdminAccessGate } from "@/client/routes/admin/AdminAccessGate";
 import { AdminFrame } from "@/client/routes/admin/AdminFrame";
-import { AdminAiReviewPanel, DataBadge, EmptyPanel } from "@/client/routes/admin/AdminShared";
+import {
+  ADMIN_PRIMARY_BUTTON_CLASS_NAME,
+  ADMIN_SECONDARY_BUTTON_CLASS_NAME,
+  AdminActionMessage,
+  AdminAiReviewPanel,
+  AdminQueue,
+  AdminQueueItem,
+  EmptyPanel,
+} from "@/client/routes/admin/AdminShared";
+import { formatKrw } from "@/features/places/price";
 import { useAdminData } from "@/client/routes/admin/useAdminData";
 import type {
   AdminActionResult,
   AdminListResponse,
   PendingPriceReport,
 } from "@/shared/admin-contracts";
-import { formatKrw } from "@/features/places/price";
+import {
+  formatPriceDifference,
+  getPriceDifference,
+} from "@/features/places/price-catalog";
 
 const loadPrices = () =>
   fetchJson<AdminListResponse<PendingPriceReport>>("/api/admin/prices");
 
 export function AdminPricesRoute() {
-  const [notice, setNotice] = useState<string | null>(null);
+  const [result, setResult] = useState<string | null>(null);
   const { reload, state } = useAdminData(loadPrices);
+  const count = state.status === "ready" ? state.data.count : 0;
 
   return (
     <AdminFrame
-      showNav={state.status === "ready"}
-      title="가격 정보 검토"
-      description="기존 장소에 등록된 가격 정보를 승인하거나 반려합니다."
+      state={state}
+      title={count > 0 ? `검토할 가격 ${count}건` : "검토할 가격"}
+      description="지금 가격과 제보한 가격을 견주어 보고 승인하거나 반려합니다."
     >
-      <AdminAccessGate state={state}>
-        {(data) => (
-          <div className="grid gap-4">
-              {notice ? (
-                <p role="status" className="text-sm text-[var(--altteul-text-secondary)]">{notice}</p>
-              ) : null}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <DataBadge source={data.source} mock={data.mock} />
-              <span className="altteulmap-badge border-[var(--altteul-surface-border)] bg-[var(--altteul-bg-surface)] text-[var(--altteul-text-secondary)]">
-                {data.count}건
-              </span>
-            </div>
-            <div className="grid gap-4" data-testid="admin-price-report-list">
-              {data.items.length > 0 ? (
-                data.items.map((report) => (
-                  <PendingPriceCard
-                    key={report.id}
-                    report={report}
-                    disabled={data.mock}
-                    onChanged={(message) => {
-                        setNotice(message);
-                        reload();
-                      }}
-                  />
-                ))
-              ) : (
-                <EmptyPanel message="현재 검토 대기 중인 가격 정보가 없습니다." />
-              )}
-            </div>
-          </div>
-        )}
-      </AdminAccessGate>
+      {(data) => (
+        <div className="grid gap-5">
+          <AdminActionMessage>{result}</AdminActionMessage>
+          <AdminQueue testId="admin-price-report-list">
+            {data.items.length > 0 ? (
+              data.items.map((report) => (
+                <PendingPriceItem
+                  key={report.id}
+                  report={report}
+                  disabled={data.mock}
+                  onDone={(message) => {
+                    setResult(`${report.placeName} ${report.label}: ${message}`);
+                    reload();
+                  }}
+                />
+              ))
+            ) : (
+              <EmptyPanel message="검토를 기다리는 가격이 없습니다." />
+            )}
+          </AdminQueue>
+        </div>
+      )}
     </AdminFrame>
   );
 }
 
-function PendingPriceCard({
-  report,
-  disabled,
-  onChanged,
+function formatChange(report: PendingPriceReport) {
+  if (typeof report.existingPriceAmount !== "number") {
+    return "새 품목";
+  }
+
+  const change = report.amount - report.existingPriceAmount;
+
+  if (change === 0) {
+    return "지금 가격과 같음";
+  }
+
+  return `${formatKrw(Math.abs(change))}원 ${change > 0 ? "오름" : "내림"}`;
+}
+
+function PriceRow({
+  amount,
+  heading,
+  isStrong = false,
+  label,
+  unitLabel,
 }: {
-  report: PendingPriceReport;
+  amount: number;
+  heading: string;
+  isStrong?: boolean;
+  label?: string;
+  unitLabel?: string;
+}) {
+  return (
+    <PriceLeaderRow
+      name={
+        <span className="min-w-0 break-words text-base">
+          <span className="mr-3 inline-block w-8 text-sm text-[var(--altteul-text-secondary)]">
+            {heading}
+          </span>
+          {label}
+          {unitLabel ? ` (${unitLabel})` : ""}
+        </span>
+      }
+      price={
+        <span
+          className={`altteulmap-price-number shrink-0 ${isStrong ? "text-xl" : "text-base"}`}
+        >
+          {formatKrw(amount)}
+        </span>
+      }
+    />
+  );
+}
+
+function PendingPriceItem({
+  disabled,
+  onDone,
+  report,
+}: {
   disabled: boolean;
-  onChanged: (message: string) => void;
+  onDone: (message: string) => void;
+  report: PendingPriceReport;
 }) {
   const [status, setStatus] = useState<string | null>(null);
+  const difference = getPriceDifference(report.label, report.amount);
 
   async function submit(decision: "approve" | "reject") {
-    setStatus("처리 중입니다.");
+    setStatus("처리하고 있습니다.");
 
     try {
       const result = await fetchJson<AdminActionResult<PendingPriceReport>>(
@@ -85,87 +138,95 @@ function PendingPriceCard({
         },
       );
 
-      setStatus(result.message);
-      onChanged(result.message);
+      setStatus(null);
+      onDone(result.message);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "처리하지 못했습니다.");
     }
   }
 
   return (
-    <article data-testid="admin-price-report-card" className="altteulmap-panel p-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold text-[var(--altteul-accent-text)]">
-            {report.id}
-          </p>
-          <h2 className="mt-2 text-2xl font-semibold text-[var(--altteul-text-strong)]">
-            {report.placeName}
-          </h2>
-          <p className="mt-2 text-sm text-[var(--altteul-text-tertiary)]">
-            {report.district} · 접수 {report.createdAt}
-          </p>
-        </div>
-        <div className="altteulmap-panel-muted px-4 py-3 text-right">
-          <p className="text-xs text-[var(--altteul-text-tertiary)]">제보 가격</p>
-          <p className="altteulmap-price-number mt-2 text-base">
-            {formatKrw(report.amount)}원
-          </p>
-          <p className="text-sm text-[var(--altteul-text-tertiary)]">
-            {report.label}
-            {report.unitLabel ? ` / ${report.unitLabel}` : ""}
-          </p>
-        </div>
-      </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_auto]">
-        <div className="altteulmap-panel-muted p-4 text-sm leading-6 text-[var(--altteul-text-secondary)]">
-          <p className="text-xs text-[var(--altteul-text-tertiary)]">현재 저장된 가격</p>
-          {typeof report.existingPriceAmount === "number" ? (
-            <p className="mt-2">
-              {report.existingPriceLabel} ·{" "}
-              {formatKrw(report.existingPriceAmount)}원
-              {report.existingPriceUnitLabel
-                ? ` / ${report.existingPriceUnitLabel}`
-                : ""}
-            </p>
-          ) : (
-            <p className="mt-2">같은 이름의 기존 가격 항목이 없습니다.</p>
-          )}
-          <p className="mt-3">{report.comment || "메모 없이 접수되었습니다."}</p>
-          <div className="mt-3">
-            <AdminAiReviewPanel
-              fallback="기존 가격과 제보 금액의 차이, 메모 내용을 운영자가 최종 확인합니다."
-              suggestion={report.moderationSuggestion}
-            />
+    <AdminQueueItem
+      testId="admin-price-report-card"
+      title={report.placeName}
+      meta={`${report.district}, ${report.createdAt} 접수`}
+      actions={
+        <>
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => void submit("approve")}
+              className={ADMIN_PRIMARY_BUTTON_CLASS_NAME}
+            >
+              승인
+            </button>
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => void submit("reject")}
+              data-testid="admin-price-reject-button"
+              className={ADMIN_SECONDARY_BUTTON_CLASS_NAME}
+            >
+              반려
+            </button>
           </div>
-        </div>
-        <div className="flex flex-wrap items-start gap-2">
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => void submit("approve")}
-            className="altteulmap-button altteulmap-accent-solid px-4 py-2 text-sm disabled:opacity-50"
-          >
-            승인
-          </button>
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => void submit("reject")}
-            data-testid="admin-price-reject-button"
-            className="altteulmap-button border border-[var(--altteul-surface-border-strong)] bg-[var(--altteul-bg-surface)] px-4 py-2 text-sm text-[var(--altteul-text-secondary)] disabled:opacity-50"
-          >
-            반려
-          </button>
           <Link
             to={`/admin/prices/places/${report.placeId}`}
-            className="altteulmap-button border border-[var(--altteul-surface-border-strong)] bg-[var(--altteul-bg-surface)] px-4 py-2 text-sm text-[var(--altteul-text-secondary)]"
+            className="flex min-h-11 items-center justify-self-start text-sm underline underline-offset-2"
           >
-            가격 관리
+            이 가게 가격표 고치기
           </Link>
-          {status ? <p className="w-full text-sm text-[var(--altteul-text-secondary)]">{status}</p> : null}
-        </div>
+          <AdminActionMessage>{status}</AdminActionMessage>
+        </>
+      }
+    >
+      <div className="grid gap-1.5">
+        {typeof report.existingPriceAmount === "number" ? (
+          <PriceRow
+            heading="지금"
+            label={report.existingPriceLabel}
+            unitLabel={report.existingPriceUnitLabel}
+            amount={report.existingPriceAmount}
+          />
+        ) : null}
+        <PriceRow
+          isStrong
+          heading="제보"
+          label={report.label}
+          unitLabel={report.unitLabel}
+          amount={report.amount}
+        />
+        <p className="flex justify-between gap-4 text-sm">
+          <span className="font-semibold text-[var(--altteul-text-strong)]">
+            {formatChange(report)}
+          </span>
+          {difference === null ? null : (
+            <span
+              className={
+                difference < 0
+                  ? "font-bold text-[var(--altteul-accent-text)]"
+                  : ""
+              }
+            >
+              {formatPriceDifference(difference)}
+            </span>
+          )}
+        </p>
       </div>
-    </article>
+      <p
+        className={
+          report.comment
+            ? "whitespace-pre-line text-base leading-7"
+            : "text-sm text-[var(--altteul-text-secondary)]"
+        }
+      >
+        {report.comment || "남긴 말이 없습니다."}
+      </p>
+      <AdminAiReviewPanel
+        fallback="지금 가격과의 차이와 남긴 말을 직접 확인해 주세요."
+        suggestion={report.moderationSuggestion}
+      />
+    </AdminQueueItem>
   );
 }

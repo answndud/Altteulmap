@@ -24,6 +24,7 @@ type BookmarkedPlaceRow = {
   cursorCreatedAt: string;
   id: string;
   name: string;
+  address: string;
   district: string;
   categorySlug: string | null;
   representativePriceAmount: number | null;
@@ -36,6 +37,7 @@ type BookmarkPage = {
     place: {
       id: string;
       name: string;
+      address: string;
       district: string;
       categorySlug: string;
       representativePriceAmount: number | null;
@@ -98,6 +100,7 @@ function toBookmarkPage(
       place: {
         id: row.id,
         name: row.name,
+        address: row.address,
         district: row.district,
         categorySlug: row.categorySlug ?? "other-service",
         representativePriceAmount: row.representativePriceAmount,

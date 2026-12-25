@@ -1,8 +1,13 @@
 import type { AssetFetcher } from "@/worker/http/bindings";
 import type { Hono } from "hono";
 
-import type { PlaceBounds, PlaceSearchScope } from "@/features/places/types";
 import { commentPageQuerySchema } from "@/features/places/comment-page-schema";
+import { getPriceGroup } from "@/features/places/price-catalog";
+import type {
+  PlaceBounds,
+  PlaceSearchScope,
+  PlaceSort,
+} from "@/features/places/types";
 import {
   getWorkerPlaceDetail,
   listWorkerMapPlaces,
@@ -46,6 +51,7 @@ function orUnavailable(message: string) {
 }
 
 const MAX_MAP_QUERY_LENGTH = 120;
+const MAP_SORTS: readonly PlaceSort[] = ["price", "recent", "value"];
 
 function parseFiniteNumber(value: string | null) {
   if (!value) {
@@ -226,6 +232,8 @@ function buildMapResponseBody(
   result: MapPlacesResultForResponse,
   filters: {
     category: string | null;
+    item: string | null;
+    sort: PlaceSort;
     query: string | null;
     searchScope: PlaceSearchScope;
     bounds: PlaceBounds | null;
@@ -244,6 +252,8 @@ function buildMapResponseBody(
     bounds: result.bounds,
     filters: {
       category: filters.category,
+      item: filters.item,
+      sort: filters.sort,
       query: filters.query,
       searchScope: filters.searchScope,
       bounds: filters.searchScope === "viewport" ? filters.bounds : null,
@@ -287,6 +297,23 @@ export function registerPlacesReadRoutes(
         400
       );
     }
+    const item = searchParams.get("item") || null;
+    const sort = MAP_SORTS.find(
+      (candidate) => candidate === (searchParams.get("sort") ?? "price"),
+    );
+
+    if ((item && !getPriceGroup(item)) || !sort) {
+      return c.json(
+        {
+          error: {
+            code: "INVALID_FILTER",
+            message: "품목이나 정렬 값이 올바르지 않습니다.",
+          },
+        },
+        400,
+      );
+    }
+
     // PostgreSQL 문자열은 NUL을 담을 수 없으므로 DB에 가기 전에 거절한다.
     if (query?.includes("\0")) {
       return c.json(
@@ -324,11 +351,13 @@ export function registerPlacesReadRoutes(
 
     const listParams = {
       category,
+      item,
+      sort,
       query,
       bounds: searchScope === "viewport" ? bounds : null,
       zoom: searchScope === "viewport" ? zoom : null,
     };
-    const responseFilters = { category, query, searchScope, bounds, zoom };
+    const responseFilters = { category, item, sort, query, searchScope, bounds, zoom };
 
     if (isEdgeCacheable) {
       const cachedEntry = await getEdgeCacheEntry(
@@ -512,7 +541,7 @@ export function registerPlacesReadRoutes(
       c.req.param("id"),
       parsed.data.cursor,
       await getPlaceViewerFromRequest(c.req.raw, c.env),
-    ).catch(orUnavailable("코멘트를 불러오지 못했습니다."));
+    ).catch(orUnavailable("메모를 불러오지 못했습니다."));
 
     if (!result.page) {
       return c.json(

@@ -1,25 +1,43 @@
 import { getCategoryBySlug } from "@/features/categories/catalog";
 import { mockPlaces } from "@/features/places/catalog-data";
+import {
+  comparePlacesByPrice,
+  comparePlacesByValue,
+  findCheapestGroupItem,
+} from "@/features/places/price-catalog";
 import type {
   PlaceBounds,
   PlaceQueryBounds,
   PlaceRecord,
+  PlaceSort,
 } from "@/features/places/types";
-import { comparePriceAmount } from "@/features/places/price";
 
 type PlaceQuery = {
   category?: string | null;
+  item?: string | null;
+  sort?: PlaceSort;
   bounds?: PlaceQueryBounds | null;
   query?: string | null;
 };
 
-/** 가격순. 가격이 없는 곳은 뒤로 간다. */
-export function sortPlacesByPrice<
-  TPlace extends Pick<PlaceRecord, "representativePriceAmount">,
->(items: TPlace[]) {
-  return [...items].sort((left, right) =>
-    comparePriceAmount(left.representativePriceAmount, right.representativePriceAmount),
-  );
+export function sortPlaceRecords<
+  TPlace extends Pick<
+    PlaceRecord,
+    "representativePriceAmount" | "representativePriceLabel" | "lastPriceUpdatedAt"
+  >,
+>(items: TPlace[], sort: PlaceSort) {
+  return [...items].sort((left, right) => {
+    if (sort === "recent") {
+      return (
+        new Date(right.lastPriceUpdatedAt).getTime() -
+        new Date(left.lastPriceUpdatedAt).getTime()
+      );
+    }
+
+    return sort === "value"
+      ? comparePlacesByValue(left, right)
+      : comparePlacesByPrice(left, right);
+  });
 }
 
 export function getBoundsFromPlaces(
@@ -62,6 +80,8 @@ function matchesPlaceQuery(place: PlaceRecord, query: string) {
 
 export function getFilteredPlaces({
   category,
+  item,
+  sort = "price",
   bounds,
   query,
 }: PlaceQuery = {}) {
@@ -81,7 +101,23 @@ export function getFilteredPlaces({
     return categoryMatches && boundsMatch && queryMatches;
   });
 
-  return sortPlacesByPrice(filtered);
+  const priced = item
+    ? filtered.flatMap((place) => {
+        const matched = findCheapestGroupItem(place.priceItems, item);
+
+        return matched
+          ? [
+              {
+                ...place,
+                representativePriceAmount: matched.amount,
+                representativePriceLabel: matched.label,
+              },
+            ]
+          : [];
+      })
+    : filtered;
+
+  return sortPlaceRecords(priced, sort);
 }
 
 export function getPlaceById(id: string) {

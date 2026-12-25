@@ -15,26 +15,35 @@ import {
 import type {
   PlaceBounds,
   PlaceMapMarkerRecord,
-  PlaceMapPlaceMarkerRecord,
 } from "@/features/places/types";
 
 type PanToActivePlaceOptions = {
-  activePlace: PlaceMapPlaceMarkerRecord;
-  map: NaverMapInstance;
+  activePlace: { latitude: number; longitude: number };
+  map: NaverMapInstance | null;
 };
 
 export function panNaverMapToActivePlace({
   activePlace,
   map,
 }: PanToActivePlaceOptions) {
-  // 지도가 준비된 뒤에만 호출되므로 SDK와 LatLng는 있다.
-  const { LatLng } = getLoadedNaverMapSdk()!.maps;
+  if (!map) {
+    return true;
+  }
+
+  const LatLng = getLoadedNaverMapSdk()?.maps?.LatLng;
+
+  if (!LatLng) {
+    return false;
+  }
 
   const currentViewport = getViewportFromMap(map);
 
-  if (!isPlaceInsideViewport(activePlace, currentViewport)) {
-    map.panTo?.(new LatLng(activePlace.latitude, activePlace.longitude));
+  if (isPlaceInsideViewport(activePlace, currentViewport)) {
+    return true;
   }
+
+  map.panTo?.(new LatLng(activePlace.latitude, activePlace.longitude));
+  return true;
 }
 
 type FocusNaverMapPlacesOptions = {
@@ -42,7 +51,7 @@ type FocusNaverMapPlacesOptions = {
   focusPlacesKey: string | null | undefined;
   initialBounds: PlaceBounds | null | undefined;
   lastFocusPlacesKeyRef: MutableRefObject<string | null>;
-  map: NaverMapInstance;
+  map: NaverMapInstance | null;
   mapMarkers: PlaceMapMarkerRecord[];
 };
 
@@ -54,16 +63,26 @@ export function focusNaverMapPlaces({
   map,
   mapMarkers,
 }: FocusNaverMapPlacesOptions) {
-  if (!focusPlacesKey || mapMarkers.length === 0) {
-    return;
+  if (!focusPlacesKey) {
+    // 검색을 지운 뒤 같은 말을 다시 찾아도 결과로 이동하게 한다.
+    lastFocusPlacesKeyRef.current = null;
+    return true;
+  }
+
+  if (!map || mapMarkers.length === 0) {
+    return true;
   }
 
   if (lastFocusPlacesKeyRef.current === focusPlacesKey) {
-    return;
+    return true;
   }
 
-  const { maps } = getLoadedNaverMapSdk()!;
-  const { LatLng } = maps;
+  const maps = getLoadedNaverMapSdk()?.maps;
+  const LatLng = maps?.LatLng;
+
+  if (!LatLng || !maps) {
+    return false;
+  }
 
   lastFocusPlacesKeyRef.current = focusPlacesKey;
 
@@ -87,4 +106,6 @@ export function focusNaverMapPlaces({
   window.setTimeout(() => {
     emitViewportChange();
   }, 100);
+
+  return true;
 }

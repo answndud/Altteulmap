@@ -10,6 +10,7 @@ test("공공데이터 note를 출처·수집일·전화로 나눈다", () => {
       source: "행정안전부 착한가격업소",
       collectedAt: "2026-04-05",
       phone: "02-871-7070",
+      hours: null,
       rest: null,
     },
   );
@@ -36,7 +37,13 @@ test("빈 값과 null은 모두 비어 있는 결과다", () => {
       source: null,
       collectedAt: null,
       phone: null,
+      hours: null,
       rest: null,
     });
   }
+});
+
+test("영업시간은 따로 나누고 겹친 이름은 지운다", () => {
+  assert.equal(parsePlaceNote("영업시간: 9:30~19:00(일요일 휴무)").hours, "9:30~19:00(일요일 휴무)");
+  assert.equal(parsePlaceNote("영업시간: 영업시간 : 10:00~20:00").hours, "10:00~20:00");
 });

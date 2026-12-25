@@ -164,6 +164,7 @@ test("무작위 뷰포트, 확대 단계, 분류에서 SQL과 같은 결과를 �
     return seed / 2 ** 32;
   };
   const categories = ["", "", "", "korean", "beauty", "laundry", "none"];
+  const sorts = ["", "&sort=value", "&sort=price"];
   const sources = new Set<string | null>();
   const modes = new Set<unknown>();
   let withTrending = 0;
@@ -176,7 +177,8 @@ test("무작위 뷰포트, 확대 단계, 분류에서 SQL과 같은 결과를 �
     const category = categories[Math.floor(random() * categories.length)];
     const query =
       `minLat=${lat - width * 0.3}&maxLat=${lat + width * 0.3}` +
-      `&minLng=${lng - width / 2}&maxLng=${lng + width / 2}&zoom=${zoom}&category=${category}`;
+      `&minLng=${lng - width / 2}&maxLng=${lng + width / 2}&zoom=${zoom}&category=${category}` +
+      (sorts[index % sorts.length] ?? "");
 
     sources.add(await assertSameAsSql(query));
     const { body } = await get(query, false);

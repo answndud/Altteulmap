@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import { normalizePriceLabel } from "@/features/places/normalization";
-import { priceItemFields } from "@/features/places/write-schema";
 
 function normalizeCoordinateInput(value: unknown) {
   if (value === null || value === undefined) {
@@ -46,7 +45,24 @@ const optionalLongitudeSchema = z.preprocess(
     .optional(),
 );
 
-const placePriceItemInputSchema = z.object(priceItemFields);
+const placePriceItemInputSchema = z.object({
+  label: z
+    .string()
+    .trim()
+    .min(1, "품목을 적어 주세요.")
+    .max(120, "품목은 120자까지 적을 수 있습니다."),
+  amount: z.coerce
+    .number()
+    .int("가격은 정수로 입력해주세요.")
+    .positive("가격은 0원보다 커야 합니다.")
+    .max(1_000_000, "가격이 너무 큽니다."),
+  unitLabel: z
+    .string()
+    .trim()
+    .max(50, "단위는 50자 이하로 입력해주세요.")
+    .optional()
+    .or(z.literal("")),
+});
 
 export const MAX_SUBMISSION_PRICE_ITEMS = 30;
 
@@ -54,25 +70,25 @@ const placeSubmissionBaseSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, "장소 이름을 입력해주세요.")
-    .max(120, "장소 이름은 120자 이하로 입력해주세요."),
+    .min(1, "가게 이름을 적어 주세요.")
+    .max(120, "가게 이름은 120자까지 적을 수 있습니다."),
   businessName: z
     .string()
     .trim()
     .max(120, "사업장 이름은 120자 이하로 입력해주세요.")
     .optional()
     .or(z.literal("")),
-  categorySlug: z.string().min(1, "카테고리를 선택해주세요."),
+  categorySlug: z.string().min(1, "업종을 골라 주세요."),
   roadAddress: z
     .string()
     .trim()
-    .min(1, "주소를 입력해주세요.")
+    .min(1, "주소를 적어 주세요.")
     .max(255, "주소는 255자 이하로 입력해주세요."),
   district: z
     .string()
     .trim()
-    .min(1, "지역 구분을 입력해주세요.")
-    .max(80, "지역 구분은 80자 이하로 입력해주세요."),
+    .min(1, "시·군·구를 적어 주세요.")
+    .max(80, "시·군·구는 80자까지 적을 수 있습니다."),
   note: z
     .string()
     .trim()
@@ -100,7 +116,7 @@ function refinePlaceSubmissionLabels(
     if (seenLabels.has(normalizedLabel)) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "같은 가격 항목명은 한 번만 입력해주세요.",
+        message: "같은 품목은 한 번만 적어 주세요.",
         path: ["priceItems", index, "label"],
       });
       return;

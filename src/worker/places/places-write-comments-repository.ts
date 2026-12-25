@@ -40,7 +40,7 @@ export async function createDatabasePlaceComment(
 
   return {
     ok: true,
-    message: "코멘트를 등록했습니다.",
+    message: "메모를 등록했습니다.",
     source: "database" as const,
     mock: false,
     item: {
@@ -80,7 +80,7 @@ export async function deleteDatabasePlaceComment(
     .limit(1);
 
   if (!existingComment || existingComment.status !== "visible") {
-    throw new DomainError("NOT_FOUND", "코멘트를 찾지 못했습니다.");
+    throw new DomainError("NOT_FOUND", "메모를 찾지 못했습니다.");
   }
 
   if (
@@ -106,7 +106,7 @@ export async function deleteDatabasePlaceComment(
 
   return {
     ok: true,
-    message: "코멘트를 삭제했습니다.",
+    message: "메모를 삭제했습니다.",
     source: "database" as const,
     mock: false,
     deletedCommentId: existingComment.id,

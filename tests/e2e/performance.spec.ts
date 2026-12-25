@@ -23,8 +23,9 @@ type PerformanceMeasurement = {
   durationMs: number;
 };
 
-const SEOUL_CLUSTER_QUERY =
-  "/api/places/map?scope=viewport&zoom=9&minLat=37.4133&maxLat=37.7151&minLng=126.7341&maxLng=127.2693";
+// 첫 화면(종로 일대) 둘레만 묶어, 클러스터가 확대된 지도 칸 안에 놓이게 한다.
+const CLUSTER_QUERY =
+  "/api/places/map?scope=viewport&zoom=9&minLat=37.54&maxLat=37.598&minLng=126.94&maxLng=127.032";
 
 async function measure(
   name: PerformanceMeasurementName,
@@ -41,7 +42,7 @@ async function measure(
 }
 
 async function loadClusterFixture(request: APIRequestContext) {
-  const response = await request.get(SEOUL_CLUSTER_QUERY);
+  const response = await request.get(CLUSTER_QUERY);
 
   expect(response.ok()).toBeTruthy();
 
@@ -84,28 +85,29 @@ async function installClusterFixtureRoute(
 async function clickFirstViewportCluster(page: Page) {
   const clusterMarkers = page.locator('[data-marker-kind="cluster"]');
   const markerCount = await clusterMarkers.count();
-  const viewportSize = page.viewportSize();
+  // 화면 왼쪽은 목록이 덮으므로 지도 칸 안에 있는 클러스터만 누른다.
+  const mapBox = await page.getByTestId("map-panel-shell").boundingBox();
 
   expect(markerCount, "cluster fixture should render at least one marker").toBeGreaterThan(0);
-  expect(viewportSize, "viewport size is required for cluster click selection").toBeTruthy();
+  expect(mapBox, "map panel is required for cluster click selection").toBeTruthy();
 
   for (let index = 0; index < markerCount; index += 1) {
     const marker = clusterMarkers.nth(index);
     const box = await marker.boundingBox();
 
-    if (!box || !viewportSize) {
+    if (!box || !mapBox) {
       continue;
     }
 
     const centerX = box.x + box.width / 2;
     const centerY = box.y + box.height / 2;
-    const isInViewport =
-      centerX >= 0 &&
-      centerY >= 0 &&
-      centerX <= viewportSize.width &&
-      centerY <= viewportSize.height;
+    const isInMap =
+      centerX >= mapBox.x &&
+      centerY >= mapBox.y &&
+      centerX <= mapBox.x + mapBox.width &&
+      centerY <= mapBox.y + mapBox.height;
 
-    if (!isInViewport) {
+    if (!isInMap) {
       continue;
     }
 
@@ -113,7 +115,7 @@ async function clickFirstViewportCluster(page: Page) {
     return;
   }
 
-  throw new Error("No cluster marker was clickable inside the viewport.");
+  throw new Error("No cluster marker was clickable inside the map.");
 }
 
 test("client interaction performance baseline", async ({ page }) => {
@@ -139,8 +141,8 @@ test("client interaction performance baseline", async ({ page }) => {
     }),
   );
 
-  // 새로고침 결과가 화면에 반영됐는지 알 수 있게, 실제 응답의 첫 장소 이름만 바꿔 돌려준다.
-  const refreshedName = "새로고침 반영 확인";
+  // 품목을 바꾼 결과가 화면에 반영됐는지 알 수 있게, 실제 응답의 첫 가게 이름만 바꿔 돌려준다.
+  const refreshedName = "품목 반영 확인";
 
   measurements.push(
     await measure("map.refresh_to_place_list_visible", async () => {
@@ -164,7 +166,7 @@ test("client interaction performance baseline", async ({ page }) => {
         response.url().includes("/api/places/map?"),
       );
 
-      await page.getByTestId("map-refresh-button").click();
+      await page.getByTestId("price-item-filter-coffee").click();
       expect((await responsePromise).ok()).toBeTruthy();
       await expect(page.getByTestId("place-list")).toContainText(refreshedName);
     }),
@@ -173,11 +175,11 @@ test("client interaction performance baseline", async ({ page }) => {
   measurements.push(
     await measure("map.cluster_click_to_detail_or_marker_visible", async () => {
       serveClusterFixtureOnce();
-      // 새로고침 응답이 끝나기 전에 누르면 아래에서 그 응답을 확대 응답으로 잘못 읽는다.
+      // 품목 응답이 끝나기 전에 누르면 아래에서 그 응답을 확대 응답으로 잘못 읽는다.
       const fixtureResponsePromise = page.waitForResponse(
         (response) => response.headers()["x-altteulmap-map-cache"] === "perf-fixture",
       );
-      await page.getByTestId("map-refresh-button").click();
+      await page.getByTestId("price-item-filter-all").click();
       await fixtureResponsePromise;
 
       await expect(page.locator('[data-marker-kind="cluster"]').first()).toBeVisible();

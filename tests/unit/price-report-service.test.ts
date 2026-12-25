@@ -36,6 +36,11 @@ function createFakeStore() {
 
       return { id };
     },
+    async createManyIfAbsent(newReports) {
+      for (const report of newReports) {
+        await store.createIfAbsent(report);
+      }
+    },
   };
 
   return { store, reports };
@@ -52,6 +57,28 @@ function actor(overrides: Partial<WorkerPublicWriteActor> = {}): WorkerPublicWri
 }
 
 const input = { label: "김치찌개", amount: 8000, unitLabel: "1인분", comment: "" };
+
+test("여러 가격을 한 번에 받고 같은 내용을 다시 보내면 늘지 않는다", async () => {
+  const { store, reports } = createFakeStore();
+  const service = createPriceReportService(store);
+  const inputs = [input, { ...input, label: "된장찌개", amount: 7000 }];
+
+  const first = await service.submitMany(place.slug, inputs, actor());
+  await service.submitMany(place.slug, inputs, actor());
+
+  assert.equal(first.count, 2);
+  assert.deepEqual(
+    [...reports.values()].map((report) => [report.label, report.amount]),
+    [
+      ["김치찌개", 8000],
+      ["된장찌개", 7000],
+    ],
+  );
+  await assert.rejects(
+    service.submitMany("없는-가게", inputs, actor()),
+    (error) => error instanceof DomainError && error.code === "NOT_FOUND",
+  );
+});
 
 test("제보를 저장하고 장소 정보와 함께 돌려준다", async () => {
   const { store, reports } = createFakeStore();

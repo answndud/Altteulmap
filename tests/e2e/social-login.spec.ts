@@ -6,10 +6,10 @@ test("활성 소셜 제공자만 버튼으로 보이고 callbackUrl을 유지한
   );
   await page.goto("/login?callbackUrl=%2Fbookmarks");
 
-  await expect(page.getByRole("link", { name: "Kakao로 로그인" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "카카오 로그인" })).toHaveAttribute(
     "href", "/api/auth/signin/kakao?callbackUrl=%2Fbookmarks",
   );
-  await expect(page.getByRole("link", { name: /Naver/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /네이버/ })).toHaveCount(0);
 });
 
 test("활성 소셜 제공자가 없으면 소셜 로그인 안내를 숨긴다", async ({ page }) => {

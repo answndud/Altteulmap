@@ -22,7 +22,7 @@ test("첫 진입과 화면 이동만 한 건씩 보내고 쿼리 변경은 보�
   const visits = await captureVisits(page);
   await page.goto("/");
   await expect.poll(() => visits.length).toBe(1);
-  await page.getByRole("link", { name: "저장한 장소" }).click();
+  await page.getByRole("link", { name: "저장", exact: true }).click();
   await expect.poll(() => visits.length).toBe(2);
   await changeQuery(page, "/bookmarks?q=secret-search");
   await page.waitForTimeout(3000);
@@ -37,7 +37,7 @@ test("공유 링크의 ref·source는 첫 요청에만 붙는다", async ({ page
   const visits = await captureVisits(page);
   await page.goto("/submit?ref=share&source=list");
   await expect.poll(() => visits.length).toBe(1);
-  await page.getByRole("link", { name: "저장한 장소" }).click();
+  await page.getByRole("link", { name: "저장", exact: true }).click();
   await expect.poll(() => visits.length).toBe(2);
 
   expect(visits).toEqual([
@@ -80,7 +80,7 @@ test("429를 받으면 더 보내지 않는다", async ({ page }) => {
   });
   await page.goto("/submit");
   await expect.poll(() => attempts).toBe(1);
-  await page.getByRole("link", { name: "저장한 장소" }).click();
+  await page.getByRole("link", { name: "저장", exact: true }).click();
   await page.waitForTimeout(3000);
 
   expect(attempts).toBe(1);

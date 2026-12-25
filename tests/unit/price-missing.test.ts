@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { getPlaceMarkerVisual } from "../../src/features/map/naver-map-marker-visuals";
+import { getPlaceMarkerTag } from "../../src/features/map/naver-map-marker-visuals";
 import { createPlaceSharePayload } from "../../src/features/places/share";
 import {
+  sortPlacePreviewRecords,
   toPlacePreviewRecord,
 } from "../../src/worker/places/places-read-mappers";
 import { getClusterOnlyMapMarkers } from "../../src/worker/places/places-read-markers";
 import type { DatabasePlaceRow } from "../../src/worker/places/places-read-types";
-import { sortPlacesByPrice } from "../../src/features/places/queries";
 
 const row = (slug: string, amount: number | null) =>
   ({
@@ -33,14 +33,14 @@ const costly = toPlacePreviewRecord(row("costly", 9000));
 test("가격이 없는 장소는 0원이 아니라 null이고 가격순에서 마지막이다", () => {
   assert.equal(missing.representativePriceAmount, null);
   assert.deepEqual(
-    sortPlacesByPrice([missing, costly, cheap]).map((place) => place.id),
+    sortPlacePreviewRecords([missing, costly, cheap], "price").map((place) => place.id),
     ["cheap", "costly", "missing"],
   );
 });
 
-test("가격이 없는 장소의 마커와 공유 문구는 준비 중으로 표시한다", () => {
-  assert.equal(getPlaceMarkerVisual(missing, false).label, "가격 정보 준비 중");
-  const share = createPlaceSharePayload(missing, "list");
+test("가격이 없는 장소의 마커와 공유 문구는 가격을 모른다고 표시한다", () => {
+  assert.equal(getPlaceMarkerTag(missing, true).text, "가격 모름");
+  const share = createPlaceSharePayload(missing, "detail");
   assert.doesNotMatch(`${share.title} ${share.text}`, /0원|null/);
 });
 

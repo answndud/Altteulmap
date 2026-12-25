@@ -38,6 +38,7 @@ export async function listDatabaseBookmarkedPlaces(
       cursorCreatedAt: sql<string>`to_char(${bookmarks.createdAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
       id: places.slug,
       name: places.name,
+      address: places.roadAddress,
       district: places.district,
       categorySlug: places.primaryCategorySlug,
       representativePriceAmount: places.representativePriceAmount,

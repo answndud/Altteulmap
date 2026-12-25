@@ -3,12 +3,13 @@ import { useState, useTransition } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 
 import { PublicWriteTurnstile } from "@/client/components/PublicWriteTurnstile";
-import { FieldError } from "@/components/form-feedback";
+import { ScreenHeading } from "@/client/components/Screen";
+import { FormError, FormField } from "@/components/form-feedback";
 import { categoryGroups } from "@/features/categories/catalog";
 import {
-  FormStepHeader,
   PriceItemFields,
-  SubmitResultPanel,
+  PlaceSubmitPreview,
+  SubmitSuccess,
   type SubmitResult,
 } from "@/features/submission/place-submit-form-parts";
 import {
@@ -54,6 +55,7 @@ export function PlaceSubmitForm() {
     register,
     control,
     handleSubmit,
+    reset,
     formState: { errors },
   } = form;
 
@@ -79,7 +81,7 @@ export function PlaceSubmitForm() {
             response,
             message: result?.message,
             retryAfterMs: result?.retryAfterMs,
-            defaultMessage: "장소 등록 요청에 실패했습니다. 잠시 후 다시 시도해주세요.",
+            defaultMessage: "가게를 보내지 못했습니다. 잠시 후 다시 보내 주세요.",
           }),
         });
       } catch {
@@ -93,45 +95,55 @@ export function PlaceSubmitForm() {
     });
   });
 
-  const additionalPriceFields = fields.slice(1);
+  if (submitResult?.ok) {
+    return (
+      <SubmitSuccess
+        submitResult={submitResult}
+        onRestart={() => {
+          reset(defaultValues);
+          setSubmitResult(null);
+        }}
+      />
+    );
+  }
 
   return (
-    <div className={submitResult ? "grid gap-5 xl:grid-cols-[minmax(0,1.2fr)_22rem]" : "grid gap-6"}>
-      <form
-        onSubmit={onSubmit}
-        data-testid="place-submit-form"
-        className="altteulmap-panel p-5 sm:p-6"
-      >
-        <div className="grid gap-7">
-          <section className="grid gap-4">
-            <FormStepHeader
-              step="1"
-              title="장소 정보"
-              description="이름, 카테고리, 주소를 먼저 적어주세요."
-            />
+    <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_23.5rem]">
+      <div>
+        <ScreenHeading title="새 가게 알리기">
+          이름, 주소, 가격 하나면 됩니다. 로그인하지 않아도 됩니다.
+        </ScreenHeading>
 
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-              <label className="grid min-w-0 gap-2 text-sm text-[var(--altteul-text-primary)]">
-                업장/장소 이름
+        <form
+          onSubmit={onSubmit}
+          noValidate
+          data-testid="place-submit-form"
+          className="mt-7 grid gap-9"
+        >
+          <section className="grid gap-5 md:grid-cols-2">
+            <h2 className="text-base font-bold text-[var(--altteul-text-strong)] md:col-span-2">
+              어떤 가게인가요?
+            </h2>
+            <FormField label="가게 이름" error={errors.name?.message}>
+              {(field) => (
                 <input
+                  {...field}
                   {...register("name")}
                   data-testid="submit-name"
-                  className="altteulmap-input px-4 py-3.5 text-sm"
-                  placeholder="예: 학교앞김밥, 성북청년밥집"
+                  placeholder="예: 학교앞김밥"
                   disabled={isPending}
                 />
-                <FieldError>{errors.name?.message}</FieldError>
-              </label>
-
-              <label className="grid min-w-0 gap-2 text-sm text-[var(--altteul-text-primary)]">
-                카테고리
+              )}
+            </FormField>
+            <FormField label="업종" error={errors.categorySlug?.message}>
+              {(field) => (
                 <select
+                  {...field}
                   {...register("categorySlug")}
                   data-testid="submit-category"
-                  className="altteulmap-input px-4 py-3.5 text-sm"
                   disabled={isPending}
                 >
-                  <option value="">카테고리 선택</option>
+                  <option value="">골라 주세요</option>
                   {categoryGroups.map((group) => (
                     <optgroup key={group.slug} label={group.name}>
                       {group.children.map((category) => (
@@ -142,133 +154,84 @@ export function PlaceSubmitForm() {
                     </optgroup>
                   ))}
                 </select>
-                <FieldError>{errors.categorySlug?.message}</FieldError>
-              </label>
-            </div>
-
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-              <label className="grid min-w-0 gap-2 text-sm text-[var(--altteul-text-primary)]">
-                지역 구분
+              )}
+            </FormField>
+            <FormField label="시·군·구" error={errors.district?.message}>
+              {(field) => (
                 <input
+                  {...field}
                   {...register("district")}
                   data-testid="submit-district"
-                  className="altteulmap-input px-4 py-3.5 text-sm"
                   placeholder="예: 서울 성북구"
                   disabled={isPending}
                 />
-                <FieldError>{errors.district?.message}</FieldError>
-              </label>
-
-              <label className="grid min-w-0 gap-2 text-sm text-[var(--altteul-text-primary)]">
-                업장 주소
+              )}
+            </FormField>
+            <FormField label="도로명 주소" error={errors.roadAddress?.message}>
+              {(field) => (
                 <input
+                  {...field}
                   {...register("roadAddress")}
                   data-testid="submit-road-address"
-                  className="altteulmap-input px-4 py-3.5 text-sm"
                   placeholder="예: 서울 성북구 동소문로22길 31"
                   disabled={isPending}
                 />
-                <span className="text-xs text-[var(--altteul-text-tertiary)]">
-                  도로명 주소 기준으로 적어주세요.
-                </span>
-              </label>
-            </div>
-            <FieldError as="p">{errors.roadAddress?.message}</FieldError>
+              )}
+            </FormField>
           </section>
 
-          <section className="grid gap-4 border-t border-[var(--altteul-surface-border)] pt-6">
-            <FormStepHeader
-              step="2"
-              title="가격"
-              description="한 개 이상 적어주세요. 입력한 가격 중 가장 낮은 가격이 지도에 표시됩니다."
-            />
-
-            <PriceItemFields
-              index={0}
-              isPrimary
-              isPending={isPending}
-              register={register}
-              labelError={errors.priceItems?.[0]?.label?.message}
-              amountError={errors.priceItems?.[0]?.amount?.message}
-              unitError={errors.priceItems?.[0]?.unitLabel?.message}
-            />
-
-            <div className="flex justify-start">
-              <button
-                type="button"
-                onClick={() =>
-                  append({
-                    label: "",
-                    amount: undefined,
-                    unitLabel: "",
-                  })
-                }
-                className="altteulmap-button inline-flex h-10 items-center justify-center whitespace-nowrap px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60"
-                data-testid="submit-add-price"
-                disabled={fields.length >= MAX_SUBMISSION_PRICE_ITEMS}
-              >
-                다른 가격도 추가하기
-              </button>
+          <section className="grid gap-5">
+            <div>
+              <h2 className="text-base font-bold text-[var(--altteul-text-strong)]">
+                얼마인가요?
+              </h2>
+              <p className="mt-1 text-sm leading-6 text-[var(--altteul-text-secondary)]">
+                여러 개를 적으면 가장 싼 가격이 지도에 보입니다.
+              </p>
             </div>
-
-            {additionalPriceFields.length > 0 ? (
-              <div className="grid gap-4 border-t border-dashed border-[var(--altteul-surface-border)] pt-4">
-                <div className="grid gap-1">
-                  <h3 className="text-sm font-semibold text-[var(--altteul-text-strong)]">추가 가격</h3>
-                  <p className="text-sm leading-6 text-[var(--altteul-text-tertiary)]">
-                    같이 보여주고 싶은 가격이 있으면 이어서 적어주세요.
-                  </p>
-                </div>
-                <div className="grid gap-4">
-                  {additionalPriceFields.map((field, offset) => {
-                    const index = offset + 1;
-
-                    return (
-                      <div
-                        key={field.id}
-                        className={`grid gap-3 ${offset > 0 ? "border-t border-[var(--altteul-surface-border)] pt-4" : ""}`}
-                      >
-                        <PriceItemFields
-                          index={index}
-                          isPending={isPending}
-                          register={register}
-                          labelError={errors.priceItems?.[index]?.label?.message}
-                          amountError={errors.priceItems?.[index]?.amount?.message}
-                          unitError={errors.priceItems?.[index]?.unitLabel?.message}
-                          onRemove={() => remove(index)}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null}
-          </section>
-
-          <section className="grid gap-3 border-t border-[var(--altteul-surface-border)] pt-6">
-            <FormStepHeader
-              step="3"
-              title="추가 메모"
-              description="확인 시점이나 참고할 내용이 있으면 짧게 남겨주세요."
-            />
-            <label className="grid gap-2 text-sm text-[var(--altteul-text-primary)]">
-              메모
-              <textarea
-                {...register("note")}
-                data-testid="submit-note"
-                rows={5}
-                className="altteulmap-input min-h-36 resize-y px-4 py-3.5 text-sm"
-                placeholder="예: 점심 기준 가격표 확인, 현장 메뉴판 확인"
-                disabled={isPending}
+            {fields.map((field, index) => (
+              <PriceItemFields
+                key={field.id}
+                errors={errors.priceItems?.[index]}
+                index={index}
+                isPending={isPending}
+                register={register}
+                onRemove={index > 0 ? () => remove(index) : undefined}
               />
-              <FieldError>{errors.note?.message}</FieldError>
-            </label>
+            ))}
+            <button
+              type="button"
+              data-testid="submit-add-price"
+              disabled={isPending || fields.length >= MAX_SUBMISSION_PRICE_ITEMS}
+              onClick={() =>
+                append({ label: "", amount: undefined, unitLabel: "" })
+              }
+              className="altteulmap-button min-h-11 justify-self-start !border-[var(--altteul-surface-border-strong)] px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              다른 가격도 적기
+            </button>
           </section>
 
-          <div className="flex flex-col gap-3 border-t border-[var(--altteul-surface-border)] pt-6 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-[var(--altteul-text-tertiary)]">
-              운영 검토 후 지도에 반영됩니다.
-            </p>
+          <section>
+            <FormField
+              label="운영자에게 남길 말"
+              isOptional
+              error={errors.note?.message}
+            >
+              {(field) => (
+                <textarea
+                  {...field}
+                  {...register("note")}
+                  data-testid="submit-note"
+                  rows={3}
+                  placeholder="예: 오늘 메뉴판을 보고 적었습니다"
+                  disabled={isPending}
+                />
+              )}
+            </FormField>
+          </section>
+
+          <div className="grid gap-4 border-t border-[var(--altteul-surface-border)] pt-6">
             <PublicWriteTurnstile
               disabled={isPending}
               onRequiredChange={setIsTurnstileRequired}
@@ -276,19 +239,29 @@ export function PlaceSubmitForm() {
               resetSignal={turnstileResetSignal}
               testId="submit-turnstile"
             />
-            <button
-              type="submit"
-              disabled={isPending || (isTurnstileRequired && !turnstileToken)}
-              data-testid="submit-place-button"
-              className="altteulmap-accent-solid altteulmap-button inline-flex w-full items-center justify-center whitespace-nowrap px-5 py-3 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-            >
-              {isPending ? "등록 접수 중..." : "장소 등록하기"}
-            </button>
+            {submitResult ? (
+              <FormError testId="submit-result-message">
+                {submitResult.message}
+              </FormError>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <button
+                type="submit"
+                disabled={isPending || (isTurnstileRequired && !turnstileToken)}
+                data-testid="submit-place-button"
+                className="altteulmap-button altteulmap-accent-solid min-h-12 px-6 text-base font-bold disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isPending ? "보내는 중" : "가게 알리기"}
+              </button>
+              <p className="text-sm text-[var(--altteul-text-secondary)]">
+                운영자가 확인한 뒤 지도에 올립니다.
+              </p>
+            </div>
           </div>
-        </div>
-      </form>
+        </form>
+      </div>
 
-      {submitResult ? <SubmitResultPanel submitResult={submitResult} /> : null}
+      <PlaceSubmitPreview control={control} />
     </div>
   );
 }

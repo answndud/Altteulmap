@@ -5,6 +5,7 @@ import type {
   PlacePreviewRecord,
   PlaceQueryBounds,
   PlaceRecord,
+  PlaceSort,
 } from "@/features/places/types";
 
 import type { SnapshotRequest } from "@/worker/places/places-snapshot";
@@ -19,6 +20,9 @@ export type WorkerPlaceViewer = {
 
 export type PlaceQuery = {
   category?: string | null;
+  /** 품목 slug(`price-catalog.ts`). 고르면 대표 가격 대신 그 품목의 가장 싼 가격이 실린다. */
+  item?: string | null;
+  sort?: PlaceSort;
   bounds?: PlaceQueryBounds | null;
   query?: string | null;
   skipCache?: boolean;

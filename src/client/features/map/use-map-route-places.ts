@@ -21,17 +21,17 @@ import {
   VIEWPORT_FETCH_DEBOUNCE_MS,
 } from "./map-query";
 
-export type MapPlacesResponse = {
+type MapPlacesResponse = {
   bounds: PlaceBounds | null;
   count: number;
   filters: {
     bounds: PlaceBounds | null;
     category: string | null;
+    item: string | null;
     query: string | null;
     searchScope: PlaceSearchScope;
   };
   items: PlacePreviewRecord[];
-  trendingPlaces?: PlacePreviewRecord[];
   mapMarkers: PlaceMapMarkerRecord[];
   markerMode: PlaceMapMarkerMode;
   mapMarkerCount: number;
@@ -40,7 +40,7 @@ export type MapPlacesResponse = {
   mock: boolean;
 };
 
-export type MapPlacesLoadState =
+type MapPlacesLoadState =
   | { status: "loading"; data: MapPlacesResponse | null; error: null }
   | { status: "success"; data: MapPlacesResponse; error: null }
   | { status: "error"; data: MapPlacesResponse | null; error: string };
@@ -65,11 +65,9 @@ async function loadPlaces(apiPath: string, signal?: AbortSignal) {
 }
 
 export function useMapRoutePlaces({
-  onResetSelectedPlace,
   searchParams,
   searchScope,
 }: {
-  onResetSelectedPlace: () => void;
   searchParams: URLSearchParams;
   searchScope: PlaceSearchScope;
 }) {
@@ -82,27 +80,16 @@ export function useMapRoutePlaces({
     PlacePreviewRecord[] | null
   >(null);
   const [viewport, setViewport] = useState<MapViewport | null>(null);
-  // 검색 조건이 바뀌어도 보던 화면을 유지한다.
-  const viewportRef = useRef<MapViewport | null>(null);
+  /** 품목이나 정렬을 바꿔도 지금 보고 있는 동네에서 다시 찾는다. */
+  const lastMapViewportRef = useRef<MapViewport | null>(null);
   const lastViewportRequestPathRef = useRef<string | null>(null);
   const requestSequenceRef = useRef(0);
   const activeRequestControllerRef = useRef<AbortController | null>(null);
   const clusterFocusViewportLockUntilRef = useRef(0);
-  // 검색 조건 변경 요청이 지도 이동 요청에 밀려 취소돼도 선택 해제는 한 번 적용한다.
-  const pendingSelectionResetRef = useRef(false);
-  const [isManualRefreshPending, setIsManualRefreshPending] = useState(false);
 
   /** 가장 나중에 시작한 요청의 결과만 반영한다. */
   const requestPlaces = useCallback(
-    (
-      apiPath: string,
-      controller: AbortController,
-      {
-        onSuccess,
-        onError,
-        onSettled,
-      }: { onSuccess: () => void; onError?: () => void; onSettled?: () => void },
-    ) => {
+    (apiPath: string, controller: AbortController, onError?: () => void) => {
       const requestSequence = ++requestSequenceRef.current;
       const isLatest = () => requestSequenceRef.current === requestSequence;
       lastViewportRequestPathRef.current = apiPath;
@@ -120,9 +107,8 @@ export function useMapRoutePlaces({
           }
 
           activeRequestControllerRef.current = null;
-          setState({ status: "success", data, error: null });
-          onSuccess();
           setOptimisticClusterPlaces(null);
+          setState({ status: "success", data, error: null });
         })
         .catch((error: unknown) => {
           if (controller.signal.aborted || !isLatest()) {
@@ -136,15 +122,15 @@ export function useMapRoutePlaces({
             data: current.data,
             error: toMapLoadError(error),
           }));
-        })
-        .finally(() => {
-          if (isLatest()) {
-            onSettled?.();
-          }
         });
     },
     [],
   );
+
+  // 마지막 경로를 잊게 해 같은 영역에서 다시 보낼 수 있게 한다.
+  const forgetLastViewportRequest = useCallback(() => {
+    lastViewportRequestPathRef.current = null;
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -153,30 +139,16 @@ export function useMapRoutePlaces({
   }, []);
 
   useEffect(() => {
-    viewportRef.current = viewport;
-  }, [viewport]);
-
-  useEffect(() => {
     activeRequestControllerRef.current?.abort();
 
     const controller = new AbortController();
-    setIsManualRefreshPending(false);
     const initialViewport =
       searchScope === "viewport"
-        ? (viewportRef.current ?? createBootstrapViewport())
+        ? (lastMapViewportRef.current ?? createBootstrapViewport())
         : null;
 
-    pendingSelectionResetRef.current = true;
-    // 전체 지역 검색 중에도 마지막으로 본 화면은 남겨 둔다.
-    if (initialViewport) {
-      setViewport(initialViewport);
-    }
-    requestPlaces(buildMapApiPath(searchParams, initialViewport), controller, {
-      onSuccess: () => {
-        pendingSelectionResetRef.current = false;
-        onResetSelectedPlace();
-      },
-    });
+    setViewport(initialViewport);
+    requestPlaces(buildMapApiPath(searchParams, initialViewport), controller);
 
     return () => {
       controller.abort();
@@ -184,11 +156,7 @@ export function useMapRoutePlaces({
         activeRequestControllerRef.current = null;
       }
     };
-  }, [onResetSelectedPlace, requestPlaces, searchParams, searchScope]);
-
-  const forgetLastViewportRequest = useCallback(() => {
-    lastViewportRequestPathRef.current = null;
-  }, []);
+  }, [requestPlaces, searchParams, searchScope]);
 
   const refreshViewportPlaces = useCallback(() => {
     if (searchScope === "viewport" && !viewport) {
@@ -196,25 +164,13 @@ export function useMapRoutePlaces({
     }
 
     activeRequestControllerRef.current?.abort();
-    setIsManualRefreshPending(true);
     const apiPath = buildMapApiPath(
       searchParams,
       searchScope === "viewport" ? viewport : null,
       { forceRefresh: true },
     );
-    requestPlaces(apiPath, new AbortController(), {
-      onSuccess: onResetSelectedPlace,
-      onError: forgetLastViewportRequest,
-      onSettled: () => setIsManualRefreshPending(false),
-    });
-  }, [
-    forgetLastViewportRequest,
-    onResetSelectedPlace,
-    requestPlaces,
-    searchParams,
-    searchScope,
-    viewport,
-  ]);
+    requestPlaces(apiPath, new AbortController(), forgetLastViewportRequest);
+  }, [forgetLastViewportRequest, requestPlaces, searchParams, searchScope, viewport]);
 
   useEffect(() => {
     if (searchScope !== "viewport" || !viewport) {
@@ -234,35 +190,25 @@ export function useMapRoutePlaces({
       lastViewportRequestPathRef.current = null;
     }
     const fetchTimeoutId = window.setTimeout(() => {
-      setIsManualRefreshPending(false);
-      requestPlaces(apiPath, new AbortController(), {
-        onSuccess: () => {
-          if (pendingSelectionResetRef.current) {
-            pendingSelectionResetRef.current = false;
-            onResetSelectedPlace();
-          }
-        },
-        onError: forgetLastViewportRequest,
-      });
+      requestPlaces(apiPath, new AbortController(), forgetLastViewportRequest);
     }, VIEWPORT_FETCH_DEBOUNCE_MS);
 
     return () => {
       window.clearTimeout(fetchTimeoutId);
     };
-  }, [
-    forgetLastViewportRequest,
-    onResetSelectedPlace,
-    requestPlaces,
-    searchParams,
-    searchScope,
-    viewport,
-  ]);
+  }, [forgetLastViewportRequest, requestPlaces, searchParams, searchScope, viewport]);
 
-  const handleViewportChange = useCallback((nextViewport: MapViewport) => {
-    if (Date.now() >= clusterFocusViewportLockUntilRef.current) {
+  const handleViewportChange = useCallback(
+    (nextViewport: MapViewport) => {
+      if (Date.now() < clusterFocusViewportLockUntilRef.current) {
+        return;
+      }
+
+      lastMapViewportRef.current = nextViewport;
       setViewport(nextViewport);
-    }
-  }, []);
+    },
+    [],
+  );
 
   const handleClusterFocusViewport = useCallback(
     (nextViewport: MapViewport, previewPlaces?: PlacePreviewRecord[]) => {
@@ -271,59 +217,26 @@ export function useMapRoutePlaces({
         forceViewportScope: true,
       });
 
+      lastMapViewportRef.current = nextViewport;
       clusterFocusViewportLockUntilRef.current =
         Date.now() + CLUSTER_FOCUS_VIEWPORT_LOCK_MS;
-      setIsManualRefreshPending(false);
       setOptimisticClusterPlaces(
         previewPlaces && previewPlaces.length > 0 ? previewPlaces : null,
       );
       setViewport(nextViewport);
-      requestPlaces(apiPath, new AbortController(), {
-        onSuccess: onResetSelectedPlace,
-        onError: () => {
-          forgetLastViewportRequest();
-          setOptimisticClusterPlaces(null);
-        },
+      requestPlaces(apiPath, new AbortController(), () => {
+        forgetLastViewportRequest();
+        setOptimisticClusterPlaces(null);
       });
     },
-    [forgetLastViewportRequest, onResetSelectedPlace, requestPlaces, searchParams],
-  );
-
-  const updatePlaceInResults = useCallback(
-    (
-      placeId: string,
-      updatePlace: (place: PlacePreviewRecord) => PlacePreviewRecord,
-    ) => {
-      setState((current) => {
-        if (current.status !== "success") {
-          return current;
-        }
-
-        return {
-          ...current,
-          data: {
-            ...current.data,
-            items: current.data.items.map((place) =>
-              place.id === placeId ? updatePlace(place) : place,
-            ),
-            trendingPlaces: current.data.trendingPlaces?.map((place) =>
-              place.id === placeId ? updatePlace(place) : place,
-            ),
-          },
-        };
-      });
-    },
-    [],
+    [forgetLastViewportRequest, requestPlaces, searchParams],
   );
 
   return {
     handleClusterFocusViewport,
     handleViewportChange,
-    isManualRefreshPending,
     optimisticClusterPlaces,
     refreshViewportPlaces,
     state,
-    updatePlaceInResults,
-    viewport,
   };
 }

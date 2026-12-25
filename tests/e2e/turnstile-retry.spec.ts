@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 async function leaveAndReturnToSubmit(page: Page) {
-  await page.getByRole("link", { name: "저장한 장소" }).click();
-  await page.getByRole("link", { name: "장소 제보" }).click();
+  await page.getByRole("link", { name: "저장", exact: true }).click();
+  await page.getByRole("link", { name: "새 가게 알리기" }).click();
 }
 
 const fakeTurnstile = `window.turnstile = { render(el) { el.textContent = "turnstile-ready"; return "w"; }, remove() {}, reset() {} };`;

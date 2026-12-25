@@ -7,6 +7,7 @@ import { placeReactionSchema } from "@/features/places/reaction-schema";
 import {
   adminPriceItemUpdateSchema,
   placeCommentSchema,
+  placePriceReportBatchSchema,
   placePriceReportSchema,
   priceReportModerationSchema,
 } from "@/features/places/write-schema";
@@ -63,7 +64,7 @@ export const apiOperationDocs: Record<string, ApiOperationDoc> = {
     summary: "지도 viewport 장소·마커 조회(넓은 범위는 SQL 격자 클러스터)",
     tag: "장소",
     access: "public",
-    notes: "쿼리: minLat·maxLat·minLng·maxLng·zoom·category·query·scope. 익명 viewport 응답은 엣지에서 60초 신선 + 180초 stale-while-revalidate 캐시된다(`X-Altteulmap-Map-Cache`). `Server-Timing: db`로 DB 구간을 알 수 있다.",
+    notes: "쿼리: minLat·maxLat·minLng·maxLng·zoom·category·item·sort·query·scope. `item`(품목 slug)을 주면 대표 가격 자리에 그 품목의 가장 싼 가격이 오고, `sort=value`는 보통 가격보다 싼 순이다(기본 `price`). 익명 viewport 응답은 엣지에서 60초 신선 + 180초 stale-while-revalidate 캐시된다(`X-Altteulmap-Map-Cache`). `Server-Timing: db`로 DB 구간을 알 수 있다.",
   },
   "GET /api/places/:id": {
     summary: "장소 상세(가격·최근 이력·최신 댓글·내 반응을 쿼리 1개로 조회)",
@@ -102,6 +103,13 @@ export const apiOperationDocs: Record<string, ApiOperationDoc> = {
     tag: "장소",
     access: "public",
     body: placePriceReportSchema,
+    notes: PUBLIC_WRITE_NOTE,
+  },
+  "POST /api/places/:id/prices/batch": {
+    summary: "가격 제보 여러 건을 한 번에(최대 10건, 모두 pending_review, 중복은 건너뜀)",
+    tag: "장소",
+    access: "public",
+    body: placePriceReportBatchSchema,
     notes: PUBLIC_WRITE_NOTE,
   },
   "PUT /api/places/:id/reaction": {
@@ -354,16 +362,17 @@ function renderApiDocsHtml(document: ReturnType<typeof buildOpenApiDocument>) {
     }),
   );
 
-  // 인라인 스타일 없이 기본 HTML 속성만 쓴다(CSP·csp:inventory 규칙).
+  // 인라인 스타일은 쓰지 않는다(CSP·csp:inventory 규칙). 모양은 public/api-docs.css에 있다.
   return `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/api-docs.css">
 <title>알뜰맵 API</title></head><body>
 <h1>알뜰맵 API</h1>
 <p>${rows.length}개 엔드포인트. 기계가 읽는 문서는 <a href="/api/openapi.json">/api/openapi.json</a>(OpenAPI 3.1)이다. 모든 실패 응답은 <code>{ ok:false, message, error:{ code, details? }, requestId }</code>다.</p>
-<table border="1" cellpadding="6" cellspacing="0"><thead><tr><th>분류</th><th>메서드</th><th>경로</th><th>접근</th><th>설명</th></tr></thead><tbody>
+<div class="table"><table><thead><tr><th>분류</th><th>메서드</th><th>경로</th><th>접근</th><th>설명</th></tr></thead><tbody>
 ${rows.join("\n")}
-</tbody></table></body></html>`;
+</tbody></table></div></body></html>`;
 }
 
 export function registerApiDocsRoutes<E extends Env>(app: Hono<E>) {

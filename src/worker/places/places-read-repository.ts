@@ -76,7 +76,7 @@ export function listWorkerPlaceComments(
     source: "database" | "mock";
   }>(
     env,
-    { label: "listWorkerPlaceComments", subject: "place comments", failure: "코멘트를 운영 DB에서 불러오지 못했습니다." },
+    { label: "listWorkerPlaceComments", subject: "place comments", failure: "메모를 운영 DB에서 불러오지 못했습니다." },
     // mock 상세는 코멘트를 전부 담으므로 다음 페이지가 없다.
     () => ({ page: { items: [], nextCursor: null }, source: "mock" }),
     async () => ({ page: await listDatabasePlaceComments(env, slug, cursor, viewer), source: "database" }),

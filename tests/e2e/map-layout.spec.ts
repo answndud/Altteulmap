@@ -20,20 +20,14 @@ test("데스크톱 첫 화면은 검색 한 줄 아래에서 지도가 화면 �
     .toBeGreaterThanOrEqual(0.7);
 });
 
-test("업종 필터는 지도를 밀어내지 않고 열기/닫기 라벨이 바뀐다", async ({ page }) => {
+test("지도 화면은 창 높이를 넘지 않고 목록만 스크롤한다", async ({ page }) => {
   await page.goto("/");
+  await expect(page.getByTestId("place-list")).toBeVisible();
 
-  const shell = page.getByTestId("map-panel-shell");
-  await expect(page.getByTestId("map-panel")).toBeVisible();
-  const topBefore = (await shell.boundingBox())?.y ?? 0;
-  const summary = page.locator("summary", { hasText: "업종 필터" });
+  const overflow = await page.evaluate(() => ({
+    x: document.documentElement.scrollWidth - window.innerWidth,
+    y: document.documentElement.scrollHeight - window.innerHeight,
+  }));
 
-  await expect(summary).toContainText("열기");
-  await summary.click();
-  await expect(summary).toContainText("닫기");
-  expect(Math.abs(((await shell.boundingBox())?.y ?? 0) - topBefore)).toBeLessThan(1);
-  await expect(page.getByRole("link", { name: "전체 보기" })).toBeVisible();
-
-  await summary.click();
-  await expect(summary).toContainText("열기");
+  expect(overflow).toEqual({ x: 0, y: 0 });
 });

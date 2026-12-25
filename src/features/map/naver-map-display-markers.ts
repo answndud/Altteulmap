@@ -1,4 +1,11 @@
-import { DEFAULT_MAP_CENTER, type MapViewport } from "@/features/map/naver-map-sdk";
+import { getTilePoint } from "@/features/map/naver-map-local-tiles";
+import {
+  getPlaceMarkerTag,
+  PLACE_MARKER_HEIGHT,
+  PLACE_MARKER_TAIL_HEIGHT,
+  type PlaceMarkerTag,
+} from "@/features/map/naver-map-marker-visuals";
+import type { MapViewport } from "@/features/map/naver-map-sdk";
 import type {
   PlaceMapClusterMarkerRecord,
   PlaceMapMarkerRecord,
@@ -16,6 +23,9 @@ export type PlaceDisplayMarker = {
   offsetY: number;
   zIndex: number;
   place: PlacePreviewRecord;
+  tag: PlaceMarkerTag;
+  /** 다른 가격표와 겹쳐서 점으로 줄여 그린다. */
+  isDot: boolean;
 };
 
 export type ClusterDisplayMarker = PlaceMapClusterMarkerRecord;
@@ -39,32 +49,69 @@ export function getClusterFocusZoom(
   return Math.max(currentZoom + 2, 14);
 }
 
-export function getPreviewBounds(
-  items: Array<{ latitude: number; longitude: number }>,
-) {
-  if (items.length === 0) {
-    return {
-      minLat: DEFAULT_MAP_CENTER.lat,
-      maxLat: DEFAULT_MAP_CENTER.lat,
-      minLng: DEFAULT_MAP_CENTER.lng,
-      maxLng: DEFAULT_MAP_CENTER.lng,
-    };
-  }
+const TILE_SIZE = 256;
+const PLACE_MARKER_GAP = 2;
 
-  const latitudes = items.map((item) => item.latitude);
-  const longitudes = items.map((item) => item.longitude);
+type PixelRect = { left: number; right: number; top: number; bottom: number };
+
+function getMarkerRect(marker: PlaceDisplayMarker, zoom: number): PixelRect {
+  const tilePoint = getTilePoint(marker, zoom);
+  const x = tilePoint.x * TILE_SIZE + marker.offsetX;
+  const bottom =
+    tilePoint.y * TILE_SIZE + marker.offsetY - PLACE_MARKER_TAIL_HEIGHT;
 
   return {
-    minLat: Math.min(...latitudes),
-    maxLat: Math.max(...latitudes),
-    minLng: Math.min(...longitudes),
-    maxLng: Math.max(...longitudes),
+    left: x - marker.tag.width / 2 - PLACE_MARKER_GAP,
+    right: x + marker.tag.width / 2 + PLACE_MARKER_GAP,
+    top: bottom - PLACE_MARKER_HEIGHT - PLACE_MARKER_GAP,
+    bottom: bottom + PLACE_MARKER_GAP,
   };
+}
+
+function isOverlapping(left: PixelRect, right: PixelRect) {
+  return (
+    left.left < right.right &&
+    right.left < left.right &&
+    left.top < right.bottom &&
+    right.top < left.bottom
+  );
+}
+
+/**
+ * 가격표가 서로 가리면 뒤쪽 것을 점으로 줄인다.
+ * 고른 장소가 가장 먼저 자리를 잡고, 그다음은 목록 순서(보통보다 싼 순)다.
+ */
+function collapseOverlappingMarkers(
+  markers: MapDisplayMarker[],
+  zoom: number,
+): MapDisplayMarker[] {
+  const placedRects: PixelRect[] = [];
+  const dotIds = new Set<string>();
+  const placeMarkers = markers
+    .filter((marker): marker is PlaceDisplayMarker => marker.kind === "place")
+    .sort((left, right) => Number(right.isActive) - Number(left.isActive));
+
+  for (const marker of placeMarkers) {
+    const rect = getMarkerRect(marker, zoom);
+
+    if (placedRects.some((placedRect) => isOverlapping(rect, placedRect))) {
+      dotIds.add(marker.id);
+    } else {
+      placedRects.push(rect);
+    }
+  }
+
+  return markers.map((marker) =>
+    marker.kind === "place" && dotIds.has(marker.id)
+      ? { ...marker, isDot: true, zIndex: 50 }
+      : marker,
+  );
 }
 
 export function getDisplayMarkers(
   mapMarkers: PlaceMapMarkerRecord[],
   activePlaceId: string | null,
+  { showItemNames, zoom }: { showItemNames: boolean; zoom: number },
 ) {
   const coordinateGroups = new Map<string, PlaceMapPlaceMarkerRecord[]>();
 
@@ -107,7 +154,7 @@ export function getDisplayMarkers(
     });
   });
 
-  return mapMarkers.map((marker) => {
+  const displayMarkers = mapMarkers.map((marker): MapDisplayMarker => {
     if (marker.kind === "cluster") {
       return marker;
     }
@@ -125,8 +172,12 @@ export function getDisplayMarkers(
       offsetY: offset.y,
       zIndex: isActive ? 1000 : offset.zIndex,
       place: marker,
+      tag: getPlaceMarkerTag(marker, showItemNames),
+      isDot: false,
     };
-  }) satisfies MapDisplayMarker[];
+  });
+
+  return collapseOverlappingMarkers(displayMarkers, zoom);
 }
 
 export function serializeViewport(viewport: MapViewport) {

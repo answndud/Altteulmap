@@ -5,6 +5,7 @@ import {
   panNaverMapToActivePlace,
 } from "@/features/map/naver-map-focus";
 import type { NaverMapInstance } from "@/features/map/naver-map-sdk";
+import type { NaverMapContainerSize } from "@/features/map/use-naver-map-container-size";
 import type {
   PlaceBounds,
   PlaceMapMarkerRecord,
@@ -13,6 +14,7 @@ import type {
 
 type UseNaverMapViewportFocusOptions = {
   activePlace: PlaceMapPlaceMarkerRecord | null;
+  containerSize: NaverMapContainerSize;
   emitViewportChange: () => unknown;
   failMap: (message: string, error?: unknown) => void;
   focusPlacesKey: string | null | undefined;
@@ -25,6 +27,7 @@ type UseNaverMapViewportFocusOptions = {
 
 export function useNaverMapViewportFocus({
   activePlace,
+  containerSize,
   emitViewportChange,
   failMap,
   focusPlacesKey,
@@ -34,17 +37,47 @@ export function useNaverMapViewportFocus({
   mapInstanceRef,
   mapMarkers,
 }: UseNaverMapViewportFocusOptions) {
+  const activePlaceId = activePlace?.id;
+  const latitude = activePlace?.latitude;
+  const longitude = activePlace?.longitude;
+  const hasSize = containerSize.width > 0 && containerSize.height > 0;
+
+  // 고른 장소가 화면 밖일 때만 옮긴다. 목록이 새로 와서 객체가 바뀌어도 지도를 도로 끌어오지 않도록
+  // 객체가 아니라 id와 좌표가 바뀔 때, 그리고 지도 칸의 크기가 바뀔 때만 확인한다.
   useEffect(() => {
-    if (!isReady || !activePlace || !mapInstanceRef.current) {
+    if (
+      !isReady ||
+      !hasSize ||
+      !activePlaceId ||
+      latitude === undefined ||
+      longitude === undefined
+    ) {
       return;
     }
 
     try {
-      panNaverMapToActivePlace({ activePlace, map: mapInstanceRef.current });
+      if (
+        !panNaverMapToActivePlace({
+          activePlace: { latitude, longitude },
+          map: mapInstanceRef.current,
+        })
+      ) {
+        failMap("NAVER Maps LatLng API is unavailable.");
+      }
     } catch (error) {
       failMap("Failed to move the NAVER map viewport.", error);
     }
-  }, [activePlace, failMap, isReady, mapInstanceRef]);
+  }, [
+    activePlaceId,
+    containerSize.height,
+    containerSize.width,
+    failMap,
+    hasSize,
+    isReady,
+    latitude,
+    longitude,
+    mapInstanceRef,
+  ]);
 
   useEffect(() => {
     if (!isReady || !mapInstanceRef.current) {
@@ -52,14 +85,18 @@ export function useNaverMapViewportFocus({
     }
 
     try {
-      focusNaverMapPlaces({
-        emitViewportChange,
-        focusPlacesKey,
-        initialBounds,
-        lastFocusPlacesKeyRef,
-        map: mapInstanceRef.current,
-        mapMarkers,
-      });
+      if (
+        !focusNaverMapPlaces({
+          emitViewportChange,
+          focusPlacesKey,
+          initialBounds,
+          lastFocusPlacesKeyRef,
+          map: mapInstanceRef.current,
+          mapMarkers,
+        })
+      ) {
+        failMap("NAVER Maps LatLng API is unavailable.");
+      }
     } catch (error) {
       failMap("Failed to focus the NAVER map viewport.", error);
     }

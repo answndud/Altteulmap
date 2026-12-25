@@ -1,20 +1,26 @@
 import { useCallback, useState } from "react";
 import { useParams } from "react-router-dom";
 
+import { ScreenBackLink } from "@/client/components/Screen";
 import { fetchJson } from "@/client/routes/admin/api";
-import { AdminAccessGate } from "@/client/routes/admin/AdminAccessGate";
 import { AdminFrame } from "@/client/routes/admin/AdminFrame";
-import { DataBadge, EmptyPanel } from "@/client/routes/admin/AdminShared";
+import {
+  ADMIN_PRIMARY_BUTTON_CLASS_NAME,
+  AdminActionMessage,
+  AdminQueue,
+  EmptyPanel,
+} from "@/client/routes/admin/AdminShared";
 import { useAdminData } from "@/client/routes/admin/useAdminData";
 import type {
   AdminActionResult,
   AdminPlacePriceDetail,
   AdminPriceItem,
 } from "@/shared/admin-contracts";
-import { formatKrw, formatPriceText } from "@/features/places/price";
+import { FormField } from "@/components/form-feedback";
 
 export function AdminPlacePricesRoute() {
   const { id } = useParams();
+  const [saved, setSaved] = useState<{ id: string; message: string } | null>(null);
   const loadPlacePriceDetail = useCallback(
     () =>
       fetchJson<AdminPlacePriceDetail>(
@@ -23,63 +29,59 @@ export function AdminPlacePricesRoute() {
     [id],
   );
   const { reload, state } = useAdminData(loadPlacePriceDetail);
+  const place = state.status === "ready" ? state.data.item : null;
+  const priceItems = place?.priceItems ?? [];
 
   return (
     <AdminFrame
-      showNav={state.status === "ready"}
-      title="장소 가격 관리"
-      description="현재 저장된 가격 항목을 수정하거나 대표 가격, 검증 상태, 노출 상태를 조정합니다."
+      state={state}
+      title={place ? `${place.name} 가격표` : "가격표 고치기"}
+      description={
+        place
+          ? `${place.district}. 대표 가격은 지도와 목록에 보이는 가격입니다.`
+          : "가게의 가격을 고칩니다."
+      }
     >
-      <AdminAccessGate state={state}>
-        {(data) => {
-          if (!data.item) {
-            return <EmptyPanel message="가격 관리 대상을 찾지 못했습니다." />;
-          }
-
-          return (
-            <div className="grid gap-5">
-              <div className="altteulmap-panel-muted p-5">
-                <DataBadge source={data.source} mock={data.source !== "database"} />
-                <h2 className="mt-4 text-2xl font-semibold text-[var(--altteul-text-strong)]">
-                  {data.item.name}
-                </h2>
-                <p className="mt-2 text-sm text-[var(--altteul-text-secondary)]">
-                  {data.item.district} · 대표 가격{" "}
-                  {formatPriceText(data.item.representativePriceAmount)}
-                  {data.item.representativePriceAmount === null
-                    ? null
-                    : ` · ${data.item.representativePriceLabel}`}
-                </p>
-              </div>
-              {data.item.priceItems.length > 0 ? (
-                <div className="grid gap-4">
-                  {data.item.priceItems.map((item) => (
-                    <PriceItemEditor
-                      key={item.id}
-                      item={item}
-                      hasOtherVerified={data.item!.priceItems.some(
-                        (other) =>
-                          other.id !== item.id &&
-                          other.isActive &&
-                          other.verificationStatus === "verified",
-                      )}
-                      disabled={data.source !== "database"}
-                      onChanged={reload}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <EmptyPanel message="등록된 가격 항목이 없습니다." />
-              )}
-            </div>
-          );
-        }}
-      </AdminAccessGate>
+      {(data) => (
+        <div>
+          <ScreenBackLink to="/admin/prices" label="검토할 가격" />
+          <AdminQueue>
+            {priceItems.length > 0 ? (
+              priceItems.map((item) => (
+                <PriceItemEditor
+                  key={item.id}
+                  item={item}
+                  hasOtherVerified={priceItems.some(
+                    (other) =>
+                      other.id !== item.id &&
+                      other.isActive &&
+                      other.verificationStatus === "verified",
+                  )}
+                  disabled={data.source !== "database"}
+                  savedMessage={saved?.id === item.id ? saved.message : null}
+                  onSaved={(message) => {
+                    setSaved({ id: item.id, message });
+                    reload();
+                  }}
+                />
+              ))
+            ) : (
+              <EmptyPanel
+                message={
+                  data.item
+                    ? "아직 적힌 가격이 없습니다."
+                    : "가게를 찾지 못했습니다."
+                }
+              />
+            )}
+          </AdminQueue>
+        </div>
+      )}
     </AdminFrame>
   );
 }
 
-/** 입력 중인 값은 두고, 저장된 값이 바뀐 필드만 새 값으로 맞춘다. */
+/** 입력 중인 값은 두고, 저장된 값이 바뀐 칸만 새 값으로 맞춘다. */
 function useServerValue<T>(serverValue: T) {
   const [value, setValue] = useState(serverValue);
   const [seen, setSeen] = useState(serverValue);
@@ -96,12 +98,14 @@ function PriceItemEditor({
   item,
   hasOtherVerified,
   disabled,
-  onChanged,
+  onSaved,
+  savedMessage,
 }: {
   item: AdminPriceItem;
   hasOtherVerified: boolean;
   disabled: boolean;
-  onChanged: () => void;
+  onSaved: (message: string) => void;
+  savedMessage: string | null;
 }) {
   const [label, setLabel] = useServerValue(item.label);
   const [amount, setAmount] = useServerValue(String(item.amount));
@@ -112,10 +116,11 @@ function PriceItemEditor({
   const [isRepresentative, setIsRepresentative] = useServerValue(item.isRepresentative);
   const [isActive, setIsActive] = useServerValue(item.isActive);
   const [message, setMessage] = useState<string | null>(null);
-  const representativeBlocked = hasOtherVerified && verificationStatus !== "verified";
+  const representativeBlocked =
+    hasOtherVerified && verificationStatus !== "verified";
 
   async function submit() {
-    setMessage("저장 중입니다.");
+    setMessage("저장하고 있습니다.");
 
     try {
       const result = await fetchJson<
@@ -132,107 +137,115 @@ function PriceItemEditor({
         }),
       });
 
-      setMessage(result.message);
-      onChanged();
+      setMessage(null);
+      onSaved(result.message);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "저장하지 못했습니다.");
     }
   }
 
   return (
-    <article className="altteulmap-panel p-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold text-[var(--altteul-accent-text)]">
-            {item.id}
-          </p>
-          <h2 className="mt-2 text-2xl font-semibold text-[var(--altteul-text-strong)]">
-            {item.label}
-          </h2>
-          <p className="mt-2 text-sm text-[var(--altteul-text-tertiary)]">
-            {formatKrw(item.amount)}원
-            {item.unitLabel ? ` / ${item.unitLabel}` : ""} ·{" "}
-            {item.verificationStatus === "verified" ? "확인됨" : "확인 전"} ·{" "}
-            {item.isActive ? "노출 중" : "숨김"}
-          </p>
-        </div>
-        <span className="rounded-full bg-[var(--altteul-bg-muted)] px-3 py-1 text-xs font-semibold text-[var(--altteul-text-secondary)]">
-          {item.isRepresentative ? "대표 가격" : "일반 가격"}
-        </span>
+    <article
+      aria-label={item.label}
+      className="grid gap-4 border-t border-[var(--altteul-surface-border-strong)] py-6"
+    >
+      <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <FormField label="품목">
+          {(field) => (
+            <input
+              {...field}
+              value={label}
+              onChange={(event) => setLabel(event.target.value)}
+            />
+          )}
+        </FormField>
+        <FormField label="가격(원)">
+          {(field) => (
+            <input
+              {...field}
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+              inputMode="numeric"
+            />
+          )}
+        </FormField>
+        <FormField label="단위">
+          {(field) => (
+            <input
+              {...field}
+              value={unitLabel}
+              onChange={(event) => setUnitLabel(event.target.value)}
+              placeholder="예: 1인분"
+            />
+          )}
+        </FormField>
+        <FormField label="확인 상태">
+          {(field) => (
+            <select
+              {...field}
+              value={verificationStatus}
+              onChange={(event) =>
+                setVerificationStatus(event.target.value as AdminPriceItem["verificationStatus"])
+              }
+            >
+              <option value="verified">확인됨</option>
+              <option value="unverified">확인 전</option>
+            </select>
+          )}
+        </FormField>
       </div>
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
-        <label className="grid gap-1 text-sm text-[var(--altteul-text-secondary)]">
-          가격 항목명
-          <input
-            value={label}
-            onChange={(event) => setLabel(event.target.value)}
-            className="rounded-xl border border-[var(--altteul-surface-border-strong)] px-3 py-2"
-          />
-        </label>
-        <label className="grid gap-1 text-sm text-[var(--altteul-text-secondary)]">
-          가격
-          <input
-            value={amount}
-            onChange={(event) => setAmount(event.target.value)}
-            className="rounded-xl border border-[var(--altteul-surface-border-strong)] px-3 py-2"
-            inputMode="numeric"
-          />
-        </label>
-        <label className="grid gap-1 text-sm text-[var(--altteul-text-secondary)]">
-          단위
-          <input
-            value={unitLabel}
-            onChange={(event) => setUnitLabel(event.target.value)}
-            className="rounded-xl border border-[var(--altteul-surface-border-strong)] px-3 py-2"
-          />
-        </label>
-        <label className="grid gap-1 text-sm text-[var(--altteul-text-secondary)]">
-          검증 상태
-          <select
-            value={verificationStatus}
-            onChange={(event) =>
-              setVerificationStatus(event.target.value as AdminPriceItem["verificationStatus"])
-            }
-            className="rounded-xl border border-[var(--altteul-surface-border-strong)] bg-[var(--altteul-bg-surface)] px-3 py-2"
-          >
-            <option value="verified">확인됨</option>
-            <option value="unverified">확인 전</option>
-          </select>
-        </label>
-      </div>
-      <div className="mt-4 flex flex-wrap items-center gap-4 text-sm text-[var(--altteul-text-secondary)]">
-        <label className="inline-flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={isRepresentative && !representativeBlocked}
-            disabled={representativeBlocked}
-            onChange={(event) => setIsRepresentative(event.target.checked)}
-          />
-          대표 가격
-        </label>
-        {representativeBlocked ? (
-          <span className="text-xs text-[var(--altteul-text-tertiary)]">
-            확인된 항목이 있어 확인 전 항목은 대표로 지정할 수 없습니다.
-          </span>
-        ) : null}
-        <label className="inline-flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={isActive}
-            onChange={(event) => setIsActive(event.target.checked)}
-          />
-          노출
-        </label>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <Checkbox
+          checked={isRepresentative && !representativeBlocked}
+          disabled={representativeBlocked}
+          label="대표 가격"
+          onChange={setIsRepresentative}
+        />
+        <Checkbox
+          checked={isActive}
+          label="지도와 가격표에 보이기"
+          onChange={setIsActive}
+        />
         <button
           type="button"
           disabled={disabled}
           onClick={() => void submit()}
-          className="altteulmap-button altteulmap-accent-solid px-4 py-2 text-sm disabled:opacity-50"
+          className={ADMIN_PRIMARY_BUTTON_CLASS_NAME}
         >
           저장
         </button>
-        {message ? <p className="w-full text-sm text-[var(--altteul-text-secondary)]">{message}</p> : null}
+        <AdminActionMessage>{message ?? savedMessage}</AdminActionMessage>
       </div>
+      {representativeBlocked ? (
+        <p className="text-sm leading-6 text-[var(--altteul-text-secondary)]">
+          확인된 품목이 있어, 확인 전인 품목은 대표 가격으로 고를 수 없습니다.
+        </p>
+      ) : null}
     </article>
+  );
+}
+
+function Checkbox({
+  checked,
+  disabled = false,
+  label,
+  onChange,
+}: {
+  checked: boolean;
+  disabled?: boolean;
+  label: string;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-[var(--altteul-text-strong)]">
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+        className="h-5 w-5 accent-[var(--altteul-primary)]"
+      />
+      {label}
+    </label>
   );
 }

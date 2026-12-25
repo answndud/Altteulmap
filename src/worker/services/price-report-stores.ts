@@ -1,4 +1,4 @@
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 
 import { priceItems, priceReports } from "@/db/schema";
 import { getPlaceById } from "@/features/places/queries";
@@ -110,6 +110,35 @@ function createDatabasePriceReportStore(
 
         return { id: existing.id };
       }),
+    // 먼 DB에서는 왕복이 곧 지연이라, 건수와 무관하게 insert 한 문장으로 끝낸다.
+    createManyIfAbsent: (reports) =>
+      withExistingOrNewWorkerDatabaseConnection(env, async () => {
+        await getWorkerDb(env)
+          .insert(priceReports)
+          .values(
+            reports.map((report) => ({
+              placeId: report.placeId,
+              priceItemId: sql<string | null>`(
+                select i.id from price_items i
+                 where i.place_id = ${report.placeId}
+                   and i.normalized_label = ${report.normalizedLabel}
+                 limit 1
+              )`,
+              reporterUserId: report.actor.user?.id ?? null,
+              reporterVisitorId: report.actor.visitorId,
+              submissionKey: report.submissionKey,
+              label: report.label,
+              normalizedLabel: report.normalizedLabel,
+              amount: report.amount,
+              currency: "KRW",
+              unitLabel: report.unitLabel,
+              comment: report.comment,
+              reportStatus: "pending_review" as const,
+              snapshotVerificationStatus: "unverified" as const,
+            })),
+          )
+          .onConflictDoNothing({ target: priceReports.submissionKey });
+      }),
   };
 }
 
@@ -124,6 +153,7 @@ function createMockPriceReportStore(): PriceReportStore {
     async createIfAbsent() {
       return { id: `vite-price-report-${crypto.randomUUID()}` };
     },
+    async createManyIfAbsent() {},
   };
 }
 

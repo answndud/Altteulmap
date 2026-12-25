@@ -7,30 +7,30 @@ async function postComment(page: Page, placeId: string, body: string) {
   await expect(page.getByTestId("place-comments-section")).toBeVisible();
   await page.getByTestId("comment-body").fill(body);
   await page.getByTestId("comment-submit").click();
-  await expect(page.getByText("코멘트를 등록했습니다.")).toBeVisible();
+  await expect(page.getByText("메모를 등록했습니다.")).toBeVisible();
 
   return page.getByTestId("comment-item").filter({ hasText: body }).first();
 }
 
-test("로그인 없이 코멘트를 등록하고 같은 방문자 세션에서 삭제할 수 있다", async ({
+test("로그인 없이 메모를 등록하고 같은 방문자 세션에서 삭제할 수 있다", async ({
   page,
 }) => {
   test.setTimeout(60_000);
 
-  const uniqueComment = `E2E 익명 코멘트 ${Date.now()}`;
+  const uniqueComment = `E2E 익명 메모 ${Date.now()}`;
   const place = await pickSearchablePlace(page);
 
   const createdComment = await postComment(page, place.id, uniqueComment);
 
   await expect(createdComment).toBeVisible();
   await createdComment.getByRole("button", { name: "삭제" }).click();
-  await expect(page.getByText("코멘트를 삭제했습니다.")).toBeVisible();
+  await expect(page.getByText("메모를 삭제했습니다.")).toBeVisible();
   await expect(
     page.getByTestId("comment-item").filter({ hasText: uniqueComment }),
   ).toHaveCount(0);
 });
 
-test("다른 방문자는 코멘트를 삭제할 수 없다", async ({ browser, page }) => {
+test("다른 방문자는 메모를 삭제할 수 없다", async ({ browser, page }) => {
   test.setTimeout(60_000);
 
   const uniqueComment = `E2E 소유권 경계 ${Date.now()}`;
@@ -70,24 +70,24 @@ test("댓글 저장 서버 오류에서도 입력 내용을 유지한다", async
     await route.fulfill({
       status: 503,
       contentType: "application/json",
-      body: JSON.stringify({ ok: false, message: "코멘트를 저장하지 못했습니다." }),
+      body: JSON.stringify({ ok: false, message: "메모를 저장하지 못했습니다." }),
     });
   });
 
   await page.getByTestId("comment-body").fill(commentBody);
   await page.getByTestId("comment-submit").click();
 
-  await expect(page.getByText("코멘트를 저장하지 못했습니다.")).toBeVisible();
+  await expect(page.getByText("메모를 저장하지 못했습니다.")).toBeVisible();
   await expect(page.getByTestId("comment-body")).toHaveValue(commentBody);
 });
 
-test("코멘트 rate limit에 걸리면 남은 대기 시간을 안내한다", async ({
+test("메모 rate limit에 걸리면 남은 대기 시간을 안내한다", async ({
   page,
 }) => {
   test.setTimeout(60_000);
 
   const place = await pickSearchablePlace(page);
-  const seedPrefix = `E2E 코멘트 제한 ${Date.now()}`;
+  const seedPrefix = `E2E 메모 제한 ${Date.now()}`;
 
   await page.goto(`/place/${place.id}`);
   await expect(page.getByTestId("place-comments-section")).toBeVisible();
@@ -129,13 +129,13 @@ test("코멘트 rate limit에 걸리면 남은 대기 시간을 안내한다", a
   await page.getByTestId("comment-submit").click();
 
   await expect(
-    page.getByText(/코멘트 등록 요청이 너무 빠릅니다\. 약 .* 후 다시 시도해주세요\./),
+    page.getByText(/메모 등록 요청이 너무 빠릅니다\. 약 .* 후 다시 시도해주세요\./),
   ).toBeVisible();
 });
 
-test("코멘트가 한 페이지를 넘으면 더 보기로 이어 읽고, 실패하면 다시 시도한다", async ({ page }) => {
+test("메모가 한 페이지를 넘으면 더 보기로 이어 읽고, 실패하면 다시 시도한다", async ({ page }) => {
   const place = await pickSearchablePlace(page);
-  const comment = (id: string) => ({ id, authorLabel: "익명", body: `${id} 코멘트`, createdAt: "2026-01-01" });
+  const comment = (id: string) => ({ id, authorLabel: "익명", body: `${id} 메모`, createdAt: "2026-01-01" });
   let failNext = true;
 
   await page.route(`**/api/places/${place.id}`, async (route) => {
@@ -155,9 +155,9 @@ test("코멘트가 한 페이지를 넘으면 더 보기로 이어 읽고, 실�
   });
 
   await page.goto(`/place/${place.id}`);
-  await expect(page.getByText("현재 2개가 등록돼 있습니다.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "이용 메모 2" })).toBeVisible();
   await page.getByTestId("comments-more").click();
-  await expect(page.getByText("다음 코멘트를 불러오지 못했습니다.")).toBeVisible();
+  await expect(page.getByText("다음 메모를 불러오지 못했습니다.")).toBeVisible();
   await page.getByTestId("comments-more").click();
   await expect(page.getByTestId("comment-item")).toHaveCount(2);
   await expect(page.getByTestId("comments-more")).toHaveCount(0);

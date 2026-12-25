@@ -50,8 +50,11 @@ export function registerStaticRoutes(
         description: "가격이 보이는 동네 지도",
         start_url: "/",
         display: "standalone",
-        background_color: "#f4f1ec",
-        theme_color: "#b55a2b",
+        background_color: "#ffffff",
+        theme_color: "#ffffff",
+        icons: [
+          { src: "/favicon.svg", sizes: "any", type: "image/svg+xml" },
+        ],
         lang: "ko",
       }),
       {

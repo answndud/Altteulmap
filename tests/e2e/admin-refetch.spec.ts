@@ -53,6 +53,6 @@ test("가격 검토 처리 결과는 항목이 큐에서 빠져도 보인다", a
   await page.goto("/admin/prices");
   await page.getByRole("button", { name: "승인" }).click();
 
-  await expect(page.getByText("현재 검토 대기 중인 가격 정보가 없습니다.")).toBeVisible();
+  await expect(page.getByText("검토를 기다리는 가격이 없습니다.")).toBeVisible();
   await expect(page.getByText("가격 정보를 반영했습니다.")).toBeVisible();
 });

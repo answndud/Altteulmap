@@ -1,7 +1,7 @@
 import type { PlacePreviewRecord } from "@/features/places/types";
 import { formatPriceText, MISSING_PRICE_TEXT } from "@/features/places/price";
 
-type PlaceShareSource = "detail" | "detail_sheet" | "list" | "trending";
+type PlaceShareSource = "detail" | "detail_sheet";
 
 type PlaceShareSummary = Pick<
   PlacePreviewRecord,

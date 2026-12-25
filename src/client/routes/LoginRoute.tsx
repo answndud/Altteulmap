@@ -2,8 +2,11 @@ import { Link, useSearchParams } from "react-router-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
+import { Screen, ScreenHeading } from "@/client/components/Screen";
+import { SocialLoginButtons } from "@/client/components/SocialLoginButtons";
+import { FormError, FormField } from "@/components/form-feedback";
 import {
   createSignupHref,
   normalizeCallbackUrl,
@@ -14,14 +17,15 @@ const errorMessageMap: Record<string, string> = {
   DatabaseUnavailable:
     "서비스에 일시적으로 연결할 수 없습니다. 잠시 후 다시 시도해주세요.",
   CSRFCheck: "로그인 보안 확인에 실패했습니다. 다시 시도해주세요.",
-  OAuthEmailRequired: "소셜 로그인 계정에서 이메일을 가져오지 못했습니다.",
+  OAuthEmailRequired:
+    "이메일을 확인할 수 없는 계정입니다. 이메일 제공에 동의하거나 이메일로 로그인해 주세요.",
   OAuthAccountSyncFailed:
-    "소셜 로그인 계정을 로컬 사용자와 연결하지 못했습니다.",
+    "계정을 연결하지 못했습니다. 잠시 후 다시 시도해주세요.",
   OAuthPasswordAccountExists:
-    "이미 이메일·비밀번호로 가입된 계정입니다. 이메일과 비밀번호로 로그인해주세요.",
-  OAuthSignin: "소셜 로그인 연결에 실패했습니다. 잠시 후 다시 시도해주세요.",
+    "이미 이메일·비밀번호로 가입한 계정입니다. 이메일과 비밀번호로 로그인해 주세요.",
+  OAuthSignin: "지금은 이 방법으로 로그인할 수 없습니다. 이메일로 로그인해 주세요.",
   OAuthCallback:
-    "소셜 로그인 처리 중 문제가 발생했습니다. 잠시 후 다시 시도해주세요.",
+    "카카오·네이버 로그인을 마치지 못했습니다. 다시 시도해 주세요.",
   default: "로그인 처리에 실패했습니다. 잠시 후 다시 시도해주세요.",
 };
 
@@ -47,42 +51,10 @@ function getInitialErrorMessage(error: string | null) {
   return errorMessageMap[error] ?? errorMessageMap.default;
 }
 
-type SocialProvider = { id: string; name: string; type: string };
-
-function useSocialProviders() {
-  const [providers, setProviders] = useState<SocialProvider[]>([]);
-
-  useEffect(() => {
-    let active = true;
-
-    fetch("/api/auth/providers", { cache: "no-store" })
-      .then(async (response) =>
-        response.ok
-          ? ((await response.json()) as Record<string, SocialProvider>)
-          : {},
-      )
-      .then((payload) => {
-        if (active) {
-          setProviders(
-            Object.values(payload).filter((provider) => provider.type === "oauth"),
-          );
-        }
-      })
-      .catch(() => undefined);
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  return providers;
-}
-
 export function LoginRoute() {
   const [searchParams] = useSearchParams();
   const callbackUrl = normalizeCallbackUrl(searchParams.get("callbackUrl"));
   const signupHref = createSignupHref(callbackUrl);
-  const socialProviders = useSocialProviders();
   const [message, setMessage] = useState(
     getInitialErrorMessage(searchParams.get("error")),
   );
@@ -144,106 +116,58 @@ export function LoginRoute() {
   }
 
   return (
-    <main className="bg-[var(--altteul-bg-canvas)] px-4 py-6 sm:px-6 sm:py-8">
-      <section className="mx-auto flex min-h-[calc(100dvh-7rem)] max-w-[26rem] flex-col justify-center">
-        <form onSubmit={handleSubmit(onSubmit)} data-testid="login-form"
-          className="altteulmap-panel p-5 sm:p-6"
+    <Screen width="form">
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        noValidate
+        data-testid="login-form"
+        className="grid gap-5 md:mt-6"
+      >
+        <ScreenHeading title="로그인">저장한 가게를 어디서든 이어서 봅니다.</ScreenHeading>
+        <FormField label="이메일" error={errors.email?.message}>
+          {(field) => (
+            <input
+              {...field}
+              type="email"
+              disabled={isPending}
+              data-testid="login-email"
+              autoComplete="email"
+              {...register("email")}
+            />
+          )}
+        </FormField>
+        <FormField label="비밀번호" error={errors.password?.message}>
+          {(field) => (
+            <input
+              {...field}
+              type="password"
+              disabled={isPending}
+              data-testid="login-password"
+              autoComplete="current-password"
+              {...register("password")}
+            />
+          )}
+        </FormField>
+        {message ? <FormError>{message}</FormError> : null}
+        <button
+          type="submit"
+          disabled={isPending || !canSubmit}
+          data-testid="login-submit"
+          className="altteulmap-button altteulmap-accent-solid min-h-12 px-5 text-base font-bold disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <div className="grid gap-5">
-            <div className="grid gap-1.5">
-              <p className="altteulmap-section-kicker">계정</p>
-              <h1 className="text-2xl font-semibold text-[var(--altteul-text-strong)]">
-                로그인
-              </h1>
-              <p className="text-sm text-[var(--altteul-text-tertiary)]">
-                저장한 장소와 북마크를 이어서 봅니다.
-              </p>
-            </div>
-
-            <section className="grid gap-3">
-              <label className="grid gap-2 text-sm text-[var(--altteul-text-secondary)]">
-                이메일
-                <input
-                  type="email"
-                  disabled={isPending}
-                  data-testid="login-email"
-                  aria-invalid={Boolean(errors.email)}
-                  className="altteulmap-input px-4 py-3.5 text-[var(--altteul-text-primary)]"
-                  placeholder="이메일 주소"
-                  autoComplete="email"
-                  {...register("email")}
-                />
-              </label>
-              {errors.email ? (
-                <p className="text-xs text-[var(--altteul-danger-text)]" role="alert">
-                  {errors.email.message}
-                </p>
-              ) : null}
-
-              <label className="grid gap-2 text-sm text-[var(--altteul-text-secondary)]">
-                비밀번호
-                <input
-                  type="password"
-                  disabled={isPending}
-                  data-testid="login-password"
-                  aria-invalid={Boolean(errors.password)}
-                  className="altteulmap-input px-4 py-3.5 text-[var(--altteul-text-primary)]"
-                  placeholder="비밀번호"
-                  autoComplete="current-password"
-                  {...register("password")}
-                />
-              </label>
-              {errors.password ? (
-                <p className="text-xs text-[var(--altteul-danger-text)]" role="alert">
-                  {errors.password.message}
-                </p>
-              ) : null}
-            </section>
-
-            {message ? (
-              <div className="rounded-[1rem] border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-                {message}
-              </div>
-            ) : null}
-
-            <button
-              type="submit"
-              disabled={isPending || !canSubmit}
-              data-testid="login-submit"
-              className="altteulmap-accent-solid altteulmap-button whitespace-nowrap px-5 py-3 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isPending ? "로그인 중..." : "로그인"}
-            </button>
-
-            {socialProviders.length > 0 ? (
-              <div className="grid gap-2">
-                {socialProviders.map((provider) => (
-                  <a
-                    key={provider.id}
-                    href={`/api/auth/signin/${provider.id}?${new URLSearchParams({ callbackUrl })}`}
-                    className="altteulmap-button border border-[var(--altteul-surface-border-strong)] bg-[var(--altteul-bg-surface)] px-5 py-3 text-center text-sm font-medium text-[var(--altteul-text-secondary)]"
-                  >
-                    {provider.name}로 로그인
-                  </a>
-                ))}
-              </div>
-            ) : null}
-
-            <div className="grid gap-2 rounded-2xl border border-[var(--altteul-surface-border)] bg-[var(--altteul-bg-subtle)] px-4 py-3 text-xs leading-5 text-[var(--altteul-text-tertiary)]">
-              <p>로그인 후 저장한 장소와 운영자 권한을 계정에 맞게 이용할 수 있습니다.</p>
-            </div>
-
-            <div className="flex items-center justify-center border-t border-[var(--altteul-surface-border)] pt-4 text-sm text-[var(--altteul-text-tertiary)]">
-              <Link
-                to={signupHref}
-                className="font-medium text-[var(--altteul-text-secondary)] transition hover:text-[var(--altteul-text-strong)]"
-              >
-                회원가입
-              </Link>
-            </div>
-          </div>
-        </form>
-      </section>
-    </main>
+          {isPending ? "로그인하는 중" : "로그인"}
+        </button>
+      </form>
+      <SocialLoginButtons callbackUrl={callbackUrl} />
+      <p className="mt-5 flex items-center gap-2 border-t border-[var(--altteul-surface-border)] pt-3 text-sm text-[var(--altteul-text-secondary)]">
+        처음이신가요?
+        <Link
+          to={signupHref}
+          className="flex min-h-11 items-center font-semibold text-[var(--altteul-primary-text)] hover:underline"
+        >
+          회원가입
+        </Link>
+      </p>
+    </Screen>
   );
 }

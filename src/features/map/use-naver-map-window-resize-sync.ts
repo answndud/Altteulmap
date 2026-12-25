@@ -17,7 +17,13 @@ export function useNaverMapWindowResizeSync({
   mapInstanceRef,
 }: UseNaverMapWindowResizeSyncOptions) {
   useEffect(() => {
-    if (!isReady || !mapInstanceRef.current) {
+    // 모바일에서 가격 제보 중에는 지도를 숨긴다. 크기 0인 화면 범위로 목록을 다시 찾지 않는다.
+    if (
+      !isReady ||
+      !mapInstanceRef.current ||
+      containerSize.width === 0 ||
+      containerSize.height === 0
+    ) {
       return;
     }
 

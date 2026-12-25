@@ -1,34 +1,47 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
+import { PlaceLocationMap } from "@/client/components/PlaceLocationMap";
+import {
+  Screen,
+  ScreenBackLink,
+  ScreenHeading,
+} from "@/client/components/Screen";
 import { VitePlaceReactionButtons } from "@/client/components/VitePlaceReactionButtons";
+import {
+  createPhoneHref,
+  createReportHref,
+  formatKoreanDate,
+  getPriceDateText,
+} from "@/client/features/map/map-format";
+import {
+  PlaceActions,
+  PlacePriceSummary,
+  PlacePriceTable,
+} from "@/client/features/map/place-detail-parts";
+import { PriceDistribution } from "@/client/features/map/PriceDistribution";
+import { useBookmarkedPlaceIds } from "@/client/features/map/use-bookmarked-place-ids";
 import { getCategoryBySlug } from "@/features/categories/catalog";
+import { parsePlaceNote } from "@/features/places/note";
 import { PlaceCommentsSection } from "@/features/places/place-comments-section";
 import { PlacePriceReportForm } from "@/features/places/place-price-report-form";
-import { PlaceLocationMap } from "@/client/components/PlaceLocationMap";
-import { parsePlaceNote } from "@/features/places/note";
 import { PlaceShareButton } from "@/features/places/place-share-button";
 import { createPlaceSharePayload } from "@/features/places/share";
-import type { PlaceReactionType } from "@/features/places/types";
 import type { PlaceRecord } from "@/features/places/types";
-import { formatKrw, formatPriceText } from "@/features/places/price";
-
-type PlaceDetailResponse = {
-  item: PlaceRecord;
-};
+import { createLoginHref } from "@/lib/auth-navigation";
 
 type LoadState =
-  | { status: "loading"; data: null; error: null }
-  | { status: "success"; data: PlaceDetailResponse; error: null }
-  | { status: "not-found"; data: null; error: string }
-  | { status: "error"; data: null; error: string };
+  | { status: "loading" }
+  | { status: "success"; place: PlaceRecord }
+  | { status: "not-found" }
+  | { status: "error" };
 
 function InfoRow({
   href,
   label,
   value,
 }: {
-  href?: string;
+  href?: string | null;
   label: string;
   value: string | null | undefined;
 }) {
@@ -37,9 +50,9 @@ function InfoRow({
   }
 
   return (
-    <div className="grid gap-0.5">
-      <dt className="text-xs font-medium text-[var(--altteul-text-tertiary)]">{label}</dt>
-      <dd className="leading-6 text-[var(--altteul-text-secondary)]">
+    <>
+      <dt>{label}</dt>
+      <dd className="break-keep">
         {href ? (
           <a href={href} className="underline underline-offset-2">
             {value}
@@ -48,17 +61,125 @@ function InfoRow({
           value
         )}
       </dd>
+    </>
+  );
+}
+
+function PlacePage({ place }: { place: PlaceRecord }) {
+  const { bookmarkedPlaceIds, updateBookmark } = useBookmarkedPlaceIds();
+  const note = parsePlaceNote(place.note);
+  const sharePayload = createPlaceSharePayload(place, "detail");
+  // 공공데이터로 들여온 가게의 소개는 업종과 대표 가격을 되풀이한 자동 문구라 보여 주지 않는다.
+  const description = note.source ? null : place.description;
+
+  return (
+    <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_23.5rem] lg:grid-rows-[auto_1fr]">
+      <div className="grid content-start gap-8">
+        <div className="grid items-end gap-x-10 gap-y-6 md:grid-cols-[minmax(0,1fr)_20rem]">
+          <PlacePriceSummary place={place} />
+          <PriceDistribution
+            amount={place.representativePriceAmount}
+            label={place.representativePriceLabel}
+          />
+        </div>
+
+        <section>
+          <h2 className="mb-1 text-base font-bold text-[var(--altteul-text-strong)]">
+            가격표
+          </h2>
+          <PlacePriceTable items={place.priceItems} />
+          <p className="mt-2 text-sm leading-6 text-[var(--altteul-text-secondary)]">
+            {getPriceDateText(place, note.collectedAt)}
+          </p>
+        </section>
+
+        {description ? (
+          <section>
+            <h2 className="mb-1.5 text-base font-bold text-[var(--altteul-text-strong)]">
+              소개
+            </h2>
+            <p className="text-base leading-7">{description}</p>
+          </section>
+        ) : null}
+      </div>
+
+      <aside className="grid content-start gap-5 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <PlaceLocationMap place={place} />
+        <PlaceActions
+          bookmarked={bookmarkedPlaceIds.has(place.id)}
+          loginHref={createLoginHref(`/place/${place.id}`)}
+          onBookmarkUpdate={updateBookmark}
+          phone={note.phone}
+          place={place}
+        />
+        <dl
+          data-testid="place-info-panel"
+          className="grid grid-cols-[4.25rem_minmax(0,1fr)] gap-x-3 gap-y-2.5 text-sm leading-6 [&_dt]:text-[var(--altteul-text-secondary)]"
+        >
+          <InfoRow label="영업시간" value={note.hours ?? "아직 모릅니다"} />
+          <InfoRow label="주소" value={place.address} />
+          <InfoRow
+            label="전화"
+            value={note.phone ?? "아직 모릅니다"}
+            href={createPhoneHref(note.phone)}
+          />
+          <InfoRow
+            label="업종"
+            value={getCategoryBySlug(place.categorySlug)?.name}
+          />
+          <InfoRow label="참고" value={note.rest} />
+          <InfoRow label="출처" value={note.source} />
+          <InfoRow
+            label="수집일"
+            value={note.collectedAt ? formatKoreanDate(note.collectedAt) : null}
+          />
+        </dl>
+        <div className="flex flex-wrap items-start gap-2 border-t border-[var(--altteul-surface-border)] pt-5">
+          <VitePlaceReactionButtons
+            key={place.id}
+            placeId={place.id}
+            initialLikeCount={place.likeCount}
+            initialDislikeCount={place.dislikeCount}
+            initialViewerReaction={place.viewerReaction}
+          />
+          <PlaceShareButton
+            path={sharePayload.path}
+            title={sharePayload.title}
+            text={sharePayload.text}
+            testId="place-page-share-button"
+            messageTestId="place-page-share-message"
+          />
+        </div>
+        <Link
+          to={createReportHref(place)}
+          className="-mt-2 flex min-h-10 items-center justify-self-start text-sm text-[var(--altteul-text-secondary)] underline underline-offset-2"
+        >
+          문을 닫았거나 정보가 틀렸어요
+        </Link>
+      </aside>
+
+      <div className="grid content-start gap-10">
+        <PlacePriceReportForm
+          key={`${place.id}-price-form`}
+          placeId={place.id}
+          suggestedItems={place.priceItems}
+        />
+        <PlaceCommentsSection
+          key={`${place.id}-comments`}
+          placeId={place.id}
+          initialComments={place.comments}
+          initialCount={place.commentCount ?? place.comments.length}
+          initialNextCursor={place.commentsNextCursor ?? null}
+        />
+      </div>
     </div>
   );
 }
 
 export function PlaceDetailRoute() {
   const { id = "" } = useParams();
-  const [state, setState] = useState<LoadState>({
-    status: "loading",
-    data: null,
-    error: null,
-  });
+  const [state, setState] = useState<LoadState>({ status: "loading" });
+  const [requestCount, setRequestCount] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -69,274 +190,59 @@ export function PlaceDetailRoute() {
     })
       .then(async (response) => {
         if (response.status === 404) {
-          throw new Error("NOT_FOUND");
+          setState({ status: "not-found" });
+          return;
         }
 
         if (!response.ok) {
-          throw new Error("장소 상세를 불러오지 못했습니다.");
+          throw new Error(`Place page failed with ${response.status}.`);
         }
 
-        return (await response.json()) as PlaceDetailResponse;
-      })
-      .then((data) => {
-        setState({ status: "success", data, error: null });
+        const payload = (await response.json()) as { item: PlaceRecord };
+
+        setState({ status: "success", place: payload.item });
       })
       .catch((error: unknown) => {
-        if (controller.signal.aborted) {
-          return;
+        if (!controller.signal.aborted) {
+          console.debug("Place page is unavailable.", error);
+          setState({ status: "error" });
         }
-
-        if (error instanceof Error && error.message === "NOT_FOUND") {
-          setState({
-            status: "not-found",
-            data: null,
-            error: "장소를 찾을 수 없습니다.",
-          });
-          return;
-        }
-
-        setState({
-          status: "error",
-          data: null,
-          error:
-            error instanceof Error
-              ? error.message
-              : "장소 상세를 불러오지 못했습니다.",
-        });
       });
 
-    return () => {
-      controller.abort();
-    };
-  }, [id]);
-
-  if (state.status === "loading") {
-    return (
-      <main className="bg-[var(--altteul-bg-canvas)] px-4 py-6 sm:px-6 sm:py-8">
-        <div className="altteulmap-panel mx-auto max-w-6xl p-6 text-sm text-[var(--altteul-text-tertiary)]">
-          장소 상세를 불러오는 중입니다.
-        </div>
-      </main>
-    );
-  }
-
-  if (state.status === "not-found" || state.status === "error") {
-    return (
-      <main className="bg-[var(--altteul-bg-canvas)] px-4 py-6 sm:px-6 sm:py-8">
-        <div className="altteulmap-panel mx-auto grid max-w-6xl gap-4 p-6">
-          <p className="text-sm text-[var(--altteul-text-tertiary)]">{state.error}</p>
-          <Link
-            to="/"
-            className="altteulmap-button w-fit px-4 py-2 text-sm font-medium"
-          >
-            지도로 돌아가기
-          </Link>
-        </div>
-      </main>
-    );
-  }
-
-  const place = state.data.item;
-  const category = getCategoryBySlug(place.categorySlug);
-  const parsedNote = parsePlaceNote(place.note);
-  const sharePayload = createPlaceSharePayload(place, "detail");
-  const verificationLabel =
-    place.verificationStatus === "verified" ? "확인됨" : "확인 전";
-  const summaryItems = [category?.name ?? "기타", place.district, verificationLabel];
-  const handleReactionUpdate = (nextState: {
-    dislikeCount: number;
-    likeCount: number;
-    viewerReaction: PlaceReactionType | null;
-  }) => {
-    setState({
-      status: "success",
-      error: null,
-      data: {
-        ...state.data,
-        item: {
-          ...place,
-          dislikeCount: nextState.dislikeCount,
-          likeCount: nextState.likeCount,
-          viewerReaction: nextState.viewerReaction,
-        },
-      },
-    });
-  };
+    return () => controller.abort();
+  }, [id, requestCount]);
 
   return (
-    <main className="bg-[var(--altteul-bg-canvas)] px-4 py-6 sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-6xl">
-        <Link
-          to="/"
-          className="altteulmap-button inline-flex whitespace-nowrap px-4 py-2 text-sm font-medium transition"
-        >
-          지도로 돌아가기
-        </Link>
-
-        <section className="mt-5 grid gap-5">
-          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(18rem,0.85fr)]">
-            <section className="altteulmap-accent-panel rounded-[1rem] p-5 sm:p-6">
-              <p className="altteulmap-section-kicker">
-                {category?.parentName ?? "장소"}
-              </p>
-              <h1 className="mt-2 break-keep text-[2.5rem] font-bold leading-tight text-[var(--altteul-text-strong)] sm:text-[2.5rem]">
-                {place.name}
-              </h1>
-              {place.businessName && place.businessName !== place.name ? (
-                <p className="mt-3 text-sm text-[var(--altteul-primary-text)]">
-                  사업장 이름 {place.businessName}
-                </p>
-              ) : null}
-              <div className="mt-4 flex flex-wrap gap-2">
-                {summaryItems.map((item) => (
-                  <span
-                    key={item}
-                    className="altteulmap-badge bg-[var(--altteul-bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--altteul-primary-text)]"
-                  >
-                    {item}
-                  </span>
-                ))}
-              </div>
-              <p className="mt-6 text-xs font-semibold text-[var(--altteul-primary-text)]">
-                대표 가격
-              </p>
-              <p className="altteulmap-price-number mt-2 text-[2.5rem] sm:text-[2.5rem]">
-                {formatPriceText(place.representativePriceAmount)}
-              </p>
-              <p className="mt-2 text-sm text-[var(--altteul-primary-text)]">
-                {place.representativePriceAmount === null ? null : place.representativePriceLabel}
-              </p>
-              <div className="mt-4">
-                <VitePlaceReactionButtons
-                  key={`${place.id}:${place.likeCount}:${place.dislikeCount}:${place.viewerReaction ?? "none"}`}
-                  placeId={place.id}
-                  initialLikeCount={place.likeCount}
-                  initialDislikeCount={place.dislikeCount}
-                  initialViewerReaction={place.viewerReaction}
-                  onUpdate={handleReactionUpdate}
-                />
-              </div>
-              <div className="mt-3">
-                <PlaceShareButton
-                  path={sharePayload.path}
-                  title={sharePayload.title}
-                  text={sharePayload.text}
-                  testId="place-page-share-button"
-                  messageTestId="place-page-share-message"
-                />
-              </div>
-            </section>
-
-            <aside className="grid content-start gap-3">
-              <PlaceLocationMap place={place} />
-              <section className="altteulmap-panel p-4" data-testid="place-info-panel">
-                <dl className="grid gap-3 text-sm">
-                  <InfoRow label="주소" value={place.address} />
-                  <InfoRow label="전화" value={parsedNote.phone} href={parsedNote.phone ? `tel:${parsedNote.phone.replace(/[^\d+]/gu, "")}` : undefined} />
-                  <InfoRow label="최근 가격 갱신" value={place.lastPriceUpdatedAt} />
-                  <InfoRow label="출처" value={parsedNote.source} />
-                  <InfoRow label="수집일" value={parsedNote.collectedAt} />
-                  <InfoRow label="추가 메모" value={parsedNote.rest} />
-                </dl>
-                <Link
-                  to={`/report?placeId=${place.id}&placeName=${encodeURIComponent(place.name)}`}
-                  className="altteulmap-accent-ghost altteulmap-button mt-4 inline-flex w-fit whitespace-nowrap border px-4 py-2 text-sm transition"
-                >
-                  정보 오류 신고하기
-                </Link>
-              </section>
-            </aside>
-          </div>
-
-          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(19rem,0.75fr)]">
-            <section className="grid gap-5">
-              {place.description ? (
-                <section className="altteulmap-panel p-5">
-                  <p className="altteulmap-section-kicker text-xs">소개</p>
-                  <p className="mt-3 text-sm leading-7 text-[var(--altteul-text-secondary)]">
-                    {place.description}
-                  </p>
-                </section>
-              ) : null}
-
-              <section className="altteulmap-panel p-5">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="altteulmap-section-kicker text-xs">가격</p>
-                    <h2 className="mt-1 text-base font-semibold text-[var(--altteul-text-strong)]">
-                      가격 항목
-                    </h2>
-                  </div>
-                  <span className="altteulmap-badge px-3 py-1 text-xs font-medium">
-                    {place.priceItems.length}개
-                  </span>
-                </div>
-                <div className="mt-4 divide-y divide-[var(--altteul-surface-border)]">
-                  {place.priceItems.map((item) => (
-                    <div key={item.id} className="py-4 first:pt-0 last:pb-0">
-                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="min-w-0">
-                          <p className="font-medium text-[var(--altteul-text-strong)]">{item.label}</p>
-                          <p className="mt-1 text-xs text-[var(--altteul-text-tertiary)]">
-                            마지막 가격 확인 {item.reportedAt}
-                          </p>
-                        </div>
-                        <div className="shrink-0 text-left sm:text-right">
-                          <p className="altteulmap-price-number text-base">
-                            {formatKrw(item.amount)}원
-                            {item.unitLabel ? ` / ${item.unitLabel}` : ""}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            </section>
-
-            <aside className="grid content-start gap-3">
-              <section className="overflow-hidden rounded-[0.875rem] border border-[var(--altteul-surface-border)] bg-[var(--altteul-bg-surface)]">
-                <div className="px-4 py-3 text-left">
-                  <p className="altteulmap-section-kicker text-xs">가격 정보 추가</p>
-                  <h3 className="mt-1 text-base font-semibold text-[var(--altteul-text-strong)]">
-                    가격 정보 추가하기
-                  </h3>
-                  <p className="mt-1 text-sm leading-6 text-[var(--altteul-text-tertiary)]">
-                    가격표가 달라졌다면 새로운 가격 정보를 알려주세요.
-                  </p>
-                </div>
-                <div className="border-t border-[var(--altteul-surface-border)] p-4">
-                  <PlacePriceReportForm
-                    key={`${place.id}-price-form`}
-                    placeId={place.id}
-                    suggestedItems={place.priceItems}
-                  />
-                </div>
-              </section>
-
-              <section className="overflow-hidden rounded-[0.875rem] border border-[var(--altteul-surface-border)] bg-[var(--altteul-bg-surface)]">
-                <div className="px-4 py-3 text-left">
-                  <p className="altteulmap-section-kicker text-xs">코멘트</p>
-                  <h3 className="mt-1 text-base font-semibold text-[var(--altteul-text-strong)]">
-                    이용 메모
-                  </h3>
-                  <p className="mt-1 text-sm leading-6 text-[var(--altteul-text-tertiary)]">
-                    현재 {place.commentCount ?? place.comments.length}개가 등록돼 있습니다.
-                  </p>
-                </div>
-                <div className="border-t border-[var(--altteul-surface-border)] p-4">
-                  <PlaceCommentsSection
-                    key={`${place.id}-comments`}
-                    placeId={place.id}
-                    initialComments={place.comments}
-                    initialNextCursor={place.commentsNextCursor}
-                  />
-                </div>
-              </section>
-            </aside>
-          </div>
-        </section>
-      </div>
-    </main>
+    <Screen width="wide">
+      <ScreenBackLink label="지도로 돌아가기" to="/" />
+      {state.status === "loading" ? (
+        <p className="text-sm text-[var(--altteul-text-secondary)]">
+          가게를 불러오고 있습니다.
+        </p>
+      ) : null}
+      {state.status === "not-found" ? (
+        <ScreenHeading title="가게를 찾을 수 없습니다">
+          주소가 바뀌었거나 지워진 가게입니다. 위에서 이름으로 찾아 보세요.
+        </ScreenHeading>
+      ) : null}
+      {state.status === "error" ? (
+        <div role="alert">
+          <ScreenHeading title="가게를 불러오지 못했습니다">
+            인터넷 연결을 확인한 뒤 다시 시도해 주세요.
+          </ScreenHeading>
+          <button
+            type="button"
+            onClick={() => {
+              setState({ status: "loading" });
+              setRequestCount((count) => count + 1);
+            }}
+            className="altteulmap-button altteulmap-accent-solid mt-4 min-h-12 px-5 text-sm font-semibold"
+          >
+            다시 시도
+          </button>
+        </div>
+      ) : null}
+      {state.status === "success" ? <PlacePage place={state.place} /> : null}
+    </Screen>
   );
 }

@@ -45,12 +45,9 @@ export function getMapMarkerLimit(zoom: number | null, query: string | null) {
     return 36;
   }
 
-  if (zoom >= 15) {
-    return 96;
-  }
-
+  // 화면에서 겹치는 가격표는 점으로 줄여 그리므로, 동네 단위에서는 묶지 않고 가게를 그대로 보여 준다.
   if (zoom >= 14) {
-    return 64;
+    return 160;
   }
 
   if (zoom >= 13) {

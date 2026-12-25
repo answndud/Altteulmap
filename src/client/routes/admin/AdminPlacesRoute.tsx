@@ -1,70 +1,73 @@
 import { useState } from "react";
 
+import { PriceLeaderRow } from "@/client/features/map/PriceLeaderRow";
 import { fetchJson } from "@/client/routes/admin/api";
-import { AdminAccessGate } from "@/client/routes/admin/AdminAccessGate";
 import { AdminFrame } from "@/client/routes/admin/AdminFrame";
-import { DataBadge, EmptyPanel } from "@/client/routes/admin/AdminShared";
+import {
+  ADMIN_PRIMARY_BUTTON_CLASS_NAME,
+  ADMIN_SECONDARY_BUTTON_CLASS_NAME,
+  AdminActionMessage,
+  AdminQueue,
+  AdminQueueItem,
+  EmptyPanel,
+} from "@/client/routes/admin/AdminShared";
+import { formatKrw } from "@/features/places/price";
 import { useAdminData } from "@/client/routes/admin/useAdminData";
-import type { AdminActionResult, AdminListResponse, PendingPlace } from "@/shared/admin-contracts";
-import { formatKrw, formatPriceText } from "@/features/places/price";
+import type {
+  AdminActionResult,
+  AdminListResponse,
+  PendingPlace,
+} from "@/shared/admin-contracts";
+import { FormField } from "@/components/form-feedback";
 
 const loadPlaces = () =>
   fetchJson<AdminListResponse<PendingPlace>>("/api/admin/places");
 
 export function AdminPlacesRoute() {
-  const [notice, setNotice] = useState<string | null>(null);
+  const [result, setResult] = useState<string | null>(null);
   const { reload, state } = useAdminData(loadPlaces);
+  const count = state.status === "ready" ? state.data.count : 0;
 
   return (
     <AdminFrame
-      showNav={state.status === "ready"}
-      title="신규 장소 승인 큐"
-      description="공개 등록 폼으로 들어온 장소 제보를 승인 또는 반려합니다."
+      state={state}
+      title={count > 0 ? `승인할 장소 ${count}곳` : "승인할 장소"}
+      description="위치를 적고 승인하면 지도에 올라갑니다."
     >
-      <AdminAccessGate state={state}>
-        {(data) => (
-          <div className="grid gap-4">
-              {notice ? (
-                <p role="status" className="text-sm text-[var(--altteul-text-secondary)]">{notice}</p>
-              ) : null}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <DataBadge source={data.source} mock={data.mock} />
-              <span className="altteulmap-badge border-[var(--altteul-surface-border)] bg-[var(--altteul-bg-surface)] text-[var(--altteul-text-secondary)]">
-                {data.count}건
-              </span>
-            </div>
+      {(data) => (
+        <div className="grid gap-5">
+          <AdminActionMessage>{result}</AdminActionMessage>
+          <AdminQueue testId="admin-pending-place-list">
             {data.items.length > 0 ? (
-              <div className="grid gap-4" data-testid="admin-pending-place-list">
-                {data.items.map((place) => (
-                  <PendingPlaceCard
-                    key={place.id}
-                    place={place}
-                    disabled={data.mock}
-                    onChanged={(message) => {
-                        setNotice(message);
-                        reload();
-                      }}
-                  />
-                ))}
-              </div>
+              data.items.map((place) => (
+                <PendingPlaceItem
+                  key={place.id}
+                  place={place}
+                  disabled={data.mock}
+                  onDone={(message) => {
+                    setResult(`${place.name}: ${message}`);
+                    reload();
+                  }}
+                />
+              ))
             ) : (
-              <EmptyPanel message="현재 승인 대기 중인 장소 제보가 없습니다." />
+              <EmptyPanel message="승인을 기다리는 장소가 없습니다." />
             )}
-          </div>
-        )}
-      </AdminAccessGate>
+          </AdminQueue>
+        </div>
+      )}
     </AdminFrame>
   );
 }
 
-function PendingPlaceCard({
-  place,
+function PendingPlaceItem({
   disabled,
-  onChanged,
+  onDone,
+  place,
 }: {
-  place: PendingPlace;
   disabled: boolean;
-  onChanged: (message: string) => void;
+  onDone: (message: string) => void;
+  place: PendingPlace;
 }) {
   const [latitude, setLatitude] = useState(
     typeof place.latitude === "number" ? String(place.latitude) : "",
@@ -75,7 +78,7 @@ function PendingPlaceCard({
   const [status, setStatus] = useState<string | null>(null);
 
   async function submit(decision: "approve" | "reject") {
-    setStatus("처리 중입니다.");
+    setStatus("처리하고 있습니다.");
 
     try {
       const body =
@@ -90,88 +93,53 @@ function PendingPlaceCard({
         },
       );
 
-      setStatus(result.message);
-      onChanged(result.message);
+      setStatus(null);
+      onDone(result.message);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "처리하지 못했습니다.");
     }
   }
 
   return (
-    <article data-testid="admin-place-card" className="altteulmap-panel p-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold text-[var(--altteul-accent-text)]">
-            {place.id}
-          </p>
-          <h2 className="mt-2 text-2xl font-semibold text-[var(--altteul-text-strong)]">
-            {place.name}
-          </h2>
-          <p className="mt-2 text-sm text-[var(--altteul-text-tertiary)]">
-            {place.businessName ?? place.name} · {place.district} · 접수{" "}
-            {place.createdAt}
-          </p>
-        </div>
-        <div className="altteulmap-panel-muted px-4 py-3 text-right">
-          <p className="text-xs text-[var(--altteul-text-tertiary)]">대표 가격</p>
-          <p className="altteulmap-price-number mt-2 text-base">
-            {formatPriceText(place.representativePriceAmount)}
-          </p>
-          <p className="text-sm text-[var(--altteul-text-tertiary)]">
-            {place.representativePriceAmount === null ? null : place.representativePriceLabel}
-          </p>
-        </div>
-      </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="grid gap-3 text-sm leading-6 text-[var(--altteul-text-secondary)]">
-          <div className="altteulmap-panel-muted p-4">
-            <p className="text-xs text-[var(--altteul-text-tertiary)]">주소</p>
-            <p className="mt-2">{place.address}</p>
+    <AdminQueueItem
+      testId="admin-place-card"
+      title={place.name}
+      meta={`${place.address}, ${place.createdAt} 접수`}
+      actions={
+        <>
+          <div className="grid grid-cols-2 gap-3">
+            <FormField label="위도">
+              {(field) => (
+                <input
+                  {...field}
+                  value={latitude}
+                  onChange={(event) => setLatitude(event.target.value)}
+                  data-testid="admin-latitude"
+                  inputMode="decimal"
+                  placeholder="37.5665"
+                />
+              )}
+            </FormField>
+            <FormField label="경도">
+              {(field) => (
+                <input
+                  {...field}
+                  value={longitude}
+                  onChange={(event) => setLongitude(event.target.value)}
+                  data-testid="admin-longitude"
+                  inputMode="decimal"
+                  placeholder="126.9780"
+                />
+              )}
+            </FormField>
           </div>
-          <div className="altteulmap-panel-muted p-4">
-            <p className="text-xs text-[var(--altteul-text-tertiary)]">메모</p>
-            <p className="mt-2">{place.note}</p>
-          </div>
-          <div className="altteulmap-panel-muted p-4">
-            <p className="text-xs text-[var(--altteul-text-tertiary)]">가격 항목</p>
-            <div className="mt-3 grid gap-2">
-              {place.priceItems.map((item) => (
-                <div key={item.id} className="rounded-xl bg-[var(--altteul-bg-surface)] px-4 py-3">
-                  {item.label} · {formatKrw(item.amount)}원
-                  {item.unitLabel ? ` / ${item.unitLabel}` : ""}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-        <div className="altteulmap-panel-muted grid gap-3 p-4">
-          <label className="grid gap-1 text-sm text-[var(--altteul-text-secondary)]">
-            위도
-            <input
-              value={latitude}
-              onChange={(event) => setLatitude(event.target.value)}
-              data-testid="admin-latitude"
-              className="rounded-xl border border-[var(--altteul-surface-border-strong)] px-3 py-2"
-              placeholder="37.5665"
-            />
-          </label>
-          <label className="grid gap-1 text-sm text-[var(--altteul-text-secondary)]">
-            경도
-            <input
-              value={longitude}
-              onChange={(event) => setLongitude(event.target.value)}
-              data-testid="admin-longitude"
-              className="rounded-xl border border-[var(--altteul-surface-border-strong)] px-3 py-2"
-              placeholder="126.9780"
-            />
-          </label>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
               disabled={disabled}
               onClick={() => void submit("approve")}
               data-testid="admin-approve-button"
-              className="altteulmap-button altteulmap-accent-solid px-4 py-2 text-sm disabled:opacity-50"
+              className={ADMIN_PRIMARY_BUTTON_CLASS_NAME}
             >
               승인
             </button>
@@ -179,15 +147,37 @@ function PendingPlaceCard({
               type="button"
               disabled={disabled}
               onClick={() => void submit("reject")}
-              className="altteulmap-button border border-[var(--altteul-surface-border-strong)] bg-[var(--altteul-bg-surface)] px-4 py-2 text-sm text-[var(--altteul-text-secondary)] disabled:opacity-50"
+              className={ADMIN_SECONDARY_BUTTON_CLASS_NAME}
             >
               반려
             </button>
           </div>
-          {status ? <p className="text-sm text-[var(--altteul-text-secondary)]">{status}</p> : null}
-        </div>
-      </div>
-    </article>
+          <AdminActionMessage>{status}</AdminActionMessage>
+        </>
+      }
+    >
+      <ul className="grid gap-2">
+        {place.priceItems.map((item) => (
+          <li key={item.id}>
+            <PriceLeaderRow
+              name={
+                <span className="min-w-0 break-words text-base">
+                  {item.label}
+                  {item.unitLabel ? ` (${item.unitLabel})` : ""}
+                </span>
+              }
+              price={
+                <span className="altteulmap-price-number shrink-0 text-base">
+                  {formatKrw(item.amount)}
+                </span>
+              }
+            />
+          </li>
+        ))}
+      </ul>
+      {place.note ? (
+        <p className="whitespace-pre-line text-base leading-7">{place.note}</p>
+      ) : null}
+    </AdminQueueItem>
   );
 }
-

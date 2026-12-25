@@ -1,7 +1,12 @@
-export const MISSING_PRICE_TEXT = "가격 정보 준비 중";
+export const MISSING_PRICE_TEXT = "가격 모름";
 
 export function formatKrw(amount: number) {
   return new Intl.NumberFormat("ko-KR").format(amount);
+}
+
+/** 단위(원)를 따로 붙이는 가격표용. 가격을 모르는 곳은 숫자 대신 말로 알린다. */
+export function formatPriceOrUnknown(amount: number | null) {
+  return amount ? formatKrw(amount) : MISSING_PRICE_TEXT;
 }
 
 export function formatPriceText(amount: number | null) {

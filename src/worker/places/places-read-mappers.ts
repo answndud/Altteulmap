@@ -4,6 +4,8 @@ import type {
 } from "@/features/places/types";
 import type { DatabasePlaceRow } from "@/worker/places/places-read-types";
 
+export { sortPlaceRecords as sortPlacePreviewRecords } from "@/features/places/queries";
+
 const dateFormatter = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Asia/Seoul",
 });

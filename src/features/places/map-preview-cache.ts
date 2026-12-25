@@ -1,4 +1,4 @@
-import type { PlaceBounds } from "@/features/places/types";
+import type { PlaceBounds, PlaceSort } from "@/features/places/types";
 
 const MAP_PREVIEW_CACHE_TTL_MS = 12_000;
 const MAP_PREVIEW_CACHE_MAX_ENTRIES = 48;
@@ -13,18 +13,25 @@ const store = new Map<string, MapPreviewCacheEntry<unknown>>();
 export function buildMapPreviewCacheKey({
   bounds,
   category,
+  item,
   markerLimit,
   normalizedQuery,
+  sort,
   zoom,
 }: {
   bounds: PlaceBounds;
   category?: string | null;
+  item?: string | null;
   markerLimit: number;
   normalizedQuery?: string | null;
+  sort?: PlaceSort | null;
   zoom?: number | null;
 }) {
   return [
+    "map-preview-v3",
+    sort ?? "price",
     category ?? "",
+    item ?? "",
     normalizedQuery?.toLowerCase() ?? "",
     markerLimit,
     zoom === null || zoom === undefined ? "" : zoom.toFixed(2),

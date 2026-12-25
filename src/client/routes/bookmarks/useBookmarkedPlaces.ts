@@ -8,6 +8,7 @@ type BookmarkedPlace = {
     PlaceRecord,
     | "id"
     | "name"
+    | "address"
     | "district"
     | "categorySlug"
     | "representativePriceAmount"
@@ -31,7 +32,7 @@ const LOADING: BookmarkedPlacesState = {
   data: null,
   error: null,
 };
-const LOAD_ERROR = "저장한 장소를 불러오지 못했습니다.";
+const LOAD_ERROR = "저장한 가게를 불러오지 못했습니다.";
 
 async function fetchBookmarkPage(cursor: string | null, signal: AbortSignal) {
   const query = cursor ? `?${new URLSearchParams({ cursor })}` : "";
@@ -143,7 +144,7 @@ export function useBookmarkedPlaces() {
           loading: false,
           error: isUnauthorized(error)
             ? "로그인이 만료되었습니다. 다시 로그인해 주세요."
-            : "다음 장소를 불러오지 못했습니다.",
+            : "다음 가게를 불러오지 못했습니다.",
         });
       })
       .finally(() => {

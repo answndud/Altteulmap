@@ -1,51 +1,82 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
-type FieldErrorProps = {
-  children?: ReactNode;
-  as?: "span" | "p";
+type FieldControlProps = {
+  "aria-describedby": string | undefined;
+  "aria-invalid": boolean;
+  className: string;
+  id: string;
 };
 
-export function FieldError({ children, as = "span" }: FieldErrorProps) {
-  if (!children) {
-    return null;
-  }
+/** 이름, 입력칸, 도움말, 오류를 한 묶음으로 둔다. 입력칸은 받은 속성을 그대로 펼쳐 쓴다. */
+export function FormField({
+  children,
+  error,
+  hint,
+  isOptional = false,
+  label,
+}: {
+  children: (control: FieldControlProps) => ReactNode;
+  error?: string;
+  hint?: string;
+  isOptional?: boolean;
+  label: string;
+}) {
+  const id = useId();
+  const messageId = `${id}-message`;
+  const message = error ?? hint;
 
-  const className = "text-xs text-rose-600";
-
-  return as === "p" ? (
-    <p className={className}>{children}</p>
-  ) : (
-    <span className={className}>{children}</span>
+  return (
+    <div className="min-w-0">
+      <label
+        htmlFor={id}
+        className="mb-1.5 block text-sm font-semibold text-[var(--altteul-text-strong)]"
+      >
+        {label}
+        {isOptional ? (
+          <span className="ml-1.5 font-normal text-[var(--altteul-text-secondary)]">
+            안 적어도 됩니다
+          </span>
+        ) : null}
+      </label>
+      {children({
+        "aria-describedby": message ? messageId : undefined,
+        "aria-invalid": Boolean(error),
+        className:
+          "altteulmap-input block min-h-12 px-3.5 py-2.5 text-base disabled:cursor-not-allowed disabled:opacity-60",
+        id,
+      })}
+      {message ? (
+        <p
+          id={messageId}
+          role={error ? "alert" : undefined}
+          className={`mt-1.5 text-sm leading-5 ${
+            error
+              ? "text-[var(--altteul-danger-text)]"
+              : "text-[var(--altteul-text-secondary)]"
+          }`}
+        >
+          {message}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
-type ResultMessageProps = {
-  children: ReactNode;
-  isOk: boolean;
-  testId?: string;
-  className?: string;
-  errorClassName?: string;
-  okClassName?: string;
-};
-
-export function ResultMessage({
+/** 보내지 못했을 때 버튼 바로 위에 보여 주는 문구. */
+export function FormError({
   children,
-  errorClassName = "border border-rose-200 bg-rose-50 text-rose-800",
-  isOk,
-  okClassName = "border border-emerald-200 bg-emerald-50 text-emerald-800",
   testId,
-  className = "rounded-[1rem] px-4 py-3 text-sm",
-}: ResultMessageProps) {
-  const toneClassName = isOk ? okClassName : errorClassName;
-
+}: {
+  children: ReactNode;
+  testId?: string;
+}) {
   return (
-    <div
+    <p
+      role="alert"
       data-testid={testId}
-      role={isOk ? "status" : "alert"}
-      aria-live={isOk ? "polite" : "assertive"}
-      className={`${className} ${toneClassName}`}
+      className="border border-[var(--altteul-danger-border)] bg-[var(--altteul-danger-soft)] px-3.5 py-3 text-sm leading-6 text-[var(--altteul-danger-text)]"
     >
       {children}
-    </div>
+    </p>
   );
 }
