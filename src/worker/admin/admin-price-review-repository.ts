@@ -1,16 +1,18 @@
-import { and, eq, sql, type AnyColumn } from "drizzle-orm";
+import { and, eq, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import { adminActions, places, priceItems, priceReports } from "@/db/schema";
 import type { PriceReportModerationInput } from "@/features/places/write-schema";
 import {
   placePricingLock,
+  placePricingSummaryCtes,
   rethrowPlaceBusy,
-  refreshWorkerPlacePricingSummary,
   toAdminActionUserId,
 } from "@/worker/admin/admin-price-helpers";
 import { DomainError } from "@/worker/http/api-error";
 import { getWorkerDb, type WorkerDatabaseBindings } from "@/worker/db";
 import {
+  applyApprovedReport,
   canTransitionPriceReport,
   decideVerificationStatus,
 } from "@/worker/services/price-report-rules";
@@ -33,67 +35,115 @@ export async function moderateWorkerPriceReport(
       .from(priceReports)
       .where(eq(priceReports.id, reportId));
 
-    const [existingReport] = await tx
+    // 잠금을 기다린 뒤의 값을 읽도록 잠금과 다른 statement로, 판단에 필요한 것을 한 번에 읽는다.
+    const sameReport = alias(priceReports, "same_report");
+    const labelItem = alias(priceItems, "label_item");
+    const [existing] = await tx
       .select({
-        id: priceReports.id,
-        placeId: places.id,
+        report: {
+          id: priceReports.id,
+          placeId: priceReports.placeId,
+          reporterUserId: priceReports.reporterUserId,
+          label: priceReports.label,
+          normalizedLabel: priceReports.normalizedLabel,
+          amount: priceReports.amount,
+          unitLabel: priceReports.unitLabel,
+          reportStatus: priceReports.reportStatus,
+          createdAt: priceReports.createdAt,
+        },
         placeSlug: places.slug,
-        reporterUserId: priceReports.reporterUserId,
-        priceItemId: priceReports.priceItemId,
-        label: priceReports.label,
-        normalizedLabel: priceReports.normalizedLabel,
-        amount: priceReports.amount,
-        unitLabel: priceReports.unitLabel,
-        reportStatus: priceReports.reportStatus,
-        createdAt: priceReports.createdAt,
+        item: {
+          id: priceItems.id,
+          label: priceItems.label,
+          amount: priceItems.amount,
+          unitLabel: priceItems.unitLabel,
+          isActive: priceItems.isActive,
+          isRepresentative: priceItems.isRepresentative,
+          verificationStatus: priceItems.verificationStatus,
+          verifiedReportCount: priceItems.verifiedReportCount,
+          latestReportedAt: priceItems.latestReportedAt,
+        },
+        // 이번 제보까지 승인됐을 때, 같은 가격을 제보한 서로 다른 사람 수.
+        reporterCount: sql<number>`${tx
+          .select({
+            count: sql`count(distinct coalesce(${sameReport.reporterUserId}::text, ${sameReport.reporterVisitorId}, ${sameReport.id}::text))::int`,
+          })
+          .from(sameReport)
+          .where(
+            and(
+              eq(sameReport.placeId, priceReports.placeId),
+              eq(sameReport.normalizedLabel, priceReports.normalizedLabel),
+              eq(sameReport.amount, priceReports.amount),
+              or(eq(sameReport.reportStatus, "accepted"), eq(sameReport.id, priceReports.id)),
+            ),
+          )}`,
       })
       .from(priceReports)
       .innerJoin(places, eq(priceReports.placeId, places.id))
+      .leftJoin(
+        priceItems,
+        eq(
+          priceItems.id,
+          sql`coalesce(${priceReports.priceItemId}, ${tx
+            .select({ id: labelItem.id })
+            .from(labelItem)
+            .where(
+              and(
+                eq(labelItem.placeId, priceReports.placeId),
+                eq(labelItem.normalizedLabel, priceReports.normalizedLabel),
+              ),
+            )})`,
+        ),
+      )
       .where(and(eq(priceReports.id, reportId), eq(places.status, "active")))
       .limit(1);
 
-    if (!existingReport) {
+    if (!existing) {
       throw new DomainError("NOT_FOUND", "가격 정보를 찾지 못했습니다.");
     }
 
-    if (
-      !canTransitionPriceReport(
-        existingReport.reportStatus,
-        input.decision === "reject" ? "rejected" : "accepted",
-      )
-    ) {
+    const { report, item, placeSlug, reporterCount } = existing;
+    const nextStatus = input.decision === "reject" ? "rejected" : "accepted";
+
+    if (!canTransitionPriceReport(report.reportStatus, nextStatus)) {
       throw new DomainError("CONFLICT", "이미 처리된 가격 정보입니다.");
     }
 
-    const changedAt = new Date();
+    const isPendingReport = and(
+      eq(priceReports.id, report.id),
+      eq(priceReports.reportStatus, "pending_review"),
+    );
+    // 감사 로그와 부속 변경을 CTE로 묶어 제보 상태와 한 문장에 쓴다. 갱신된 제보가 없으면 전부 되돌린다.
+    const auditLog = (actionType: string, metadata: Record<string, unknown> = {}) =>
+      tx.$with("audit").as(
+        tx
+          .insert(adminActions)
+          .values({
+            adminUserId: toAdminActionUserId(adminUser.id),
+            actionType,
+            targetType: "price_report",
+            targetId: report.id,
+            metadataJson: {
+              placeId: placeSlug,
+              label: report.label,
+              amount: report.amount,
+              ...metadata,
+            },
+          })
+          .returning({ id: adminActions.id }),
+      );
 
-    if (input.decision === "reject") {
+    if (nextStatus === "rejected") {
       const [claimedReport] = await tx
+        .with(auditLog("reject_price_report"))
         .update(priceReports)
-        .set({ reportStatus: "rejected" })
-        .where(
-          and(
-            eq(priceReports.id, existingReport.id),
-            eq(priceReports.reportStatus, "pending_review"),
-          ),
-        )
+        .set({ reportStatus: nextStatus })
+        .where(isPendingReport)
         .returning({ id: priceReports.id });
 
       if (!claimedReport) {
         throw new DomainError("CONFLICT", "이미 처리된 가격 정보입니다.");
       }
-
-      await tx.insert(adminActions).values({
-        adminUserId: toAdminActionUserId(adminUser.id),
-        actionType: "reject_price_report",
-        targetType: "price_report",
-        targetId: existingReport.id,
-        metadataJson: {
-          placeId: existingReport.placeSlug,
-          label: existingReport.label,
-          amount: existingReport.amount,
-        },
-      });
 
       return {
         ok: true,
@@ -102,152 +152,96 @@ export async function moderateWorkerPriceReport(
       };
     }
 
+    const changedAt = new Date();
+    const verificationStatus = decideVerificationStatus(reporterCount);
+    const nextPrice = applyApprovedReport(item, report, reporterCount);
+    const itemReportedAt = nextPrice.latestReportedAt ?? report.createdAt;
+    const itemId = item?.id ?? crypto.randomUUID();
+    const { representative, flagged, summary } = placePricingSummaryCtes(
+      tx,
+      report.placeId,
+      changedAt,
+      sql`greatest(${places.lastPriceUpdatedAt}, ${itemReportedAt.toISOString()}::timestamptz)`,
+      {
+        id: itemId,
+        // 제보 뒤에 운영자가 항목 이름을 바꿨을 수 있어 기존 항목의 이름은 덮어쓰지 않는다.
+        label: item?.label ?? report.label,
+        isRepresentative: item?.isRepresentative ?? false,
+        ...nextPrice,
+      },
+    );
+    const isRepresentative = sql`${itemId}::uuid = (select id from representative)`;
+    const savedItem = tx.$with("saved_item").as(
+      item
+        ? tx
+            .update(priceItems)
+            .set({
+              ...nextPrice,
+              isRepresentative: sql`coalesce(${isRepresentative}, ${priceItems.isRepresentative})`,
+              updatedAt: changedAt,
+            })
+            .where(eq(priceItems.id, itemId))
+            .returning({ id: priceItems.id })
+        : tx
+            .insert(priceItems)
+            .values({
+              ...nextPrice,
+              id: itemId,
+              placeId: report.placeId,
+              label: report.label,
+              normalizedLabel: report.normalizedLabel,
+              currency: "KRW",
+              isRepresentative,
+              createdByUserId: report.reporterUserId,
+              updatedAt: changedAt,
+            })
+            .returning({ id: priceItems.id }),
+    );
+    // 검증된 가격이면 먼저 승인된 같은 가격 제보의 이력도 검증됨으로 바꾼다.
+    const verifiedHistory = tx.$with("verified_history").as(
+      tx
+        .update(priceReports)
+        .set({ snapshotVerificationStatus: "verified" })
+        .where(
+          and(
+            sql`${verificationStatus} = 'verified'`,
+            eq(priceReports.placeId, report.placeId),
+            eq(priceReports.normalizedLabel, report.normalizedLabel),
+            eq(priceReports.amount, report.amount),
+            eq(priceReports.reportStatus, "accepted"),
+          ),
+        )
+        .returning({ id: priceReports.id }),
+    );
     const [claimedReport] = await tx
-      .update(priceReports)
-      .set({ reportStatus: "accepted" })
-      .where(
-        and(
-          eq(priceReports.id, existingReport.id),
-          eq(priceReports.reportStatus, "pending_review"),
-        ),
+      .with(
+        representative,
+        flagged,
+        summary,
+        savedItem,
+        verifiedHistory,
+        auditLog("approve_price_report", {
+          verifiedReportCount: reporterCount,
+          verificationStatus,
+        }),
       )
+      .update(priceReports)
+      .set({
+        reportStatus: nextStatus,
+        priceItemId: itemId,
+        snapshotVerificationStatus: verificationStatus,
+      })
+      .where(isPendingReport)
       .returning({ id: priceReports.id });
 
     if (!claimedReport) {
       throw new DomainError("CONFLICT", "이미 처리된 가격 정보입니다.");
     }
 
-    let matchedPriceItemId = existingReport.priceItemId;
-
-    if (!matchedPriceItemId) {
-      const [matchedPriceItem] = await tx
-        .select({ id: priceItems.id })
-        .from(priceItems)
-        .where(
-          and(
-            eq(priceItems.placeId, existingReport.placeId),
-            eq(priceItems.normalizedLabel, existingReport.normalizedLabel),
-          ),
-        )
-        .limit(1);
-
-      matchedPriceItemId = matchedPriceItem?.id ?? null;
-    }
-
-    const [acceptedCountRow] = await tx
-      .select({
-        count: sql<number>`count(distinct coalesce(${priceReports.reporterUserId}::text, ${priceReports.reporterVisitorId}, ${priceReports.id}::text))::int`,
-      })
-      .from(priceReports)
-      .where(
-        and(
-          eq(priceReports.placeId, existingReport.placeId),
-          eq(priceReports.normalizedLabel, existingReport.normalizedLabel),
-          eq(priceReports.amount, existingReport.amount),
-          eq(priceReports.reportStatus, "accepted"),
-        ),
-      )
-      .limit(1);
-    const nextVerifiedReportCount = Number(acceptedCountRow?.count ?? 0);
-    const nextVerificationStatus = decideVerificationStatus(
-      nextVerifiedReportCount,
-    );
-
-    // 가격의 기준일은 승인 시각이 아니라 제보 시각이다.
-    const reportedAt = existingReport.createdAt;
-    let itemReportedAt = reportedAt;
-
-    if (matchedPriceItemId) {
-      // 항목보다 오래된 제보는 이력으로만 남기고 현재 가격을 되돌리지 않는다.
-      const isOlder = sql`${priceItems.latestReportedAt} > ${reportedAt.toISOString()}::timestamptz`;
-      const unlessOlder = (column: AnyColumn, next: unknown) =>
-        sql`case when ${isOlder} then ${column} else ${next} end`;
-      // 오래된 제보라도 현재 가격과 금액이 같으면 검증 근거가 된다.
-      const isOtherPrice = sql`${isOlder} and ${priceItems.amount} <> ${existingReport.amount}`;
-      // 제보 뒤에 운영자가 항목 이름을 바꿨을 수 있어 label·normalizedLabel은 덮어쓰지 않는다.
-      const [updatedPriceItem] = await tx
-        .update(priceItems)
-        .set({
-          amount: unlessOlder(priceItems.amount, existingReport.amount),
-          unitLabel: unlessOlder(priceItems.unitLabel, existingReport.unitLabel),
-          isActive: unlessOlder(priceItems.isActive, true),
-          verificationStatus: sql`case when ${isOtherPrice} then ${priceItems.verificationStatus} else ${nextVerificationStatus} end`,
-          verifiedReportCount: sql`case when ${isOtherPrice} then ${priceItems.verifiedReportCount} else ${nextVerifiedReportCount}::int end`,
-          latestReportedAt: sql`greatest(${priceItems.latestReportedAt}, ${reportedAt.toISOString()}::timestamptz)`,
-          updatedAt: changedAt,
-        })
-        .where(eq(priceItems.id, matchedPriceItemId))
-        .returning({ latestReportedAt: priceItems.latestReportedAt });
-
-      itemReportedAt = updatedPriceItem?.latestReportedAt ?? reportedAt;
-    } else {
-      const [createdPriceItem] = await tx
-        .insert(priceItems)
-        .values({
-          placeId: existingReport.placeId,
-          label: existingReport.label,
-          normalizedLabel: existingReport.normalizedLabel,
-          amount: existingReport.amount,
-          currency: "KRW",
-          unitLabel: existingReport.unitLabel,
-          isActive: true,
-          isRepresentative: false,
-          verificationStatus: nextVerificationStatus,
-          verifiedReportCount: nextVerifiedReportCount,
-          latestReportedAt: reportedAt,
-          createdByUserId: existingReport.reporterUserId ?? null,
-        })
-        .returning({ id: priceItems.id });
-
-      matchedPriceItemId = createdPriceItem.id;
-    }
-
-    await tx
-      .update(priceReports)
-      .set({
-        priceItemId: matchedPriceItemId,
-        snapshotVerificationStatus: nextVerificationStatus,
-      })
-      .where(eq(priceReports.id, existingReport.id));
-
-    if (nextVerificationStatus === "verified") {
-      await tx
-        .update(priceReports)
-        .set({ snapshotVerificationStatus: "verified" })
-        .where(
-          and(
-            eq(priceReports.placeId, existingReport.placeId),
-            eq(priceReports.normalizedLabel, existingReport.normalizedLabel),
-            eq(priceReports.amount, existingReport.amount),
-            eq(priceReports.reportStatus, "accepted"),
-          ),
-        );
-    }
-
-    await refreshWorkerPlacePricingSummary(
-      tx,
-      existingReport.placeId,
-      changedAt,
-      sql`greatest(${places.lastPriceUpdatedAt}, ${itemReportedAt.toISOString()}::timestamptz)`,
-    );
-    await tx.insert(adminActions).values({
-      adminUserId: toAdminActionUserId(adminUser.id),
-      actionType: "approve_price_report",
-      targetType: "price_report",
-      targetId: existingReport.id,
-      metadataJson: {
-        placeId: existingReport.placeSlug,
-        label: existingReport.label,
-        amount: existingReport.amount,
-        verifiedReportCount: nextVerifiedReportCount,
-        verificationStatus: nextVerificationStatus,
-      },
-    });
-
     return {
       ok: true,
       message:
-        itemReportedAt > reportedAt
+        itemReportedAt > report.createdAt
           ? "더 최근 가격이 있어 이력으로만 남기고 현재 가격은 유지했습니다."
           : "가격 정보를 반영했습니다.",
       source: "database" as const,

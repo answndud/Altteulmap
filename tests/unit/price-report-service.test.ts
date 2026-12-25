@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { DomainError } from "../../src/worker/http/api-error";
 import type { WorkerPublicWriteActor } from "../../src/worker/abuse/public-write-actor";
 import {
+  applyApprovedReport,
   canTransitionPriceReport,
   decideVerificationStatus,
 } from "../../src/worker/services/price-report-rules";
@@ -195,4 +196,36 @@ test("저장소 선택: mock 모드는 DB 없이 제보를 처리한다", async 
     service.submit("unknown-place", input, actor()),
     (error: unknown) => error instanceof DomainError && error.code === "NOT_FOUND",
   );
+});
+
+test("더 오래된 제보를 승인하면 현재 가격을 유지하고, 금액이 같을 때만 검증에 반영한다", () => {
+  const day = (date: number) => new Date(Date.UTC(2026, 0, date));
+  const current = {
+    amount: 8000,
+    unitLabel: "1인분",
+    isActive: false,
+    verificationStatus: "unverified" as const,
+    verifiedReportCount: 1,
+    latestReportedAt: day(10),
+  };
+  const report = (amount: number, date: number) => ({ amount, unitLabel: null, createdAt: day(date) });
+
+  assert.deepEqual(applyApprovedReport(current, report(6000, 9), 2), current);
+  assert.deepEqual(applyApprovedReport(current, report(8000, 9), 2), {
+    ...current,
+    verificationStatus: "verified",
+    verifiedReportCount: 2,
+  });
+
+  // 기준일이 같거나 없으면 새 가격이다.
+  for (const latestReportedAt of [day(10), null]) {
+    assert.deepEqual(applyApprovedReport({ ...current, latestReportedAt }, report(6000, 10), 1), {
+      amount: 6000,
+      unitLabel: null,
+      isActive: true,
+      verificationStatus: "unverified",
+      verifiedReportCount: 1,
+      latestReportedAt: day(10),
+    });
+  }
 });
