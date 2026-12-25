@@ -106,11 +106,15 @@ jobs:
           npm run db:check:drift
 
   e2e-full:
-    name: E2E Full
+    name: E2E Full (${{ matrix.group }})
     needs: gate
     if: needs.gate.outputs.tested != 'true' && github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [smoke, rest]
     services:
       postgres:
         image: postgres:17-alpine
@@ -122,9 +126,9 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd "pg_isready -U postgres -d altteulmap"
-          --health-interval 10s
+          --health-interval 2s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 30
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/altteulmap
       USE_MOCK_DATA: "false"
@@ -165,14 +169,14 @@ jobs:
       - name: Verify migration is repeatable
         run: ALLOW_LOCAL_MIGRATION=1 npm run db:migrate
 
-      - name: Run all E2E
-        run: npm run test:e2e:all
+      - name: Run E2E group
+        run: npm run test:e2e:${{ matrix.group }}
 
       - name: Upload Playwright artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-results
+          name: playwright-results-${{ matrix.group }}
           path: |
             test-results/
             playwright-report/

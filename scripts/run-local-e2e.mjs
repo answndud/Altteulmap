@@ -14,6 +14,8 @@ const mode = process.argv[2] ?? "full";
 const testCommandsByMode = {
   smoke: ["npm run test:e2e:smoke:ci"],
   full: ["npm run test:e2e:full:ci"],
+  // CI는 smoke와 rest를 서로 다른 DB에서 동시에 돌린다. 둘을 합치면 all과 같다.
+  rest: ["npm run test:e2e:rest:ci", "npm run test:e2e:performance:ci"],
   all: ["npm run test:e2e:all:ci"],
   headed: [
     "playwright test --headed tests/e2e/map.spec.ts tests/e2e/login.spec.ts tests/e2e/map-price-filter.spec.ts tests/e2e/signup.spec.ts tests/e2e/submission-admin.spec.ts",
