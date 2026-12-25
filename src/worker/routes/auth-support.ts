@@ -65,7 +65,7 @@ export async function consumeAuthRateLimit(
     return result;
   }
 
-  const ipResult = consumeRateLimit({ policyName, ...policy, ...ipBucket });
+  const ipResult = consumeRateLimit({ ...policy, ...ipBucket });
 
   return ipResult.ok ? result : ipResult;
 }

@@ -1,4 +1,4 @@
-import { listWorkerSocialAuthProviders } from "@/worker/auth/auth-repository";
+import { listWorkerSocialAuthProviders } from "@/worker/auth/auth-repository-support";
 import { z } from "zod";
 import {
   AUTH_OAUTH_STATE_MAX_AGE,

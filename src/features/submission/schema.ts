@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { normalizePriceLabel } from "@/features/places/normalization";
+import { priceItemFields } from "@/features/places/write-schema";
 
 function normalizeCoordinateInput(value: unknown) {
   if (value === null || value === undefined) {
@@ -45,24 +46,7 @@ const optionalLongitudeSchema = z.preprocess(
     .optional(),
 );
 
-const placePriceItemInputSchema = z.object({
-  label: z
-    .string()
-    .trim()
-    .min(1, "가격 항목명을 입력해주세요.")
-    .max(120, "가격 항목명은 120자 이하로 입력해주세요."),
-  amount: z.coerce
-    .number()
-    .int("가격은 정수로 입력해주세요.")
-    .positive("가격은 0원보다 커야 합니다.")
-    .max(1_000_000, "가격이 너무 큽니다."),
-  unitLabel: z
-    .string()
-    .trim()
-    .max(50, "단위는 50자 이하로 입력해주세요.")
-    .optional()
-    .or(z.literal("")),
-});
+const placePriceItemInputSchema = z.object(priceItemFields);
 
 export const MAX_SUBMISSION_PRICE_ITEMS = 30;
 

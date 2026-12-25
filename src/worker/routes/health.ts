@@ -12,7 +12,7 @@ import {
   getPublicTurnstileSiteKey,
 } from "@/worker/http/public-config";
 import { describeErrorForLog } from "@/worker/http/errors";
-import { listWorkerSocialAuthProviders } from "@/worker/auth/auth-repository";
+import { listWorkerSocialAuthProviders } from "@/worker/auth/auth-repository-support";
 import { sql } from "drizzle-orm";
 import type { WorkerDatabaseBindings } from "@/worker/db";
 import { getOrigin } from "@/worker/http/urls";

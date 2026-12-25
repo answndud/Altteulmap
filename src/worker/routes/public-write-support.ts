@@ -72,7 +72,7 @@ export async function verifyTurnstileForPublicWrite(
       !env.TURNSTILE_SECRET_KEY ||
       (Boolean(bypassToken) && token === bypassToken))
   ) {
-    return { ok: true as const, bypass: true };
+    return { ok: true as const };
   }
 
   if (!env.TURNSTILE_SECRET_KEY) {
@@ -114,7 +114,7 @@ export async function verifyTurnstileForPublicWrite(
       | null;
 
     if (response.ok && result?.success === true) {
-      return { ok: true as const, bypass: false };
+      return { ok: true as const };
     }
   } catch (error) {
     console.error("Failed to verify Turnstile token.", {
@@ -180,21 +180,8 @@ export function getMockReactionSummary(
   }
 
   return {
-    actorKey,
     dislikeCount,
     likeCount,
     viewerReaction: mockReactionStore.get(actorKey) ?? null,
   };
-}
-
-export function getPlaceReactionMessage(reaction: PlaceReactionType | null) {
-  if (reaction === "like") {
-    return "좋아요를 남겼습니다.";
-  }
-
-  if (reaction === "dislike") {
-    return "싫어요를 남겼습니다.";
-  }
-
-  return "반응을 취소했습니다.";
 }

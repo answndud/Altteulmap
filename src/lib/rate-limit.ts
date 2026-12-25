@@ -4,7 +4,6 @@ type RateLimitEntry = {
 };
 
 type RateLimitOptions = {
-  policyName?: RateLimitPolicyName;
   scope: string;
   key: string;
   limit: number;
@@ -68,7 +67,6 @@ export type RateLimitPolicyName = keyof typeof RATE_LIMIT_POLICIES;
 
 export type RateLimitResult = {
   ok: boolean;
-  policyName?: RateLimitPolicyName;
   scope: string;
   limit: number;
   remaining: number;
@@ -77,17 +75,7 @@ export type RateLimitResult = {
   retryAfterMs: number;
 };
 
-const globalStore = globalThis as typeof globalThis & {
-  __altteulmapRateLimits?: Map<string, RateLimitEntry>;
-};
-
-function getRateLimitStore() {
-  if (!globalStore.__altteulmapRateLimits) {
-    globalStore.__altteulmapRateLimits = new Map<string, RateLimitEntry>();
-  }
-
-  return globalStore.__altteulmapRateLimits;
-}
+const store = new Map<string, RateLimitEntry>();
 
 function cleanupExpiredEntries(store: Map<string, RateLimitEntry>, now: number) {
   for (const [key, value] of store.entries()) {
@@ -98,14 +86,12 @@ function cleanupExpiredEntries(store: Map<string, RateLimitEntry>, now: number) 
 }
 
 export function consumeRateLimit({
-  policyName,
   scope,
   key,
   limit,
   windowMs,
 }: RateLimitOptions): RateLimitResult {
   const now = Date.now();
-  const store = getRateLimitStore();
 
   if (store.size > 200) {
     cleanupExpiredEntries(store, now);
@@ -122,7 +108,6 @@ export function consumeRateLimit({
 
     return {
       ok: true,
-      policyName,
       scope,
       limit,
       remaining: limit - 1,
@@ -135,7 +120,6 @@ export function consumeRateLimit({
   if (current.count >= limit) {
     return {
       ok: false,
-      policyName,
       scope,
       limit,
       remaining: 0,
@@ -150,7 +134,6 @@ export function consumeRateLimit({
 
   return {
     ok: true,
-    policyName,
     scope,
     limit,
     remaining: Math.max(limit - current.count, 0),
@@ -167,7 +150,6 @@ export function consumeRateLimitPolicy(
   const policy = RATE_LIMIT_POLICIES[policyName];
 
   return consumeRateLimit({
-    policyName,
     ...policy,
     key,
   });

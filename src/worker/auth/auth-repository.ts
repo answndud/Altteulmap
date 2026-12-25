@@ -4,7 +4,6 @@ import { authAccounts, users } from "@/db/schema";
 import { hashPassword, verifyPassword } from "@/features/auth/password";
 import type { CredentialsSignupInput } from "@/features/auth/schema";
 import {
-  listWorkerSocialAuthProviders,
   matchesConfiguredMockAccountPassword,
   normalizeEmail,
   toLocalUser,
@@ -18,9 +17,6 @@ import {
   isWorkerDatabaseEnabled,
   isWorkerMockDataEnabled,
 } from "@/worker/db";
-
-export { listWorkerSocialAuthProviders };
-export type { WorkerAuthUserRecord };
 
 async function getWorkerCredentialsUserByEmail(
   env: WorkerAuthBindings,

@@ -191,9 +191,8 @@ app.use("/api/*", async (c, next) => {
       });
     }
 
-    const requestBody = bodyResult.body.slice();
     c.req.raw = new Request(c.req.raw, {
-      body: requestBody.buffer as ArrayBuffer,
+      body: bodyResult.body as Uint8Array<ArrayBuffer>,
     });
   }
 
