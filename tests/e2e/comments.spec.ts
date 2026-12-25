@@ -143,3 +143,33 @@ test("코멘트 rate limit에 걸리면 남은 대기 시간을 안내한다", a
     page.getByText(/코멘트 등록 요청이 너무 빠릅니다\. 약 .* 후 다시 시도해주세요\./),
   ).toBeVisible();
 });
+
+test("코멘트가 한 페이지를 넘으면 더 보기로 이어 읽고, 실패하면 다시 시도한다", async ({ page }) => {
+  const place = await pickSearchablePlace(page);
+  const comment = (id: string) => ({ id, authorLabel: "익명", body: `${id} 코멘트`, createdAt: "2026-01-01" });
+  let failNext = true;
+
+  await page.route(`**/api/places/${place.id}`, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    Object.assign(body.item, { comments: [comment("first")], commentCount: 2, commentsNextCursor: "c1" });
+    await route.fulfill({ response, json: body });
+  });
+  await page.route(`**/api/places/${place.id}/comments?*`, async (route) => {
+    if (failNext) {
+      failNext = false;
+      await route.fulfill({ status: 503, json: {} });
+      return;
+    }
+
+    await route.fulfill({ json: { items: [comment("second")], nextCursor: null } });
+  });
+
+  await page.goto(`/place/${place.id}`);
+  await expect(page.getByText("현재 2개가 등록돼 있습니다.")).toBeVisible();
+  await page.getByTestId("comments-more").click();
+  await expect(page.getByText("다음 코멘트를 불러오지 못했습니다.")).toBeVisible();
+  await page.getByTestId("comments-more").click();
+  await expect(page.getByTestId("comment-item")).toHaveCount(2);
+  await expect(page.getByTestId("comments-more")).toHaveCount(0);
+});

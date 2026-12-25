@@ -66,10 +66,16 @@ export const apiOperationDocs: Record<string, ApiOperationDoc> = {
     notes: "쿼리: minLat·maxLat·minLng·maxLng·zoom·category·query·scope. 익명 viewport 응답은 엣지에서 60초 신선 + 180초 stale-while-revalidate 캐시된다(`X-Altteulmap-Map-Cache`). `Server-Timing: db`로 DB 구간을 알 수 있다.",
   },
   "GET /api/places/:id": {
-    summary: "장소 상세(가격·이력·댓글·내 반응을 쿼리 1개로 조회)",
+    summary: "장소 상세(가격·최근 이력·최신 댓글·내 반응을 쿼리 1개로 조회)",
     tag: "장소",
     access: "public",
-    notes: "쿠키 없는 익명 응답은 엣지에서 20초 캐시된다(`X-Altteulmap-Detail-Cache`).",
+    notes: "`history`는 최신 20건, `comments`는 최신 50건이다(`commentCount`는 전체, `commentsNextCursor`는 다음 페이지). 쿠키 없는 익명 응답은 엣지에서 20초 신선 + 180초 stale-while-revalidate 캐시된다(`X-Altteulmap-Detail-Cache`).",
+  },
+  "GET /api/places/:id/comments": {
+    summary: "댓글 다음 페이지(최신순 keyset)",
+    tag: "장소",
+    access: "public",
+    notes: "쿼리: `cursor`(상세의 `commentsNextCursor` 또는 직전 `nextCursor`). 50건씩. `canDelete`는 요청자 기준이라 캐시하지 않는다.",
   },
   "POST /api/places": {
     summary: "장소 등록 제안(운영자 승인 전에는 공개되지 않음)",

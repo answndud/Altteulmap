@@ -1,3 +1,5 @@
+import type { CommentCursor } from "@/features/places/comment-page-schema";
+import { listDatabasePlaceComments } from "@/worker/places/place-comments-read-repository";
 import {
   assertWorkerDatabaseReadEnabled,
   isWorkerDatabaseEnabled,
@@ -70,6 +72,38 @@ export async function getWorkerPlaceDetail(
     );
     throw new WorkerDatabaseUnavailableError(
       "장소 상세 정보를 운영 DB에서 불러오지 못했습니다.",
+    );
+  }
+}
+
+export async function listWorkerPlaceComments(
+  env: WorkerDatabaseBindings,
+  slug: string,
+  cursor: CommentCursor | undefined,
+  viewer: WorkerPlaceViewer,
+) {
+  if (!isWorkerDatabaseEnabled(env)) {
+    if (isWorkerMockDataEnabled(env)) {
+      // mock 상세는 코멘트를 전부 담으므로 다음 페이지가 없다.
+      return { page: { items: [], nextCursor: null }, source: "mock" as const };
+    }
+
+    assertWorkerDatabaseReadEnabled(env, "listWorkerPlaceComments");
+  }
+
+  try {
+    const page = await withWorkerDatabaseReadTimeout(env, "listWorkerPlaceComments", () =>
+      listDatabasePlaceComments(env, slug, cursor, viewer),
+    );
+
+    return { page, source: "database" as const };
+  } catch (error) {
+    console.error(
+      "Failed to load worker place comments from database.",
+      describeErrorForLog(error),
+    );
+    throw new WorkerDatabaseUnavailableError(
+      "코멘트를 운영 DB에서 불러오지 못했습니다.",
     );
   }
 }
