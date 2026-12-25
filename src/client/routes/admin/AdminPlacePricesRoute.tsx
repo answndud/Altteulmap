@@ -8,6 +8,7 @@ import { DataBadge, EmptyPanel } from "@/client/routes/admin/AdminShared";
 import { formatKrw } from "@/client/routes/admin/labels";
 import { useAdminData } from "@/client/routes/admin/useAdminData";
 import type { AdminActionResult, AdminPlacePriceDetail, AdminPriceItem } from "@/client/routes/admin/types";
+import { formatPriceText } from "@/features/places/price";
 
 export function AdminPlacePricesRoute() {
   const { id } = useParams();
@@ -44,8 +45,10 @@ export function AdminPlacePricesRoute() {
                 </h2>
                 <p className="mt-2 text-sm text-[var(--altteul-text-secondary)]">
                   {data.item.district} · 대표 가격{" "}
-                  {formatKrw(data.item.representativePriceAmount)}원 ·{" "}
-                  {data.item.representativePriceLabel}
+                  {formatPriceText(data.item.representativePriceAmount)}
+                  {data.item.representativePriceAmount === null
+                    ? null
+                    : ` · ${data.item.representativePriceLabel}`}
                 </p>
               </div>
               {data.item.priceItems.length > 0 ? (

@@ -6,7 +6,7 @@ import { ViteBookmarkToggleButton } from "@/client/components/ViteBookmarkToggle
 import { getCategoryBySlug } from "@/features/categories/catalog";
 import type { PlacePreviewRecord } from "@/features/places/types";
 
-import { formatKrw } from "./map-format";
+import { formatPriceText } from "@/features/places/price";
 
 export type MobileSheetMode = "hidden" | "peek" | "expanded";
 
@@ -180,7 +180,7 @@ export function MobilePlaceListSheet({
                       대표 가격
                     </span>
                     <span className="altteulmap-price-number mt-0.5 block text-base">
-                      {formatKrw(place.representativePriceAmount)}원
+                      {formatPriceText(place.representativePriceAmount)}
                     </span>
                   </span>
                   <span className="min-w-0">
@@ -192,10 +192,14 @@ export function MobilePlaceListSheet({
                     </span>
                     <span className="mt-1 block truncate text-xs text-[var(--altteul-text-secondary)]">
                       {[
-                        place.representativePriceLabel || "가격 정보 없음",
+                        place.representativePriceAmount === null
+                          ? null
+                          : place.representativePriceLabel,
                         category?.name ?? "기타",
                         place.district,
-                      ].join(" · ")}
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </span>
                   </span>
                 </button>

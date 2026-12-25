@@ -12,7 +12,11 @@ import type { PlaceModerationInput } from "@/features/submission/schema";
 import type { PendingPlace } from "@/shared/admin-contracts";
 import { DomainError } from "@/worker/http/api-error";
 import { getWorkerDb, type WorkerDatabaseBindings } from "@/worker/db";
-import { refreshWorkerPlacePricingSummary } from "@/worker/admin/admin-price-helpers";
+import {
+  placePricingLock,
+  rethrowPlaceBusy,
+  refreshWorkerPlacePricingSummary,
+} from "@/worker/admin/admin-price-helpers";
 import {
   ADMIN_QUEUE_MAX_PAGE_SIZE,
   ADMIN_QUEUE_PAGE_SIZE,
@@ -95,7 +99,7 @@ function toPendingPlaceRecord(
     note:
       row.note ??
       "운영 검토 전 단계이거나 추가 메모가 아직 등록되지 않았습니다.",
-    representativePriceAmount: row.representativePriceAmount ?? 0,
+    representativePriceAmount: row.representativePriceAmount,
     representativePriceLabel: row.representativePriceLabel ?? "가격 정보 준비 중",
     createdAt: formatDate(row.createdAt),
     latitude: row.latitude ?? undefined,
@@ -238,6 +242,7 @@ export async function moderateWorkerPlaceSubmission(
         representativePriceAmount: places.representativePriceAmount,
         representativePriceLabel: places.representativePriceLabel,
         createdAt: places.createdAt,
+        lock: placePricingLock(places.id),
       })
       .from(places)
       .where(and(eq(places.slug, slug), eq(places.status, "pending_review")))
@@ -340,5 +345,5 @@ export async function moderateWorkerPlaceSubmission(
         })),
       ),
     };
-  });
+  }).catch(rethrowPlaceBusy);
 }

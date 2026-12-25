@@ -8,6 +8,7 @@ import type {
   PlaceSort,
 } from "@/features/places/types";
 import type { DatabasePlaceRow } from "@/worker/places/places-read-types";
+import { comparePriceAmount } from "@/features/places/price";
 
 const dateFormatter = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Asia/Seoul",
@@ -25,7 +26,10 @@ export function sortPlacePreviewRecords(
       );
     }
 
-    return left.representativePriceAmount - right.representativePriceAmount;
+    return comparePriceAmount(
+      left.representativePriceAmount,
+      right.representativePriceAmount,
+    );
   });
 }
 
@@ -82,7 +86,7 @@ export function toPlacePreviewRecord(
     district: row.district,
     latitude: row.latitude ?? 37.5665,
     longitude: row.longitude ?? 126.978,
-    representativePriceAmount: row.representativePriceAmount ?? 0,
+    representativePriceAmount: row.representativePriceAmount,
     representativePriceLabel: row.representativePriceLabel ?? "가격 정보 준비 중",
     verificationStatus:
       row.verifiedPriceItemCount > 0 ? "verified" : "unverified",

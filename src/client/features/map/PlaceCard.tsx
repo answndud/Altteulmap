@@ -2,7 +2,6 @@ import { memo } from "react";
 
 import { ViteBookmarkToggleButton } from "@/client/components/ViteBookmarkToggleButton";
 import {
-  formatKrw,
   getVerificationBadgeClassName,
   getVerificationLabel,
 } from "@/client/features/map/map-format";
@@ -10,6 +9,7 @@ import { getCategoryBySlug } from "@/features/categories/catalog";
 import { PlaceShareButton } from "@/features/places/place-share-button";
 import { createPlaceSharePayload } from "@/features/places/share";
 import type { PlacePreviewRecord } from "@/features/places/types";
+import { formatPriceText } from "@/features/places/price";
 
 function PlaceCardBase({
   bookmarked,
@@ -41,10 +41,13 @@ function PlaceCardBase({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold text-[var(--altteul-primary-text)]">
-            대표 가격 · {place.representativePriceLabel || "가격 정보 없음"}
+            대표 가격
+            {place.representativePriceAmount === null
+              ? null
+              : ` · ${place.representativePriceLabel}`}
           </p>
           <p className="altteulmap-price-number mt-1 text-2xl leading-none">
-            {formatKrw(place.representativePriceAmount)}원
+            {formatPriceText(place.representativePriceAmount)}
           </p>
         </div>
         <div className="shrink-0">

@@ -1,11 +1,11 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, sql, type AnyColumn } from "drizzle-orm";
 
 import { adminActions, places, priceItems, priceReports } from "@/db/schema";
 import type { PriceReportModerationInput } from "@/features/places/write-schema";
 import {
   formatDate,
-  lockWorkerPriceReportModerationReport,
-  lockWorkerPriceReportModerationGroup,
+  placePricingLock,
+  rethrowPlaceBusy,
   refreshWorkerPlacePricingSummary,
   toAdminActionUserId,
 } from "@/worker/admin/admin-price-helpers";
@@ -30,7 +30,10 @@ export async function moderateWorkerPriceReport(
   const db = getWorkerDb(env);
 
   return await db.transaction(async (tx) => {
-    await lockWorkerPriceReportModerationReport(tx, reportId);
+    await tx
+      .select({ lock: placePricingLock(priceReports.placeId) })
+      .from(priceReports)
+      .where(eq(priceReports.id, reportId));
 
     const [existingReport] = await tx
       .select({
@@ -134,11 +137,6 @@ export async function moderateWorkerPriceReport(
       throw new DomainError("CONFLICT", "이미 처리된 가격 정보입니다.");
     }
 
-    await lockWorkerPriceReportModerationGroup(tx, {
-      placeId: existingReport.placeId,
-      normalizedLabel: existingReport.normalizedLabel,
-    });
-
     let matchedPriceItemId = existingReport.priceItemId;
 
     if (!matchedPriceItemId) {
@@ -175,21 +173,37 @@ export async function moderateWorkerPriceReport(
       nextVerifiedReportCount,
     );
 
+    // 가격의 기준일은 승인 시각이 아니라 제보 시각이다.
+    const reportedAt = existingReport.createdAt;
+    let itemReportedAt = reportedAt;
+
     if (matchedPriceItemId) {
-      await tx
+      // 항목보다 오래된 제보는 이력으로만 남기고 현재 가격을 되돌리지 않는다.
+      const isOlder = sql`${priceItems.latestReportedAt} > ${reportedAt.toISOString()}::timestamptz`;
+      const unlessOlder = (column: AnyColumn, next: unknown) =>
+        sql`case when ${isOlder} then ${column} else ${next} end`;
+      // 오래된 제보라도 현재 가격과 금액이 같으면 검증 근거가 된다.
+      const isOtherPrice = sql`${isOlder} and ${priceItems.amount} <> ${existingReport.amount}`;
+      const [updatedPriceItem] = await tx
         .update(priceItems)
         .set({
-          label: existingReport.label,
-          normalizedLabel: existingReport.normalizedLabel,
-          amount: existingReport.amount,
-          unitLabel: existingReport.unitLabel,
-          isActive: true,
-          verificationStatus: nextVerificationStatus,
-          verifiedReportCount: nextVerifiedReportCount,
-          latestReportedAt: changedAt,
+          label: unlessOlder(priceItems.label, existingReport.label),
+          normalizedLabel: unlessOlder(
+            priceItems.normalizedLabel,
+            existingReport.normalizedLabel,
+          ),
+          amount: unlessOlder(priceItems.amount, existingReport.amount),
+          unitLabel: unlessOlder(priceItems.unitLabel, existingReport.unitLabel),
+          isActive: unlessOlder(priceItems.isActive, true),
+          verificationStatus: sql`case when ${isOtherPrice} then ${priceItems.verificationStatus} else ${nextVerificationStatus} end`,
+          verifiedReportCount: sql`case when ${isOtherPrice} then ${priceItems.verifiedReportCount} else ${nextVerifiedReportCount}::int end`,
+          latestReportedAt: sql`greatest(${priceItems.latestReportedAt}, ${reportedAt.toISOString()}::timestamptz)`,
           updatedAt: changedAt,
         })
-        .where(eq(priceItems.id, matchedPriceItemId));
+        .where(eq(priceItems.id, matchedPriceItemId))
+        .returning({ latestReportedAt: priceItems.latestReportedAt });
+
+      itemReportedAt = updatedPriceItem?.latestReportedAt ?? reportedAt;
     } else {
       const [createdPriceItem] = await tx
         .insert(priceItems)
@@ -204,7 +218,7 @@ export async function moderateWorkerPriceReport(
           isRepresentative: false,
           verificationStatus: nextVerificationStatus,
           verifiedReportCount: nextVerifiedReportCount,
-          latestReportedAt: changedAt,
+          latestReportedAt: reportedAt,
           createdByUserId: existingReport.reporterUserId ?? null,
         })
         .returning({ id: priceItems.id });
@@ -238,6 +252,7 @@ export async function moderateWorkerPriceReport(
       tx,
       existingReport.placeId,
       changedAt,
+      sql`greatest(${places.lastPriceUpdatedAt}, ${itemReportedAt.toISOString()}::timestamptz)`,
     );
     const [refreshedPriceItem] = await tx
       .select({
@@ -266,7 +281,10 @@ export async function moderateWorkerPriceReport(
 
     return {
       ok: true,
-      message: "가격 정보를 반영했습니다.",
+      message:
+        itemReportedAt > reportedAt
+          ? "더 최근 가격이 있어 이력으로만 남기고 현재 가격은 유지했습니다."
+          : "가격 정보를 반영했습니다.",
       source: "database" as DataSource,
       item: {
         id: existingReport.id,
@@ -285,5 +303,5 @@ export async function moderateWorkerPriceReport(
           refreshedPriceItem?.verificationStatus ?? undefined,
       },
     };
-  });
+  }).catch(rethrowPlaceBusy);
 }

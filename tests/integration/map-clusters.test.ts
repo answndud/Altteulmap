@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
+import { comparePriceAmount } from "../../src/features/places/price";
 import { places } from "../../src/db/schema";
 import {
   closeWorkerDatabaseConnection,
@@ -111,7 +112,7 @@ test("클러스터 모드는 전체 행 대신 격자 집계를 쓰되 JS 클러
     assert.equal(result.items.length, Math.min(100, inBounds.length));
     const prices = result.items.map((item) => item.representativePriceAmount);
 
-    assert.deepEqual(prices, [...prices].sort((a, b) => a - b));
+    assert.deepEqual(prices, [...prices].sort(comparePriceAmount));
   });
 });
 

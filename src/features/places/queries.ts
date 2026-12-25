@@ -5,6 +5,7 @@ import type {
   PlaceRecord,
   PlaceSort,
 } from "@/features/places/types";
+import { comparePriceAmount } from "@/features/places/price";
 
 type PlaceQuery = {
   category?: string | null;
@@ -24,7 +25,10 @@ function sortPlaceRecords<
       );
     }
 
-    return left.representativePriceAmount - right.representativePriceAmount;
+    return comparePriceAmount(
+      left.representativePriceAmount,
+      right.representativePriceAmount,
+    );
   });
 }
 
