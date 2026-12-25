@@ -8,11 +8,8 @@ export type SubmitResult = {
   ok: boolean;
   message: string;
   retryAfterMs?: number;
-  source?: "mock" | "database";
   preview?: {
-    id: string;
     name: string;
-    categorySlug: string;
     roadAddress: string;
     district: string;
     priceItems: Array<{
@@ -21,7 +18,6 @@ export type SubmitResult = {
       unitLabel?: string;
     }>;
   };
-  mock?: boolean;
 };
 
 type PriceItemFieldsProps = {

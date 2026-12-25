@@ -21,8 +21,6 @@ export type PlaceReactionUpdate = {
 
 type PlaceDetailResponse = {
   item: PlaceRecord;
-  source: "database" | "mock";
-  mock: boolean;
 };
 
 type PlaceDetailLoadState =

@@ -104,7 +104,7 @@ export function PublicWriteTurnstile({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<TurnstileWidgetId | null>(null);
   const [siteKey, setSiteKey] = useState("");
-  const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">("loading");
+  const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -117,7 +117,7 @@ export function PublicWriteTurnstile({
       const nextSiteKey = config.turnstileSiteKey?.trim() ?? "";
       setSiteKey(nextSiteKey);
       onRequiredChange(Boolean(nextSiteKey));
-      setStatus(nextSiteKey ? "loading" : "idle");
+      setHasError(false);
     });
 
     return () => {
@@ -145,22 +145,22 @@ export function PublicWriteTurnstile({
           theme: "auto",
           callback: (token) => {
             onTokenChange(token);
-            setStatus("ready");
+            setHasError(false);
           },
           "expired-callback": () => {
             onTokenChange("");
-            setStatus("idle");
+            setHasError(false);
           },
           "error-callback": () => {
             onTokenChange("");
-            setStatus("error");
+            setHasError(true);
           },
         });
       })
       .catch(() => {
         if (isMounted) {
           onTokenChange("");
-          setStatus("error");
+          setHasError(true);
         }
       });
 
@@ -179,7 +179,7 @@ export function PublicWriteTurnstile({
 
     turnstile.reset(widgetId);
     onTokenChange("");
-    setStatus("idle");
+    setHasError(false);
   }, [onTokenChange, resetSignal]);
 
   useEffect(() => {
@@ -201,7 +201,7 @@ export function PublicWriteTurnstile({
   return (
     <div className="grid gap-2" data-testid={testId}>
       <div ref={containerRef} className={disabled ? "pointer-events-none opacity-60" : ""} />
-      {status === "error" ? (
+      {hasError ? (
         <p className="text-xs text-rose-700">
           보안 확인을 불러오지 못했습니다. 네트워크 상태를 확인한 뒤 다시 시도해주세요.
         </p>

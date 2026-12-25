@@ -12,7 +12,6 @@ import {
 type SignupActionResponse = {
   ok: boolean;
   message: string;
-  retryAfterMs?: number;
 };
 
 type CredentialsCallbackResponse = {

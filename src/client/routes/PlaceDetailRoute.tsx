@@ -15,8 +15,6 @@ import { formatPriceText } from "@/features/places/price";
 
 type PlaceDetailResponse = {
   item: PlaceRecord;
-  source: "database" | "mock";
-  mock: boolean;
 };
 
 type LoadState =
