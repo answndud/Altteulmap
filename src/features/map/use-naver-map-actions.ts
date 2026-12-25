@@ -22,7 +22,6 @@ type UseNaverMapActionsOptions = {
   failMap: (message: string, error?: unknown) => void;
   isReady: boolean;
   mapInstanceRef: MutableRefObject<NaverMapInstance | null>;
-  markerInstancesRef: MutableRefObject<NaverMarkerInstance[]>;
   onClusterFocusViewport?: (
     viewport: MapViewport,
     previewPlaces?: PlacePreviewRecord[],
@@ -38,7 +37,6 @@ export function useNaverMapActions({
   failMap,
   isReady,
   mapInstanceRef,
-  markerInstancesRef,
   onClusterFocusViewport,
   pendingClusterFocusRef,
   pendingLocateCurrentPositionRef,
@@ -72,16 +70,11 @@ export function useNaverMapActions({
         mapInstanceRef.current.setCenter?.(nextCenter);
         mapInstanceRef.current.setZoom?.(nextZoom);
         mapInstanceRef.current.panTo?.(nextCenter);
-
-        markerInstancesRef.current.forEach((markerInstance) =>
-          markerInstance.setMap?.(null),
-        );
-        markerInstancesRef.current = [];
       } catch (error) {
         failMap("Failed to focus the NAVER map cluster.", error);
       }
     },
-    [failMap, isReady, mapInstanceRef, markerInstancesRef, onClusterFocusViewport],
+    [failMap, isReady, mapInstanceRef, onClusterFocusViewport],
   );
 
   const runLocateCurrentPosition = useCallback(() => {

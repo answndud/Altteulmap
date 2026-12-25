@@ -258,7 +258,6 @@ function NaverMapPanelContent({
     failMap,
     isReady: status === "ready",
     mapInstanceRef,
-    markerInstancesRef,
     onClusterFocusViewport,
     pendingClusterFocusRef,
     pendingLocateCurrentPositionRef,

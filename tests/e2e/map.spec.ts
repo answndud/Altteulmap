@@ -658,3 +658,15 @@ test("B134: 전체 지역 검색에서 업종을 바꾸면 새 결과로 한 번
   await page.waitForTimeout(800);
   expect((await fits()).slice(countBefore)).toEqual([[bounds.minLat, bounds.maxLat]]);
 });
+
+test("B140: 클러스터 클릭 뒤 요청이 실패해도 마커가 남는다", async ({ page }) => {
+  await openFakeMap(page);
+  await expect.poll(async () => (await fakeMarkerTitles(page)).length).toBeGreaterThan(0);
+  await page.route("**/api/places/map?**", (route) => route.fulfill({ status: 500, json: {} }));
+  const failed = page.waitForResponse((item) => isMapApi(item.url()));
+  // 미리보기 장소를 싣지 않는 큰 클러스터(40곳 초과)를 누른다.
+  await clickFakeMarker(page, "^([4-9][0-9]|[0-9]{3,}|[0-9],[0-9]+)곳$");
+  await failed;
+  await page.waitForTimeout(1000);
+  expect((await fakeMarkerTitles(page)).length).toBeGreaterThan(0);
+});
