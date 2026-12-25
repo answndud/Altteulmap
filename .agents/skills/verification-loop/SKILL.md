@@ -27,7 +27,7 @@ npm run verify
    - 지도: `/map`, 검색, 상세 시트
    - 인증: `/login`, 보호 페이지 진입
    - 등록/신고: 제출 후 관리자 큐 반영
-   - DB 변경: `db:push`, 필요 시 `db:seed`
+   - DB 변경: `db:push`, 필요 시 `db:local:seed`
 4. `PROGRESS.md`에 검증 명령과 결과 기록
 
 ## 수동 확인 예시
