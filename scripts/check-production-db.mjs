@@ -26,18 +26,6 @@ function printSection(title) {
   printLine(`[${title}]`);
 }
 
-function maskValue(value, visibleStart = 2, visibleEnd = 2) {
-  if (!value) {
-    return "<empty>";
-  }
-
-  if (value.length <= visibleStart + visibleEnd) {
-    return `${value[0] ?? ""}***${value.at(-1) ?? ""}`;
-  }
-
-  return `${value.slice(0, visibleStart)}***${value.slice(-visibleEnd)}`;
-}
-
 function decodeIfNeeded(value) {
   try {
     return decodeURIComponent(value);
@@ -71,9 +59,8 @@ function shouldUseSsl(host) {
   return !["127.0.0.1", "localhost", "::1"].includes(host);
 }
 
-function detectReservedCharacters(password) {
-  const reserved = [" ", "@", ":", "/", "?", "#", "%", "&", "="];
-  return reserved.filter((character) => password.includes(character));
+function hasReservedCharacters(password) {
+  return /[ @:/?#%&=]/u.test(password);
 }
 
 function formatMigrationCreatedAt(value) {
@@ -160,17 +147,15 @@ async function main() {
   }
 
   const connection = parseDatabaseUrl(rawUrl);
-  const reservedCharacters = detectReservedCharacters(connection.password);
 
   printSection("Connection summary");
   printLine(`host: ${connection.host}`);
   printLine(`port: ${connection.port}`);
   printLine(`database: ${connection.database}`);
   printLine(`username: ${connection.username}`);
-  printLine(`password: ${maskValue(connection.password, 1, 1)} (length ${connection.password.length})`);
   printLine(
-    reservedCharacters.length > 0
-      ? `password has reserved characters: ${reservedCharacters.join(" ")}`
+    hasReservedCharacters(connection.password)
+      ? "password has reserved URL characters; percent-encode them"
       : "password has no reserved URL characters",
   );
   printLine(
@@ -270,7 +255,7 @@ async function main() {
       printLine("latest migrations:");
       for (const migration of migrationStatus.latestMigrations) {
         printLine(
-          `- ${maskValue(migration.hash, 6, 4)} @ ${formatMigrationCreatedAt(migration.created_at)}`,
+          `- ${migration.hash.slice(0, 6)}***${migration.hash.slice(-4)} @ ${formatMigrationCreatedAt(migration.created_at)}`,
         );
       }
     }
