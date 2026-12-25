@@ -44,7 +44,7 @@ test("운영자 로그인 시 지도와 관리자 대시보드에서 관리/로�
   await expect(page.getByTestId("admin-metric-dau-wau")).toBeVisible();
   await expect(page.getByTestId("admin-metric-returning-rate")).toBeVisible();
   await expect(page.getByTestId("admin-metric-shared-visits")).toContainText(
-    /공유 유입|오늘/,
+    /[1-9]/,
   );
   await expect(page.getByTestId("admin-share-source-breakdown")).toContainText(
     /상세 페이지|인기 장소/,

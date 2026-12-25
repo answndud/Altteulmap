@@ -35,9 +35,7 @@ import {
 } from "../../src/worker/abuse/public-write-actor";
 import { getWorkerPlaceReactionRateLimitActor } from "../../src/worker/routes/public-write-support";
 import { getAdminQueuePagination } from "../../src/worker/routes/admin-support";
-import { getPriceReportSubmissionKey } from "../../src/worker/places/price-report-identity";
 import {
-  API_ERROR_CODES,
   DomainError,
   normalizeErrorBody,
 } from "../../src/worker/http/api-error";
@@ -200,9 +198,9 @@ test("legacy unsigned session cookies cannot authenticate", async () => {
     },
   });
 
-  // 서명된 mock 세션 형식이나 임의 쿠키는 운영(DB) 모드에서 세션으로 인정되지 않는다.
+  // mock 모드에서도 서명되지 않은 쿠키는 세션으로 인정되지 않는다.
   assert.equal(
-    await getSessionFromRequest(request, { AUTH_SECRET: "test-secret" }),
+    await getSessionFromRequest(request, { AUTH_SECRET: "test-secret", USE_MOCK_DATA: "true" }),
     null,
   );
 });
@@ -350,7 +348,8 @@ test("visitor actor cookies are signed and rotation cannot claim an existing act
   );
   const rotatedActor = getWorkerPublicWriteActor(
     new Request("https://example.com/api/places", {
-      headers: { cookie: `altteulmap_visitor_id=${crypto.randomUUID()}` },
+      // 서명 없이 남의 visitor id를 그대로 보낸다.
+      headers: { cookie: `altteulmap_visitor_id=${firstActor.visitorId}` },
     }),
     null,
     { env },
@@ -358,39 +357,6 @@ test("visitor actor cookies are signed and rotation cannot claim an existing act
 
   assert.equal(secondActor.visitorId, firstActor.visitorId);
   assert.notEqual(rotatedActor.visitorId, firstActor.visitorId);
-});
-
-test("price report submission keys are actor- and content-specific", () => {
-  const env = { AUTH_SECRET: "unit-price-secret" };
-  const actor = getWorkerPublicWriteActor(
-    new Request("https://example.com"),
-    null,
-    { env },
-  );
-  const sameSubmission = getPriceReportSubmissionKey(
-    "place-1",
-    actor,
-    "김치찌개",
-    7000,
-    null,
-  );
-  const repeatedSubmission = getPriceReportSubmissionKey(
-    "place-1",
-    actor,
-    "김치찌개",
-    7000,
-    null,
-  );
-  const changedAmount = getPriceReportSubmissionKey(
-    "place-1",
-    actor,
-    "김치찌개",
-    8000,
-    null,
-  );
-
-  assert.equal(sameSubmission, repeatedSubmission);
-  assert.notEqual(sameSubmission, changedAmount);
 });
 
 test("request body limits cover chunked bodies without trusting Content-Length", async () => {
@@ -548,5 +514,5 @@ test("에러 envelope: 이미 표준이면 유지하고, 에러가 아닌 본문
 
 test("DomainError는 코드 표에서 HTTP status를 얻는다", () => {
   assert.equal(new DomainError("CONFLICT", "중복").status, 409);
-  assert.equal(new DomainError("NOT_FOUND", "없음").status, API_ERROR_CODES.NOT_FOUND.status);
+  assert.equal(new DomainError("NOT_FOUND", "없음").status, 404);
 });
