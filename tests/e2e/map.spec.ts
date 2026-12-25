@@ -631,3 +631,12 @@ test("B83: '현재 화면' 검색은 새로고침 없이 보던 화면에서 조
   expect(Number(new URL((await request).url()).searchParams.get("minLat"))).toBeLessThan(36);
   expect(await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload)).toBe(true);
 });
+
+test("B82: 업종을 고른 상태에서도 다른 상위 묶음을 열 수 있다", async ({ page }) => {
+  await page.goto("/?category=laundry");
+  await page.getByText("업종 필터").click();
+  const heading = page.getByTestId("map-search-controls").getByRole("heading", { level: 3 });
+  const before = await heading.innerText();
+  await page.getByTestId("map-search-controls").locator(".altteulmap-scroll-row button").first().click();
+  await expect(heading).not.toHaveText(before, { timeout: 3000 });
+});
