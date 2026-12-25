@@ -1,4 +1,4 @@
-import { and, asc, eq, sql, type AnyColumn } from "drizzle-orm";
+import { and, asc, eq, sql, type AnyColumn, type SQL } from "drizzle-orm";
 
 import { places, priceItems } from "@/db/schema";
 import type {
@@ -111,6 +111,7 @@ export async function refreshWorkerPlacePricingSummary(
   db: WorkerDbExecutor,
   placeId: string,
   changedAt: Date,
+  lastPriceUpdatedAt: Date | SQL = changedAt,
 ) {
   const currentPriceItems = await db
     .select({
@@ -132,7 +133,7 @@ export async function refreshWorkerPlacePricingSummary(
         representativePriceAmount: null,
         representativePriceLabel: null,
         verifiedPriceItemCount: 0,
-        lastPriceUpdatedAt: changedAt,
+        lastPriceUpdatedAt,
         updatedAt: changedAt,
       })
       .where(eq(places.id, placeId));
@@ -169,7 +170,7 @@ export async function refreshWorkerPlacePricingSummary(
       representativePriceAmount: representativeItem.amount,
       representativePriceLabel: representativeItem.label,
       verifiedPriceItemCount,
-      lastPriceUpdatedAt: changedAt,
+      lastPriceUpdatedAt,
       updatedAt: changedAt,
     })
     .where(eq(places.id, placeId));
