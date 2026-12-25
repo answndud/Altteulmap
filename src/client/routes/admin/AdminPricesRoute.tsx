@@ -11,6 +11,7 @@ import type { AdminActionResult, AdminListResponse, PendingPriceReport } from "@
 
 export function AdminPricesRoute() {
   const [version, setVersion] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
   const loadPrices = useCallback(
     () => {
       void version;
@@ -29,6 +30,9 @@ export function AdminPricesRoute() {
       <AdminAccessGate state={state}>
         {(data) => (
           <div className="grid gap-4">
+              {notice ? (
+                <p role="status" className="text-sm text-[var(--altteul-text-secondary)]">{notice}</p>
+              ) : null}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <DataBadge source={data.source} mock={data.mock} />
               <span className="altteulmap-badge border-[var(--altteul-surface-border)] bg-[var(--altteul-bg-surface)] text-[var(--altteul-text-secondary)]">
@@ -42,7 +46,10 @@ export function AdminPricesRoute() {
                     key={report.id}
                     report={report}
                     disabled={data.mock}
-                    onChanged={() => setVersion((value) => value + 1)}
+                    onChanged={(message) => {
+                        setNotice(message);
+                        setVersion((value) => value + 1);
+                      }}
                   />
                 ))
               ) : (
@@ -63,7 +70,7 @@ function PendingPriceCard({
 }: {
   report: PendingPriceReport;
   disabled: boolean;
-  onChanged: () => void;
+  onChanged: (message: string) => void;
 }) {
   const [status, setStatus] = useState<string | null>(null);
 
@@ -80,7 +87,7 @@ function PendingPriceCard({
       );
 
       setStatus(result.message);
-      onChanged();
+      onChanged(result.message);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "처리하지 못했습니다.");
     }

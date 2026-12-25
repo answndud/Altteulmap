@@ -10,7 +10,7 @@ export function SubmitRoute() {
             장소 등록
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--altteul-text-secondary)]">
-            이름, 주소, 대표 가격 1개부터 적으면 됩니다.
+            이름, 주소, 가격 1개부터 적으면 됩니다.
           </p>
         </div>
         <PlaceSubmitForm />

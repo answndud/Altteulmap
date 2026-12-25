@@ -1,5 +1,6 @@
 import type { getLoadedNaverMapSdk } from "@/features/map/naver-map-sdk";
 import type { PlacePreviewRecord } from "@/features/places/types";
+import { formatPriceText } from "@/features/places/price";
 
 type PlaceMarkerPriceInput = Pick<
   PlacePreviewRecord,
@@ -42,10 +43,6 @@ export function formatMarkerCount(count: number) {
   return new Intl.NumberFormat("ko-KR").format(count);
 }
 
-function formatMarkerPrice(amount: number) {
-  return `${new Intl.NumberFormat("ko-KR").format(amount)}원`;
-}
-
 function escapeHtml(value: string) {
   return value
     .replaceAll("&", "&amp;")
@@ -59,7 +56,7 @@ export function getPlaceMarkerVisual(
   place: PlaceMarkerPriceInput,
   isActive: boolean,
 ) {
-  const label = formatMarkerPrice(place.representativePriceAmount);
+  const label = formatPriceText(place.representativePriceAmount);
   const tone = isActive
     ? ACTIVE_PRICE_TONE
     : place.verificationStatus === "verified"
@@ -121,7 +118,7 @@ function createPlaceMarkerIconHtml(
   place: PlaceMarkerPriceInput,
   isActive: boolean,
 ) {
-  const safeLabel = escapeHtml(formatMarkerPrice(place.representativePriceAmount));
+  const safeLabel = escapeHtml(formatPriceText(place.representativePriceAmount));
   const toneClass = isActive
     ? "altteulmap-marker-icon--active"
     : place.verificationStatus === "verified"

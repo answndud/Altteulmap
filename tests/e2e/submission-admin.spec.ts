@@ -19,6 +19,16 @@ test("공개 장소 등록 폼은 텍스트 입력만 노출한다", async ({
   await expect(page.getByTestId("submit-address-lookup-button")).toHaveCount(0);
   await expect(page.getByTestId("submit-latitude")).toHaveCount(0);
   await expect(page.getByTestId("submit-longitude")).toHaveCount(0);
+
+  // 가격 항목은 30개까지만 늘릴 수 있다.
+  const addPrice = page.getByTestId("submit-add-price");
+
+  for (let count = 1; count < 30; count += 1) {
+    await addPrice.click();
+  }
+
+  await expect(addPrice).toBeDisabled();
+  await expect(page.getByTestId("submit-price-label-29")).toBeVisible();
 });
 
 test("장소 등록 서버 오류에서도 입력 내용을 유지한다", async ({ page }) => {

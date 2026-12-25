@@ -42,12 +42,16 @@ function loadPublicConfig() {
   publicConfigPromise ??= fetch("/api/config/public", { cache: "no-store" })
     .then(async (response) => {
       if (!response.ok) {
-        return {};
+        throw new Error("Public config request failed.");
       }
 
       return (await response.json()) as PublicConfigResponse;
     })
-    .catch(() => ({}));
+    .catch(() => {
+      // 실패는 캐시하지 않아 다음에 화면을 열면 다시 시도한다.
+      publicConfigPromise = null;
+      return {};
+    });
 
   return publicConfigPromise;
 }
@@ -64,9 +68,15 @@ function loadTurnstileScript() {
       'script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]',
     );
 
+    const fail = (script: HTMLScriptElement) => {
+      script.remove();
+      turnstileScriptPromise = null;
+      reject(new Error("Turnstile script failed."));
+    };
+
     if (existingScript) {
       existingScript.addEventListener("load", () => resolve(), { once: true });
-      existingScript.addEventListener("error", () => reject(new Error("Turnstile script failed.")), {
+      existingScript.addEventListener("error", () => fail(existingScript), {
         once: true,
       });
       return;
@@ -77,9 +87,7 @@ function loadTurnstileScript() {
     script.async = true;
     script.defer = true;
     script.addEventListener("load", () => resolve(), { once: true });
-    script.addEventListener("error", () => reject(new Error("Turnstile script failed.")), {
-      once: true,
-    });
+    script.addEventListener("error", () => fail(script), { once: true });
     document.head.appendChild(script);
   });
 

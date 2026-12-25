@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 
 import { priceItems, priceReports } from "@/db/schema";
 import { getPlaceById } from "@/features/places/queries";
@@ -10,7 +10,10 @@ import {
   type WorkerDatabaseBindings,
 } from "@/worker/db";
 import { DomainError } from "@/worker/http/api-error";
-import { getActivePlaceIdentityBySlug } from "@/worker/places/places-write-support";
+import {
+  getActivePlaceIdentityBySlug,
+  type WorkerDbExecutor,
+} from "@/worker/places/places-write-support";
 import {
   createPriceReportService,
   type PriceReportStore,
@@ -38,34 +41,66 @@ function createDatabasePriceReportStore(
             ),
           )
           .limit(1);
-        const [created] = await db
-          .insert(priceReports)
-          .values({
-            placeId: report.placeId,
-            priceItemId: matchedPriceItem?.id ?? null,
-            reporterUserId: report.actor.user?.id ?? null,
-            reporterVisitorId: report.actor.visitorId,
-            submissionKey: report.submissionKey,
-            label: report.label,
-            normalizedLabel: report.normalizedLabel,
-            amount: report.amount,
-            currency: "KRW",
-            unitLabel: report.unitLabel,
-            comment: report.comment,
-            reportStatus: "pending_review",
-            snapshotVerificationStatus: "unverified",
-          })
-          .onConflictDoNothing({ target: priceReports.submissionKey })
-          .returning({ id: priceReports.id });
-        const existing =
-          created ??
-          (
-            await db
-              .select({ id: priceReports.id })
-              .from(priceReports)
-              .where(eq(priceReports.submissionKey, report.submissionKey))
-              .limit(1)
-          )[0];
+        const insertReport = async (executor: WorkerDbExecutor) => {
+          const [created] = await executor
+            .insert(priceReports)
+            .values({
+              placeId: report.placeId,
+              priceItemId: matchedPriceItem?.id ?? null,
+              reporterUserId: report.actor.user?.id ?? null,
+              reporterVisitorId: report.actor.visitorId,
+              submissionKey: report.submissionKey,
+              label: report.label,
+              normalizedLabel: report.normalizedLabel,
+              amount: report.amount,
+              currency: "KRW",
+              unitLabel: report.unitLabel,
+              comment: report.comment,
+              reportStatus: "pending_review",
+              snapshotVerificationStatus: "unverified",
+            })
+            .onConflictDoNothing({ target: priceReports.submissionKey })
+            .returning({ id: priceReports.id });
+
+          return created;
+        };
+        const findByKey = async (executor: WorkerDbExecutor) => {
+          const [found] = await executor
+            .select({ id: priceReports.id, status: priceReports.reportStatus })
+            .from(priceReports)
+            .where(eq(priceReports.submissionKey, report.submissionKey))
+            .limit(1);
+
+          return found;
+        };
+
+        const created = await insertReport(db);
+
+        if (created) {
+          return created;
+        }
+
+        let existing: { id: string } | undefined;
+        const conflicting = await findByKey(db);
+
+        if (conflicting?.status === "pending_review") {
+          existing = conflicting;
+        } else {
+          // 처리가 끝난 제보는 키를 내려놓고 새 제보를 받는다. 동시 재전송은 행 잠금과 unique로 한 건이 된다.
+          existing = await db.transaction(async (tx) => {
+            await tx
+              .update(priceReports)
+              .set({ submissionKey: null })
+              .where(
+                and(
+                  eq(priceReports.submissionKey, report.submissionKey),
+                  ne(priceReports.reportStatus, "pending_review"),
+                ),
+              );
+
+            return (await insertReport(tx)) ?? (await findByKey(tx));
+          });
+        }
 
         if (!existing) {
           throw new DomainError(
@@ -74,7 +109,7 @@ function createDatabasePriceReportStore(
           );
         }
 
-        return existing;
+        return { id: existing.id };
       }),
   };
 }

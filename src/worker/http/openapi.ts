@@ -56,7 +56,7 @@ export const apiOperationDocs: Record<string, ApiOperationDoc> = {
     tag: "운영",
     access: "public",
     body: visitPayloadSchema,
-    notes: "집계용이라 실패해도 화면 동작에 영향이 없다.",
+    notes: "집계용이라 실패해도 화면 동작에 영향이 없다. IP 단위 rate limit이 적용된다(429).",
   },
   "GET /api/categories": { summary: "업종 목록", tag: "장소", access: "public" },
   "GET /api/places/map": {
@@ -168,7 +168,12 @@ export const apiOperationDocs: Record<string, ApiOperationDoc> = {
     access: "admin",
     body: adminPriceItemUpdateSchema,
   },
-  "GET /api/admin/reports": { summary: "신고 큐", tag: "관리자", access: "admin" },
+  "GET /api/admin/reports": {
+    summary: "신고 큐(offset 페이지네이션)",
+    tag: "관리자",
+    access: "admin",
+    notes: "쿼리: page·limit(최대 100)·status(open|reviewing|resolved|dismissed). 응답: items·count·returnedCount·truncated·page·limit·statusCounts.",
+  },
   "PATCH /api/admin/reports/:id": {
     summary: "신고 처리",
     tag: "관리자",

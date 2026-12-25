@@ -3,10 +3,7 @@ import { Link } from "react-router-dom";
 import { ViteBookmarkToggleButton } from "@/client/components/ViteBookmarkToggleButton";
 import { useBookmarkedPlaces } from "@/client/routes/bookmarks/useBookmarkedPlaces";
 import { getCategoryBySlug } from "@/features/categories/catalog";
-
-function formatKrw(amount: number) {
-  return new Intl.NumberFormat("ko-KR").format(amount);
-}
+import { formatPriceText } from "@/features/places/price";
 
 export function BookmarksRoute() {
   const { loadMore, more, removePlace, retry, state } = useBookmarkedPlaces();
@@ -93,10 +90,10 @@ export function BookmarksRoute() {
                         대표 가격
                       </p>
                       <p className="altteulmap-price-number mt-2 text-2xl">
-                        {formatKrw(place.representativePriceAmount)}원
+                        {formatPriceText(place.representativePriceAmount)}
                       </p>
                       <p className="text-sm text-[var(--altteul-primary-text)]">
-                        {place.representativePriceLabel}
+                        {place.representativePriceAmount === null ? null : place.representativePriceLabel}
                       </p>
                     </div>
                   </div>
@@ -105,7 +102,7 @@ export function BookmarksRoute() {
                     <ViteBookmarkToggleButton
                       key={`${place.id}:on`}
                       placeId={place.id}
-                      initialBookmarked
+                      bookmarked
                       compact
                       onUpdate={(nextBookmarked) => {
                         if (!nextBookmarked) {

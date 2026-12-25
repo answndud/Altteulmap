@@ -48,7 +48,7 @@ export type PlacePreviewRecord = {
   district: string;
   latitude: number;
   longitude: number;
-  representativePriceAmount: number;
+  representativePriceAmount: number | null;
   representativePriceLabel: string;
   verificationStatus: "verified" | "unverified";
   lastPriceUpdatedAt: string;

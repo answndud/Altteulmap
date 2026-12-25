@@ -6,6 +6,7 @@ export type {
   AdminPlacePriceDetail,
   AdminPriceItem,
   AdminReport,
+  AdminReportListResponse,
   AdminSession,
   AdminSessionUser,
   ModerationSuggestion,

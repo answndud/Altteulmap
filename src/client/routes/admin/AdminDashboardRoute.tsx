@@ -8,7 +8,7 @@ import { DataBadge } from "@/client/routes/admin/AdminShared";
 import { useAdminData } from "@/client/routes/admin/useAdminData";
 import type {
   AdminListResponse,
-  AdminReport,
+  AdminReportListResponse,
   AdminStats,
   PendingPlace,
   PendingPriceReport,
@@ -19,7 +19,7 @@ export function AdminDashboardRoute() {
     const [places, prices, reports, stats] = await Promise.all([
       fetchJson<AdminListResponse<PendingPlace>>("/api/admin/places"),
       fetchJson<AdminListResponse<PendingPriceReport>>("/api/admin/prices"),
-      fetchJson<AdminListResponse<AdminReport>>("/api/admin/reports"),
+      fetchJson<AdminReportListResponse>("/api/admin/reports?limit=1"),
       fetchJson<AdminStats>("/api/admin/stats"),
     ]);
 
@@ -156,7 +156,7 @@ export function AdminDashboardRoute() {
               />
               <DashboardCard
                 label="신고"
-                value={reports.count}
+                value={reports.statusCounts.open + reports.statusCounts.reviewing}
                 href="/admin/reports"
                 source={reports.source}
                 mock={reports.mock}

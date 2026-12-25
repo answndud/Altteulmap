@@ -91,7 +91,35 @@ Cloudflare 문서의 권장 방식(Access·service token 없이 VPC Service 사�
 
 **새 서버 복구 리허설(2026-11-24, `npm run db:rehearse:restore`)**: 빈 Postgres 17 컨테이너를 새 서버로 삼아 최신 덤프를 복원하고, 앱 role로 붙인 Worker에서 지도·상세 조회까지 확인했다(places 1,000 · price_items 2,489 · price_reports 4,978 · users 2 · migration 22건). 앱 role로는 DDL이 거부됨을 확인했다. 컨테이너 기동부터 읽기 확인까지 **약 6초**(이미지가 로컬에 있는 기준, 다운로드·DNS·Hyperdrive 재지정 시간은 제외). 실제 복구 RTO는 이 6초에 아래 수작업 단계가 더해진다.
 
-복구 순서(role 먼저): 덤프에는 `GRANT ... TO altteulmap_app`이 들어 있어 **role이 없는 새 서버에서 바로 `pg_restore`하면 중간에 실패한다**(리허설에서 재현됨). 따라서 ① 새 서버에 Postgres와 `altteulmap_app` role 생성(`CREATE ROLE altteulmap_app LOGIN PASSWORD ...`) → ② `pg_restore --no-owner` → ③ `deploy/vps/grant-app-role.sh`로 권한과 비밀번호를 Hyperdrive 구성과 맞춤 → ④ 터널·VPC 서비스가 새 서버를 가리키게 하고 Hyperdrive 대상을 교체(`wrangler hyperdrive update <id> --origin-host ... --password ...`) → ⑤ `/api/health?deep=1`의 `database`가 `ok`인지 확인. ④는 Cloudflare 쪽 작업이라 리허설에서 실행하지 않았다.
+### 새 서버 복구 순서
+
+**아래 절차는 새 서버에서 처음부터 끝까지 실행해 보지 않았다.** 리허설로 확인한 것은 덤프 복원·role·앱 조회(①~③)이고, Cloudflare 명령(⑤)은 공식 문서([Custom CA](https://developers.cloudflare.com/workers-vpc/configuration/vpc-services/#custom-ca-and-client-certificates), [Hyperdrive + Workers VPC](https://developers.cloudflare.com/hyperdrive/configuration/connect-to-private-database-vpc/))와 wrangler 도움말로만 확인했다.
+
+새 서버에서는 `pgcerts`가 **CA를 새로 만들기** 때문에, 새 CA를 올리고 VPC Service가 그 CA를 신뢰하도록 바꿔야 Worker가 접속한다. Hyperdrive는 호스트가 아니라 VPC Service ID를 가리키므로 `--origin-host`로 바꾸지 않는다.
+
+1. §1대로 파일을 복사하고 `altteulmap.env`를 채운다(`APP_DB_PASSWORD`·`TUNNEL_TOKEN`은 `.env.vps`의 기존 값을 그대로 쓴다). `docker compose --env-file altteulmap.env -f postgres.yml up -d postgres`
+2. **role을 먼저 만든다.** 덤프에 `GRANT ... TO altteulmap_app`이 있어 role 없이 `pg_restore`하면 중간에 실패한다. 관리자로 `psql`을 열고 `CREATE ROLE altteulmap_app LOGIN;`을 실행한다(비밀번호는 3에서 설정된다).
+   `docker compose --env-file altteulmap.env -f postgres.yml exec postgres psql -U altteulmap_admin -d altteulmap`
+3. 덤프를 복원하고 권한과 비밀번호를 맞춘다.
+   ```bash
+   docker compose --env-file altteulmap.env -f postgres.yml exec -T postgres \
+     pg_restore -U altteulmap_admin -d altteulmap --no-owner --exit-on-error < altteulmap-<시각>.dump
+   ENV_FILE=$PWD/altteulmap.env COMPOSE_FILE=$PWD/postgres.yml ./grant-app-role.sh
+   ```
+4. 기존 서버의 `cloudflared`가 살아 있으면 먼저 중지한다(같은 터널에 두 서버가 붙으면 요청이 나뉜다). 그다음 새 서버에서 `up -d cloudflared`를 실행하고, 새 CA 공개 인증서를 꺼낸다.
+   ```bash
+   docker compose --env-file altteulmap.env -f postgres.yml up -d cloudflared
+   docker compose --env-file altteulmap.env -f postgres.yml exec -T postgres cat /certs/ca.crt > ca.crt
+   ```
+5. 개발 머신(Node 22.12 이상)에서 `ca.crt`를 올리고 VPC Service를 갱신한다. `--certificate-authority`는 wrangler 4.164.0 이상에만 있어 저장소에 설치된 버전 대신 버전을 지정해 실행한다.
+   ```bash
+   npx --yes wrangler@4.164.0 cert upload certificate-authority --ca-cert ./ca.crt --name altteulmap-db-ca-<날짜>
+   npx --yes wrangler@4.164.0 vpc service update <VPC_SERVICE_ID> --name altteulmap-db --type tcp \
+     --tcp-port 5432 --app-protocol postgresql --hostname postgres --tunnel-id <TUNNEL_ID> \
+     --certificate-authority <새 CA ID> --cert-verification-mode verify_full
+   ```
+   `.env.vps`의 `CA_CERT_ID`를 새 값으로 바꾼다. 앱 role 비밀번호를 바꿨다면 Hyperdrive 구성의 비밀번호도 갱신해야 한다(`wrangler hyperdrive update <id> --service-id <VPC_SERVICE_ID> --database altteulmap --user altteulmap_app --password <새 값> --scheme postgresql`).
+6. `GET /api/health?deep=1`의 `database`가 `ok`인지 확인하고, §4의 백업 cron을 다시 등록한다.
 
 ## 5. 지연 (2026-11-23 측정)
 
@@ -103,7 +131,16 @@ VPS는 오스트리아에 있다. 같은 대륙(VPS에서 Worker 호출)에서�
 
 운영 DB에 쓰기 테스트를 하지 않기 위해, 같은 Postgres 컨테이너 안에 **분리된 DB**를 두고 운영과 같은 경로(Tunnel → VPC 서비스 → Hyperdrive)의 별도 Worker로 쓰기·로그인 지연을 잰다(결과: [부하 측정](../../docs/06-성능/결과/2026-11-24-부하-측정.md)).
 
-- **DB·role**: `altteulmap_staging` DB(소유자는 관리자 role)와 DML 전용 role `altteulmap_staging_app`. 최신 덤프에서 스키마와 공개 데이터(장소·가격·카테고리)만 `pg_restore --no-owner --no-acl`로 복원하고 사용자·세션·계정은 복사하지 않았다. role은 `APP_ROLE=altteulmap_staging_app DOCKER_CONTAINER=altteulmap-prod-postgres-1 grant-app-role.sh`로 만들었다. 운영 role(`altteulmap_app`)은 staging DB에 접근할 수 없다.
+- **DB·role**: `altteulmap_staging` DB(소유자는 관리자 role)와 DML 전용 role `altteulmap_staging_app`. 최신 덤프에서 스키마와 공개 데이터(장소·가격·카테고리)만 `pg_restore --no-owner --no-acl`로 복원하고 사용자·세션·계정은 복사하지 않았다. role은 아래처럼 만든다. 호출자가 넘긴 값이 env 파일보다 우선하며, 운영이 아닌 role은 `POSTGRES_DB`와 `APP_DB_PASSWORD`를 직접 넘기지 않으면 거부된다. 비밀번호는 운영과 다른 값을 쓰고, 셸 기록에 남지 않게 `read -rs`로 입력한다. 운영 role(`altteulmap_app`)은 staging DB에 접근할 수 없다.
+
+  ```bash
+  cd ~/altteulmap
+  read -rs APP_DB_PASSWORD && export APP_DB_PASSWORD   # staging role 비밀번호
+  ENV_FILE=$HOME/altteulmap/altteulmap.env DOCKER_CONTAINER=altteulmap-prod-postgres-1 \
+    APP_ROLE=altteulmap_staging_app POSTGRES_DB=altteulmap_staging ./grant-app-role.sh
+  unset APP_DB_PASSWORD
+  ```
+
 - **Hyperdrive**: 기존 VPC 서비스를 재사용하는 별도 설정 `altteulmap-staging-db`(`wrangler hyperdrive create ... --service-id <기존 id> --database altteulmap_staging --user altteulmap_staging_app`).
 - **Worker**: `npm run deploy:staging`이 빌드 산출물의 wrangler 설정에서 이름(`altteulmap-staging`)·Hyperdrive id·vars만 바꿔 배포한다. 운영 Hyperdrive id면 중단한다. `STAGING_SOURCE_DIR`로 다른 커밋(예: 변경 전 코드의 worktree)을 배포할 수 있다. Turnstile은 Cloudflare 공개 테스트 키, `AUTH_SECRET`은 `.env.vps`의 `STAGING_AUTH_SECRET`이다. 비밀값은 `.env.vps`(gitignore)에만 있다.
 - **측정**: `npm run measure:staging`(`ROUNDS`, `ITERS`, `LABEL`)이 k6를 라운드로 나눠 돌리고, 라운드 사이에 `public_write_rate_limits`를 SSH로 비운 뒤 p50/p95를 낸다. 스크립트는 URL에 `staging`이 없으면 실행하지 않는다.

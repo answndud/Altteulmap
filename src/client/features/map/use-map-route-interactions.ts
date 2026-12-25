@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { PlaceReactionUpdate } from "./PlaceDetailSheet";
 import type { PlacePreviewRecord } from "@/features/places/types";
@@ -14,6 +14,9 @@ export function useMapRouteInteractions() {
   const [bookmarkedPlaceIds, setBookmarkedPlaceIds] = useState<Set<string>>(
     () => new Set(),
   );
+
+  // 목록이 늦게 와도 그 사이 사용자가 바꾼 값은 유지한다.
+  const bookmarkChangesRef = useRef(new Map<string, boolean>());
 
   useEffect(() => {
     const controller = new AbortController();
@@ -34,9 +37,16 @@ export function useMapRouteInteractions() {
           return;
         }
 
-        setBookmarkedPlaceIds(
-          new Set(payload.items.map((bookmark) => bookmark.placeId)),
-        );
+        const loaded = new Set(payload.items.map((bookmark) => bookmark.placeId));
+
+        bookmarkChangesRef.current.forEach((bookmarked, placeId) => {
+          if (bookmarked) {
+            loaded.add(placeId);
+          } else {
+            loaded.delete(placeId);
+          }
+        });
+        setBookmarkedPlaceIds(loaded);
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
@@ -54,6 +64,7 @@ export function useMapRouteInteractions() {
   }, []);
 
   const updateBookmark = useCallback((placeId: string, bookmarked: boolean) => {
+    bookmarkChangesRef.current.set(placeId, bookmarked);
     setBookmarkedPlaceIds((current) => {
       const next = new Set(current);
 

@@ -1,5 +1,4 @@
-import "dotenv/config";
-
+import { config } from "dotenv";
 import { eq } from "drizzle-orm";
 
 import { hashPassword } from "../features/auth/password";
@@ -7,6 +6,10 @@ import { categoryGroups } from "../features/categories/catalog";
 import { mockPlaces } from "../features/places/catalog-data";
 import { normalizePriceLabel } from "../features/places/normalization";
 import { mockReports } from "../features/reports/mock-data";
+
+// .env를 읽기 전에 확인한다. 로컬 시드 허용은 실행한 쪽의 환경 변수로만 받는다.
+const allowLocalSeed = process.env.ALLOW_LOCAL_SEED === "1";
+config({ quiet: true });
 
 process.env.USE_MOCK_DATA = "false";
 
@@ -18,13 +21,26 @@ function assertSeedTarget() {
   }
 
   const url = new URL(rawUrl);
-  const isLocal = ["localhost", "127.0.0.1", "::1"].includes(url.hostname);
+  const isLoopback = ["localhost", "127.0.0.1", "::1"].includes(url.hostname);
+  const viaTunnel = process.env.PRODUCTION_VIA_SSH_TUNNEL === "1";
+  const productionConfirmed =
+    process.env.ALLOW_NONLOCAL_SEED === "1" &&
+    process.env.PRODUCTION_SEED_CONFIRM === "I_UNDERSTAND_DESTRUCTIVE_SEED";
 
-  if (
-    !isLocal &&
-    (process.env.ALLOW_NONLOCAL_SEED !== "1" ||
-      process.env.PRODUCTION_SEED_CONFIRM !== "I_UNDERSTAND_DESTRUCTIVE_SEED")
-  ) {
+  if (viaTunnel && allowLocalSeed) {
+    throw new Error(
+      "Refusing to run seed: ALLOW_LOCAL_SEED=1 cannot be combined with PRODUCTION_VIA_SSH_TUNNEL=1. Use npm run db:seed:production for production.",
+    );
+  }
+
+  // loopback은 운영으로 가는 SSH 터널일 수도 있으므로 host만으로는 로컬이라고 판단하지 않는다.
+  if (isLoopback && !viaTunnel) {
+    if (!allowLocalSeed) {
+      throw new Error(
+        "Refusing to run destructive seed without ALLOW_LOCAL_SEED=1. For the local database use npm run db:local:seed.",
+      );
+    }
+  } else if (!productionConfirmed) {
     throw new Error(
       "Refusing to run destructive seed against a non-local database. Use db:seed:production only after its empty-database preflight and explicit confirmation.",
     );
@@ -151,7 +167,17 @@ async function main() {
         ? place.lastPriceUpdatedAt
         : "local-seed";
       const validPriceItems = place.priceItems.filter((item) => item.amount > 0);
-      const validHistory = place.history.filter((entry) => entry.amount > 0);
+      // 최신 가격과 같은 이력(이름·금액·날짜)은 아래에서 최신 가격으로 한 번만 넣는다.
+      const priceKey = (label: string, amount: number, date: string) =>
+        JSON.stringify([normalizePriceLabel(label), amount, date]);
+      const currentPriceKeys = new Set(
+        validPriceItems.map((item) => priceKey(item.label, item.amount, item.reportedAt)),
+      );
+      const validHistory = place.history.filter(
+        (entry) =>
+          entry.amount > 0 &&
+          !currentPriceKeys.has(priceKey(entry.label, entry.amount, entry.recordedAt)),
+      );
       placeInternalIdBySlug.set(place.id, placeId);
 
       await tx.insert(places).values({

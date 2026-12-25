@@ -2,7 +2,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 
 import {
   createSignupHref,
@@ -17,11 +17,16 @@ const errorMessageMap: Record<string, string> = {
   OAuthEmailRequired: "소셜 로그인 계정에서 이메일을 가져오지 못했습니다.",
   OAuthAccountSyncFailed:
     "소셜 로그인 계정을 로컬 사용자와 연결하지 못했습니다.",
+  OAuthPasswordAccountExists:
+    "이미 이메일·비밀번호로 가입된 계정입니다. 이메일과 비밀번호로 로그인해주세요.",
   OAuthSignin: "소셜 로그인 연결에 실패했습니다. 잠시 후 다시 시도해주세요.",
   OAuthCallback:
     "소셜 로그인 처리 중 문제가 발생했습니다. 잠시 후 다시 시도해주세요.",
   default: "로그인 처리에 실패했습니다. 잠시 후 다시 시도해주세요.",
 };
+
+const NETWORK_ERROR_MESSAGE =
+  "요청을 보내지 못했습니다. 네트워크 연결을 확인한 뒤 다시 시도해주세요.";
 
 type CredentialsCallbackResponse = {
   url?: string;
@@ -42,10 +47,42 @@ function getInitialErrorMessage(error: string | null) {
   return errorMessageMap[error] ?? errorMessageMap.default;
 }
 
+type SocialProvider = { id: string; name: string; type: string };
+
+function useSocialProviders() {
+  const [providers, setProviders] = useState<SocialProvider[]>([]);
+
+  useEffect(() => {
+    let active = true;
+
+    fetch("/api/auth/providers", { cache: "no-store" })
+      .then(async (response) =>
+        response.ok
+          ? ((await response.json()) as Record<string, SocialProvider>)
+          : {},
+      )
+      .then((payload) => {
+        if (active) {
+          setProviders(
+            Object.values(payload).filter((provider) => provider.type === "oauth"),
+          );
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return providers;
+}
+
 export function LoginRoute() {
   const [searchParams] = useSearchParams();
   const callbackUrl = normalizeCallbackUrl(searchParams.get("callbackUrl"));
   const signupHref = createSignupHref(callbackUrl);
+  const socialProviders = useSocialProviders();
   const [message, setMessage] = useState(
     getInitialErrorMessage(searchParams.get("error")),
   );
@@ -66,39 +103,43 @@ export function LoginRoute() {
   async function onSubmit(values: LoginFormValues) {
     startTransition(async () => {
       setMessage("");
-      const csrfResponse = await fetch("/api/auth/csrf", { cache: "no-store" });
-      const csrfPayload = (await csrfResponse.json().catch(() => null)) as
-        | { csrfToken?: string }
-        | null;
-      if (!csrfResponse.ok || !csrfPayload?.csrfToken) {
-        setMessage("로그인 보안 확인을 준비하지 못했습니다. 다시 시도해주세요.");
-        return;
+      try {
+        const csrfResponse = await fetch("/api/auth/csrf", { cache: "no-store" });
+        const csrfPayload = (await csrfResponse.json().catch(() => null)) as
+          | { csrfToken?: string }
+          | null;
+        if (!csrfResponse.ok || !csrfPayload?.csrfToken) {
+          setMessage("로그인 보안 확인을 준비하지 못했습니다. 다시 시도해주세요.");
+          return;
+        }
+        const body = new URLSearchParams({
+          csrfToken: csrfPayload.csrfToken,
+          email: values.email,
+          password: values.password,
+          callbackUrl,
+          json: "true",
+        });
+        const response = await fetch("/api/auth/callback/credentials", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body,
+        });
+        const result =
+          (await response
+            .json()
+            .catch(() => null)) as CredentialsCallbackResponse | null;
+        if (!response.ok) {
+          const errorUrl = result?.url
+            ? new URL(result.url, window.location.origin)
+            : null;
+          const error = errorUrl?.searchParams.get("error");
+          setMessage(errorMessageMap[error ?? ""] ?? errorMessageMap.default);
+          return;
+        }
+        window.location.assign(result?.url ?? callbackUrl);
+      } catch {
+        setMessage(NETWORK_ERROR_MESSAGE);
       }
-      const body = new URLSearchParams({
-        csrfToken: csrfPayload.csrfToken,
-        email: values.email,
-        password: values.password,
-        callbackUrl,
-        json: "true",
-      });
-      const response = await fetch("/api/auth/callback/credentials", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body,
-      });
-      const result =
-        (await response
-          .json()
-          .catch(() => null)) as CredentialsCallbackResponse | null;
-      if (!response.ok) {
-        const errorUrl = result?.url
-          ? new URL(result.url, window.location.origin)
-          : null;
-        const error = errorUrl?.searchParams.get("error");
-        setMessage(errorMessageMap[error ?? ""] ?? errorMessageMap.default);
-        return;
-      }
-      window.location.assign(result?.url ?? callbackUrl);
     });
   }
 
@@ -174,8 +215,21 @@ export function LoginRoute() {
               {isPending ? "로그인 중..." : "로그인"}
             </button>
 
+            {socialProviders.length > 0 ? (
+              <div className="grid gap-2">
+                {socialProviders.map((provider) => (
+                  <a
+                    key={provider.id}
+                    href={`/api/auth/signin/${provider.id}?${new URLSearchParams({ callbackUrl })}`}
+                    className="altteulmap-button border border-[var(--altteul-surface-border-strong)] bg-[var(--altteul-bg-surface)] px-5 py-3 text-center text-sm font-medium text-[var(--altteul-text-secondary)]"
+                  >
+                    {provider.name}로 로그인
+                  </a>
+                ))}
+              </div>
+            ) : null}
+
             <div className="grid gap-2 rounded-2xl border border-[var(--altteul-surface-border)] bg-[var(--altteul-bg-subtle)] px-4 py-3 text-xs leading-5 text-[var(--altteul-text-tertiary)]">
-              <p>이메일 로그인과 카카오/네이버 소셜 로그인을 지원합니다.</p>
               <p>로그인 후 저장한 장소와 운영자 권한을 계정에 맞게 이용할 수 있습니다.</p>
             </div>
 

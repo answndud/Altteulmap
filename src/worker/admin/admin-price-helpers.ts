@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql, type AnyColumn, type SQL } from "drizzle-orm";
 
 import { places, priceItems } from "@/db/schema";
 import type {
@@ -6,6 +6,7 @@ import type {
   ModerationSuggestion,
 } from "@/shared/admin-contracts";
 import { getWorkerDb } from "@/worker/db";
+import { DomainError } from "@/worker/http/api-error";
 import { parseModerationSuggestion } from "@/worker/admin/moderation-suggestion-validation";
 
 type WorkerDb = ReturnType<typeof getWorkerDb>;
@@ -111,6 +112,7 @@ export async function refreshWorkerPlacePricingSummary(
   db: WorkerDbExecutor,
   placeId: string,
   changedAt: Date,
+  lastPriceUpdatedAt: Date | SQL = changedAt,
 ) {
   const currentPriceItems = await db
     .select({
@@ -132,7 +134,7 @@ export async function refreshWorkerPlacePricingSummary(
         representativePriceAmount: null,
         representativePriceLabel: null,
         verifiedPriceItemCount: 0,
-        lastPriceUpdatedAt: changedAt,
+        lastPriceUpdatedAt,
         updatedAt: changedAt,
       })
       .where(eq(places.id, placeId));
@@ -169,30 +171,34 @@ export async function refreshWorkerPlacePricingSummary(
       representativePriceAmount: representativeItem.amount,
       representativePriceLabel: representativeItem.label,
       verifiedPriceItemCount,
-      lastPriceUpdatedAt: changedAt,
+      lastPriceUpdatedAt,
       updatedAt: changedAt,
     })
     .where(eq(places.id, placeId));
 }
 
-export async function lockWorkerPriceReportModerationGroup(
-  db: WorkerDbExecutor,
-  input: { placeId: string; normalizedLabel: string },
-) {
-  await db.execute(sql`
-    select pg_advisory_xact_lock(
-      hashtextextended(${`${input.placeId}:${input.normalizedLabel}`}, 0)
-    )
-  `);
+/** lock_timeout(55P03)은 DB 장애가 아니라 같은 장소의 변경이 겹친 것이므로 409로 답한다. */
+export function rethrowPlaceBusy(error: unknown): never {
+  let current = error;
+
+  // drizzle은 원래 오류를 cause에 담아 감싼다.
+  for (let depth = 0; depth < 5 && current && typeof current === "object"; depth += 1) {
+    const { code, cause } = current as { code?: unknown; cause?: unknown };
+
+    if (code === "55P03") {
+      throw new DomainError(
+        "CONFLICT",
+        "같은 장소의 다른 변경을 처리하고 있습니다. 잠시 후 다시 시도해주세요.",
+      );
+    }
+
+    current = cause;
+  }
+
+  throw error;
 }
 
-export async function lockWorkerPriceReportModerationReport(
-  db: WorkerDbExecutor,
-  reportId: string,
-) {
-  await db.execute(sql`
-    select pg_advisory_xact_lock(
-      hashtextextended(${reportId}, 0)
-    )
-  `);
+// price_items와 장소 가격 요약을 바꾸는 모든 transaction은 이 장소 잠금을 가장 먼저 잡는다.
+export function placePricingLock(placeId: AnyColumn) {
+  return sql`pg_advisory_xact_lock(hashtextextended(${placeId}::text, 0))`;
 }

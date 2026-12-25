@@ -28,31 +28,36 @@ function getStagedFileContent(filePath) {
   return execFileSync("git", ["show", `:${filePath}`], {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "ignore"],
+    // 수집 데이터처럼 기본 버퍼(1MiB)를 넘는 파일도 읽는다.
+    maxBuffer: 64 * 1024 * 1024,
   });
 }
 
 const stagedFiles = getStagedFiles();
-const codeFiles = stagedFiles.filter(
-  (filePath) =>
-    codeFilePattern.test(filePath) && !filePath.startsWith("scripts/git-hooks/"),
-);
-
-if (codeFiles.length === 0) {
+if (stagedFiles.length === 0) {
   process.exit(0);
 }
 
 let hasBlockingIssue = false;
 let hasWarning = false;
 
-for (const filePath of codeFiles) {
+// 비밀값 검사는 모든 텍스트 파일, debugger·console.log 검사는 코드 파일만 본다.
+for (const filePath of stagedFiles) {
   const content = getStagedFileContent(filePath);
+
+  if (content.includes("\0")) {
+    continue;
+  }
+
+  const isCode =
+    codeFilePattern.test(filePath) && !filePath.startsWith("scripts/git-hooks/");
   const lines = content.split("\n");
 
   lines.forEach((line, index) => {
     const lineNumber = index + 1;
     const trimmed = line.trim();
 
-    if (/^\s*debugger\b/.test(line) && !trimmed.startsWith("//")) {
+    if (isCode && /^\s*debugger\b/.test(line) && !trimmed.startsWith("//")) {
       console.error(
         `[pre-commit] debugger statement found: ${filePath}:${lineNumber}`,
       );
@@ -60,6 +65,7 @@ for (const filePath of codeFiles) {
     }
 
     if (
+      isCode &&
       /\bconsole\.log\s*\(/.test(line) &&
       !trimmed.startsWith("//") &&
       !trimmed.startsWith("*")
