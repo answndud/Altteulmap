@@ -2,7 +2,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 
 import {
   createSignupHref,
@@ -47,10 +47,42 @@ function getInitialErrorMessage(error: string | null) {
   return errorMessageMap[error] ?? errorMessageMap.default;
 }
 
+type SocialProvider = { id: string; name: string; type: string };
+
+function useSocialProviders() {
+  const [providers, setProviders] = useState<SocialProvider[]>([]);
+
+  useEffect(() => {
+    let active = true;
+
+    fetch("/api/auth/providers", { cache: "no-store" })
+      .then(async (response) =>
+        response.ok
+          ? ((await response.json()) as Record<string, SocialProvider>)
+          : {},
+      )
+      .then((payload) => {
+        if (active) {
+          setProviders(
+            Object.values(payload).filter((provider) => provider.type === "oauth"),
+          );
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return providers;
+}
+
 export function LoginRoute() {
   const [searchParams] = useSearchParams();
   const callbackUrl = normalizeCallbackUrl(searchParams.get("callbackUrl"));
   const signupHref = createSignupHref(callbackUrl);
+  const socialProviders = useSocialProviders();
   const [message, setMessage] = useState(
     getInitialErrorMessage(searchParams.get("error")),
   );
@@ -183,8 +215,21 @@ export function LoginRoute() {
               {isPending ? "로그인 중..." : "로그인"}
             </button>
 
+            {socialProviders.length > 0 ? (
+              <div className="grid gap-2">
+                {socialProviders.map((provider) => (
+                  <a
+                    key={provider.id}
+                    href={`/api/auth/signin/${provider.id}?${new URLSearchParams({ callbackUrl })}`}
+                    className="altteulmap-button border border-[var(--altteul-surface-border-strong)] bg-[var(--altteul-bg-surface)] px-5 py-3 text-center text-sm font-medium text-[var(--altteul-text-secondary)]"
+                  >
+                    {provider.name}로 로그인
+                  </a>
+                ))}
+              </div>
+            ) : null}
+
             <div className="grid gap-2 rounded-2xl border border-[var(--altteul-surface-border)] bg-[var(--altteul-bg-subtle)] px-4 py-3 text-xs leading-5 text-[var(--altteul-text-tertiary)]">
-              <p>이메일 로그인과 카카오/네이버 소셜 로그인을 지원합니다.</p>
               <p>로그인 후 저장한 장소와 운영자 권한을 계정에 맞게 이용할 수 있습니다.</p>
             </div>
 
