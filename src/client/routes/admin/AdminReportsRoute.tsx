@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { fetchJson } from "@/client/routes/admin/api";
@@ -7,18 +7,29 @@ import { AdminFrame } from "@/client/routes/admin/AdminFrame";
 import { AdminAiReviewPanel, DataBadge, EmptyPanel } from "@/client/routes/admin/AdminShared";
 import { reportReasonMap, reportStatusMap } from "@/client/routes/admin/labels";
 import { useAdminData } from "@/client/routes/admin/useAdminData";
-import type { AdminActionResult, AdminListResponse, AdminReport } from "@/client/routes/admin/types";
+import type {
+  AdminActionResult,
+  AdminReport,
+  AdminReportListResponse,
+} from "@/client/routes/admin/types";
 
 export function AdminReportsRoute() {
   const [version, setVersion] = useState(0);
   const [params] = useSearchParams();
   const statusFilter = params.get("status") ?? "all";
+  const page = Math.max(1, Math.floor(Number(params.get("page")) || 1));
   const loadReports = useCallback(
     () => {
       void version;
-      return fetchJson<AdminListResponse<AdminReport>>("/api/admin/reports");
+      const query = new URLSearchParams({ page: String(page) });
+
+      if (statusFilter !== "all") {
+        query.set("status", statusFilter);
+      }
+
+      return fetchJson<AdminReportListResponse>(`/api/admin/reports?${query}`);
     },
-    [version],
+    [page, statusFilter, version],
   );
   const state = useAdminData(loadReports);
 
@@ -30,23 +41,24 @@ export function AdminReportsRoute() {
     >
       <AdminAccessGate state={state}>
         {(data) => {
-          const filteredItems =
-            statusFilter === "all"
-              ? data.items
-              : data.items.filter((item) => item.status === statusFilter);
+          const pageHref = (next: number) => {
+            const query = new URLSearchParams(params);
+            query.set("page", String(next));
+            return `/admin/reports?${query}`;
+          };
 
           return (
             <div className="grid gap-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <DataBadge source={data.source} mock={data.mock} />
                 <span className="altteulmap-badge border-[var(--altteul-surface-border)] bg-[var(--altteul-bg-surface)] text-[var(--altteul-text-secondary)]">
-                  {filteredItems.length} / {data.count}건
+                  {data.returnedCount} / {data.count}건
                 </span>
               </div>
-              <ReportFilterBar items={data.items} active={statusFilter} />
+              <ReportFilterBar statusCounts={data.statusCounts} active={statusFilter} />
               <div className="grid gap-4" data-testid="admin-report-list">
-                {filteredItems.length > 0 ? (
-                  filteredItems.map((report) => (
+                {data.items.length > 0 ? (
+                  data.items.map((report) => (
                     <ReportCard
                       key={report.id}
                       report={report}
@@ -58,6 +70,17 @@ export function AdminReportsRoute() {
                   <EmptyPanel message="해당 상태의 신고가 없습니다." />
                 )}
               </div>
+              {data.count > data.limit ? (
+                <nav className="flex items-center gap-3 text-sm text-[var(--altteul-text-secondary)]">
+                  {data.page > 1 ? <Link to={pageHref(data.page - 1)}>이전</Link> : null}
+                  <span>
+                    {data.page} / {Math.ceil(data.count / data.limit)} 쪽
+                  </span>
+                  {data.page * data.limit < data.count ? (
+                    <Link to={pageHref(data.page + 1)}>다음</Link>
+                  ) : null}
+                </nav>
+              ) : null}
             </div>
           );
         }}
@@ -67,22 +90,16 @@ export function AdminReportsRoute() {
 }
 
 function ReportFilterBar({
-  items,
+  statusCounts,
   active,
 }: {
-  items: AdminReport[];
+  statusCounts: AdminReportListResponse["statusCounts"];
   active: string;
 }) {
-  const counts = useMemo(
-    () => ({
-      all: items.length,
-      open: items.filter((item) => item.status === "open").length,
-      reviewing: items.filter((item) => item.status === "reviewing").length,
-      resolved: items.filter((item) => item.status === "resolved").length,
-      dismissed: items.filter((item) => item.status === "dismissed").length,
-    }),
-    [items],
-  );
+  const counts = {
+    ...statusCounts,
+    all: Object.values(statusCounts).reduce((sum, value) => sum + value, 0),
+  };
   const filters = [
     { value: "all", label: "전체" },
     { value: "open", label: reportStatusMap.open },
