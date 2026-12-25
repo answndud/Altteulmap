@@ -177,7 +177,6 @@ export async function refreshWorkerPlacePricingSummary(
     .where(eq(places.id, placeId));
 }
 
-// price_items와 장소 가격 요약을 바꾸는 모든 transaction은 이 장소 잠금을 가장 먼저 잡는다.
 /** lock_timeout(55P03)은 DB 장애가 아니라 같은 장소의 변경이 겹친 것이므로 409로 답한다. */
 export function rethrowPlaceBusy(error: unknown): never {
   let current = error;
@@ -199,6 +198,7 @@ export function rethrowPlaceBusy(error: unknown): never {
   throw error;
 }
 
+// price_items와 장소 가격 요약을 바꾸는 모든 transaction은 이 장소 잠금을 가장 먼저 잡는다.
 export function placePricingLock(placeId: AnyColumn) {
   return sql`pg_advisory_xact_lock(hashtextextended(${placeId}::text, 0))`;
 }

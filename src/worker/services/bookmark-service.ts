@@ -4,6 +4,7 @@ import {
   type WorkerDatabaseBindings,
 } from "@/worker/db";
 import { DomainError } from "@/worker/http/api-error";
+import { describeErrorForLog } from "@/worker/http/errors";
 import {
   listDatabaseBookmarks,
   setDatabaseBookmark,
@@ -65,7 +66,7 @@ async function withDatabase<T>(
       throw error;
     }
 
-    console.error(`Failed to ${label}.`, error);
+    console.error(`Failed to ${label}.`, describeErrorForLog(error));
     throw new DomainError("DATABASE_UNAVAILABLE", `${label} 처리에 실패했습니다.`);
   }
 }

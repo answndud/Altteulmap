@@ -26,6 +26,7 @@ import {
   type AdminStats,
 } from "@/worker/admin/admin-stats-repository";
 import { DomainError } from "@/worker/http/api-error";
+import { describeErrorForLog } from "@/worker/http/errors";
 import { selectBackend } from "@/worker/services/backend";
 
 type AdminUser = { id: string };
@@ -75,7 +76,7 @@ async function inDatabase<T>(
       throw error;
     }
 
-    console.error(`Failed to ${label}.`, error);
+    console.error(`Failed to ${label}.`, describeErrorForLog(error));
     throw new DomainError("DATABASE_UNAVAILABLE", `${label}에 실패했습니다.`);
   }
 }
