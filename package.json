@@ -67,6 +67,7 @@
     "cf:clean": "rm -rf dist .wrangler",
     "clean:artifacts": "rm -rf dist .wrangler test-results playwright-report tsconfig.tsbuildinfo",
     "db:generate": "drizzle-kit generate",
+    "db:check:drift": "node scripts/check-migration-drift.mjs",
     "db:check:production": "node scripts/check-production-db.mjs",
     "db:check:contract": "node scripts/check-database-contract.mjs",
     "db:rehearse:backup": "node scripts/backup-restore-rehearsal.mjs",
