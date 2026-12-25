@@ -91,33 +91,6 @@ function assertCookieAttributes(cookie, label) {
   }
 }
 
-function mergeCookieHeader(cookieHeader, setCookies) {
-  const jar = new Map();
-
-  for (const pair of cookieHeader.split(";").map((part) => part.trim()).filter(Boolean)) {
-    const parsedPair = parseCookiePair(pair);
-
-    if (parsedPair) {
-      jar.set(parsedPair.name, parsedPair.value);
-    }
-  }
-
-  for (const setCookie of setCookies.map(parseSetCookie).filter(Boolean)) {
-    const hasExpired =
-      setCookie.attributes.includes("max-age=0") ||
-      setCookie.attributes.some((attribute) => attribute.startsWith("expires=thu, 01 jan 1970")) ||
-      setCookie.value === "";
-
-    if (hasExpired) {
-      jar.delete(setCookie.name);
-    } else {
-      jar.set(setCookie.name, setCookie.value);
-    }
-  }
-
-  return [...jar.entries()].map(([name, value]) => `${name}=${value}`).join("; ");
-}
-
 async function expectRedirectToHost(pathname, expectedHost, label) {
   const response = await request(pathname);
 
@@ -211,6 +184,28 @@ function expectDeepHealth(payload) {
   }
 }
 
+async function submitCredentials(role, email, password, callbackUrl) {
+  const csrfResponse = await request("/api/auth/csrf");
+  if (!csrfResponse.ok) {
+    throw new Error(`${role} credentials csrf returned ${csrfResponse.status}`);
+  }
+
+  const { csrfToken } = (await csrfResponse.json()) ?? {};
+
+  if (!csrfToken) {
+    throw new Error(`${role} credentials csrf token was missing`);
+  }
+
+  return request("/api/auth/callback/credentials", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      Cookie: createCookieHeader(extractCookies(csrfResponse.headers)),
+    },
+    body: new URLSearchParams({ csrfToken, email, password, callbackUrl, json: "true" }),
+  });
+}
+
 async function runOptionalCredentialsSmoke() {
   const adminEmail = process.env.SMOKE_ADMIN_EMAIL;
   const adminPassword = process.env.SMOKE_ADMIN_PASSWORD;
@@ -227,34 +222,7 @@ async function runOptionalCredentialsSmoke() {
     return;
   }
 
-  const csrfResponse = await request("/api/auth/csrf");
-  if (!csrfResponse.ok) {
-    throw new Error(`credentials csrf returned ${csrfResponse.status}`);
-  }
-
-  const csrfPayload = await csrfResponse.json();
-  const csrfCookies = extractCookies(csrfResponse.headers);
-  const csrfToken = csrfPayload?.csrfToken;
-
-  if (!csrfToken) {
-    throw new Error("credentials csrf token was missing");
-  }
-
-  const body = new URLSearchParams({
-    csrfToken,
-    email: adminEmail,
-    password: adminPassword,
-    callbackUrl: "/admin",
-    json: "true",
-  });
-  const loginResponse = await request("/api/auth/callback/credentials", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-      Cookie: createCookieHeader(csrfCookies),
-    },
-    body,
-  });
+  const loginResponse = await submitCredentials("admin", adminEmail, adminPassword, "/admin");
 
   if (!loginResponse.ok) {
     throw new Error(`admin credentials login returned ${loginResponse.status}`);
@@ -370,42 +338,13 @@ async function runOptionalCredentialsSmoke() {
     return;
   }
 
-  const userCsrfResponse = await request("/api/auth/csrf");
-  if (!userCsrfResponse.ok) {
-    throw new Error(`user credentials csrf returned ${userCsrfResponse.status}`);
-  }
-
-  const userCsrfPayload = await userCsrfResponse.json();
-  const userCsrfCookies = extractCookies(userCsrfResponse.headers);
-  const userCsrfToken = userCsrfPayload?.csrfToken;
-
-  if (!userCsrfToken) {
-    throw new Error("user credentials csrf token was missing");
-  }
-
-  const userLoginResponse = await request("/api/auth/callback/credentials", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-      Cookie: createCookieHeader(userCsrfCookies),
-    },
-    body: new URLSearchParams({
-      csrfToken: userCsrfToken,
-      email: userEmail,
-      password: userPassword,
-      callbackUrl: "/bookmarks",
-      json: "true",
-    }),
-  });
+  const userLoginResponse = await submitCredentials("user", userEmail, userPassword, "/bookmarks");
 
   if (!userLoginResponse.ok) {
     throw new Error(`user credentials login returned ${userLoginResponse.status}`);
   }
 
-  const userCookieHeader = mergeCookieHeader(
-    createCookieHeader(userCsrfCookies),
-    extractCookies(userLoginResponse.headers),
-  );
+  const userCookieHeader = createCookieHeader(extractCookies(userLoginResponse.headers));
   const userSessionResponse = await request("/api/auth/session", {
     headers: { Cookie: userCookieHeader },
   });

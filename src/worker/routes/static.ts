@@ -5,15 +5,11 @@ import { getFilteredPlaces } from "@/features/places/queries";
 import { isWorkerMockDataEnabled, type WorkerDatabaseBindings } from "@/worker/db";
 import { listSitemapPlaces } from "@/worker/places/sitemap-repository";
 import { createWorkerErrorResponse } from "@/worker/http/errors";
-import { applySecurityHeaders } from "@/worker/http/security-headers";
+import { getOrigin } from "@/worker/http/urls";
 
 type StaticBindings = WorkerDatabaseBindings & {
   ASSETS: AssetFetcher;
   SITE_URL?: string;
-};
-
-type StaticRouteDependencies = {
-  getOrigin(request: Request, siteUrl?: string): string;
 };
 
 function textResponse(
@@ -31,10 +27,9 @@ function textResponse(
 
 export function registerStaticRoutes(
   app: Hono<{ Bindings: StaticBindings; Variables: { requestId: string } }>,
-  dependencies: StaticRouteDependencies,
 ) {
   app.get("/robots.txt", (c) => {
-    const origin = dependencies.getOrigin(c.req.raw, c.env.SITE_URL);
+    const origin = getOrigin(c.req.raw, c.env.SITE_URL);
 
     return textResponse(
       [
@@ -71,7 +66,7 @@ export function registerStaticRoutes(
   );
 
   app.get("/sitemap.xml", async (c) => {
-    const origin = dependencies.getOrigin(c.req.raw, c.env.SITE_URL);
+    const origin = getOrigin(c.req.raw, c.env.SITE_URL);
     const staticPaths = ["/", "/submit", "/report", "/login", "/signup"];
     const placeEntries = isWorkerMockDataEnabled(c.env)
       ? getFilteredPlaces()
@@ -112,11 +107,8 @@ export function registerStaticRoutes(
       code: "NOT_FOUND",
       message: "없는 API 경로입니다.",
       requestId: c.get("requestId"),
-      headers: { "cache-control": "no-store, max-age=0" },
     }),
   );
 
-  app.notFound(async (c) =>
-    applySecurityHeaders(await c.env.ASSETS.fetch(c.req.raw), c.req.raw),
-  );
+  app.notFound((c) => c.env.ASSETS.fetch(c.req.raw));
 }

@@ -16,7 +16,7 @@ import {
   type PlaceSubmissionFormInput,
   type PlaceSubmissionFormValues,
   MAX_SUBMISSION_PRICE_ITEMS,
-  placeSubmissionFormSchema,
+  placeSubmissionSchema,
 } from "@/features/submission/schema";
 import { getRateLimitFeedbackMessage } from "@/lib/rate-limit-feedback";
 
@@ -47,7 +47,7 @@ export function PlaceSubmitForm() {
     undefined,
     PlaceSubmissionFormValues
   >({
-    resolver: zodResolver(placeSubmissionFormSchema),
+    resolver: zodResolver(placeSubmissionSchema),
     defaultValues,
   });
 

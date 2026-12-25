@@ -26,11 +26,6 @@ type TelemetryVariables = {
   requestId: string;
 };
 
-type TelemetryRouteDependencies = {
-  noStoreHeaders: Record<string, string>;
-  runWorkerDatabaseRoute<T>(env: TelemetryBindings, load: () => Promise<T>): Promise<T>;
-};
-
 const PLACE_SHARE_SOURCES = [
   "detail",
   "detail_sheet",
@@ -60,7 +55,6 @@ export function registerTelemetryRoutes(
     Bindings: TelemetryBindings;
     Variables: TelemetryVariables;
   }>,
-  dependencies: TelemetryRouteDependencies,
 ) {
   app.post("/api/telemetry/visit", async (c) => {
     const actor = getWorkerPublicWriteActor(
@@ -80,8 +74,7 @@ export function registerTelemetryRoutes(
             ok: false,
             message: "방문 이벤트 입력값을 읽지 못했습니다.",
           },
-          400,
-          dependencies.noStoreHeaders,
+          400
         ),
         c.req.raw,
         actor,
@@ -98,8 +91,7 @@ export function registerTelemetryRoutes(
             message: "방문 이벤트 입력값 검증에 실패했습니다.",
             error: parsed.error.flatten(),
           },
-          400,
-          dependencies.noStoreHeaders,
+          400
         ),
         c.req.raw,
         actor,
@@ -109,14 +101,12 @@ export function registerTelemetryRoutes(
     try {
       // IP를 알 수 없는 요청(로컬·테스트)은 한 버킷에 묶지 않고 건너뛴다.
       const rateLimit = actor.ip
-        ? await dependencies.runWorkerDatabaseRoute(c.env, () =>
-            consumeWorkerPersistentRateLimit(c.env, "telemetryVisit", {
+        ? await consumeWorkerPersistentRateLimit(c.env, "telemetryVisit", {
               ...actor,
               user: null,
               key: `ip:${actor.ip}`,
               ip: null,
-            }),
-          )
+            })
         : null;
 
       if (rateLimit && !rateLimit.ok) {
@@ -126,14 +116,12 @@ export function registerTelemetryRoutes(
             code: "RATE_LIMITED",
             message: "방문 이벤트 요청이 너무 많습니다.",
             requestId: c.get("requestId"),
-            headers: dependencies.noStoreHeaders,
           }),
           rateLimit,
         );
       }
 
-      const result = await dependencies.runWorkerDatabaseRoute(c.env, () =>
-        recordWorkerVisitActivity(c.env, {
+      const result = await recordWorkerVisitActivity(c.env, {
           actorKey: actor.key,
           entryRef: parsed.data.ref ?? null,
           entrySource: parsed.data.source ?? null,
@@ -141,8 +129,7 @@ export function registerTelemetryRoutes(
           scope: parsed.data.scope,
           userId: actor.user?.id ?? null,
           visitorId: actor.visitorId,
-        }),
-      );
+        });
 
       return applyWorkerWriteHeaders(
         c.json(
@@ -150,9 +137,7 @@ export function registerTelemetryRoutes(
             ok: true,
             tracked: result.tracked,
             source: result.source,
-          },
-          200,
-          dependencies.noStoreHeaders,
+          }
         ),
         c.req.raw,
         actor,
@@ -165,9 +150,7 @@ export function registerTelemetryRoutes(
       ) {
         return applyWorkerWriteHeaders(
           c.json(
-            { ok: true, tracked: false, source: "database" },
-            200,
-            dependencies.noStoreHeaders,
+            { ok: true, tracked: false, source: "database" }
           ),
           c.req.raw,
           actor,
@@ -187,8 +170,7 @@ export function registerTelemetryRoutes(
             ok: false,
             message: "방문 이벤트를 기록하지 못했습니다.",
           },
-          500,
-          dependencies.noStoreHeaders,
+          500
         ),
         c.req.raw,
         actor,

@@ -15,16 +15,14 @@ import { appendCookie } from "@/worker/http/cookies";
 import { getOrigin, normalizeCallbackUrl } from "@/worker/http/urls";
 import type {
   AuthBindings,
-  AuthRouteDependencies,
 } from "@/worker/routes/auth-support";
 import {
-  applyAuthRateLimitHeaders,
   consumeAuthRateLimit,
 } from "@/worker/routes/auth-support";
+import { applyRateLimitHeaders } from "@/lib/rate-limit";
 
 export function registerAuthCredentialsRoutes(
   app: Hono<{ Bindings: AuthBindings; Variables: { requestId: string } }>,
-  dependencies: AuthRouteDependencies<AuthBindings>,
 ) {
   app.post("/api/auth/callback/credentials", async (c) => {
     const contentType = c.req.header("content-type") ?? "";
@@ -44,21 +42,19 @@ export function registerAuthCredentialsRoutes(
         return c.redirect(errorUrl);
       }
 
-      return c.json({ url: errorUrl }, 403, dependencies.noStoreHeaders);
+      return c.json({ url: errorUrl }, 403);
     }
     const rateLimit = await consumeAuthRateLimit(
       c.env,
       "authLogin",
       c.req.raw,
-      email.trim().toLowerCase(),
-      dependencies.runWorkerDatabaseRoute,
+      email.trim().toLowerCase()
     );
     if (!rateLimit.ok) {
-      return applyAuthRateLimitHeaders(
+      return applyRateLimitHeaders(
         c.json(
           { ok: false, message: "로그인 시도가 너무 많습니다. 잠시 후 다시 시도해주세요." },
-          429,
-          dependencies.noStoreHeaders,
+          429
         ),
         rateLimit,
       );
@@ -67,10 +63,7 @@ export function registerAuthCredentialsRoutes(
       typeof body.callbackUrl === "string" ? body.callbackUrl : "/",
       origin,
     );
-    const credentialsResult = await dependencies.runWorkerDatabaseRoute(
-      c.env,
-      () => verifyWorkerCredentials(c.env, email, password),
-    );
+    const credentialsResult = await verifyWorkerCredentials(c.env, email, password);
 
     if (credentialsResult.status === "unavailable") {
       const errorUrl = `${origin}/api/auth/error?error=DatabaseUnavailable&provider=credentials`;
@@ -79,7 +72,7 @@ export function registerAuthCredentialsRoutes(
         return c.redirect(errorUrl);
       }
 
-      return c.json({ url: errorUrl }, 503, dependencies.noStoreHeaders);
+      return c.json({ url: errorUrl }, 503);
     }
 
     const user = credentialsResult.status === "ok" ? credentialsResult.user : null;
@@ -91,15 +84,13 @@ export function registerAuthCredentialsRoutes(
         return c.redirect(errorUrl);
       }
 
-      return c.json({ url: errorUrl }, 401, dependencies.noStoreHeaders);
+      return c.json({ url: errorUrl }, 401);
     }
 
-    const session = await dependencies.runWorkerDatabaseRoute(c.env, () =>
-      issueSession(c.env, user),
-    );
+    const session = await issueSession(c.env, user);
     const redirectUrl = new URL(callbackUrl, origin).toString();
     const response = shouldReturnJson
-      ? c.json({ url: callbackUrl }, 200, dependencies.noStoreHeaders)
+      ? c.json({ url: callbackUrl })
       : c.redirect(redirectUrl);
 
     appendCookie(response, c.req.raw, {
@@ -127,8 +118,7 @@ export function registerAuthCredentialsRoutes(
           item: null,
           error: parsed.error.flatten(),
         },
-        400,
-        dependencies.noStoreHeaders,
+        400
       );
     }
 
@@ -136,23 +126,19 @@ export function registerAuthCredentialsRoutes(
       c.env,
       "authSignup",
       c.req.raw,
-      parsed.data.email.trim().toLowerCase(),
-      dependencies.runWorkerDatabaseRoute,
+      parsed.data.email.trim().toLowerCase()
     );
     if (!rateLimit.ok) {
-      return applyAuthRateLimitHeaders(
+      return applyRateLimitHeaders(
         c.json(
           { ok: false, message: "회원가입 요청이 너무 많습니다. 잠시 후 다시 시도해주세요." },
-          429,
-          dependencies.noStoreHeaders,
+          429
         ),
         rateLimit,
       );
     }
 
-    const result = await dependencies.runWorkerDatabaseRoute(c.env, () =>
-      createWorkerCredentialsUser(c.env, parsed.data),
-    );
+    const result = await createWorkerCredentialsUser(c.env, parsed.data);
     const status = result.ok
       ? 201
       : result.code === "EMAIL_TAKEN"
@@ -161,6 +147,6 @@ export function registerAuthCredentialsRoutes(
           ? 503
           : 500;
 
-    return c.json(result, status, dependencies.noStoreHeaders);
+    return c.json(result, status);
   });
 }

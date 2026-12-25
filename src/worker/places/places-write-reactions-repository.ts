@@ -5,19 +5,7 @@ import { DomainError } from "@/worker/http/api-error";
 import { getWorkerDb, type WorkerDatabaseBindings } from "@/worker/db";
 import type { WorkerPublicWriteActor } from "@/worker/abuse/public-write-actor";
 
-function getReactionActorKey(actor: WorkerPublicWriteActor) {
-  if (actor.user?.id) {
-    return `user:${actor.user.id}`;
-  }
-
-  if (actor.visitorId) {
-    return `visitor:${actor.visitorId}`;
-  }
-
-  return null;
-}
-
-function getPlaceReactionMessage(reaction: PlaceReactionType | null) {
+export function getPlaceReactionMessage(reaction: PlaceReactionType | null) {
   if (reaction === "like") {
     return "좋아요를 남겼습니다.";
   }
@@ -90,7 +78,7 @@ export async function setDatabasePlaceReaction(
   reaction: PlaceReactionType | null,
   actor: WorkerPublicWriteActor,
 ) {
-  if (!getReactionActorKey(actor)) {
+  if (!actor.user?.id && !actor.visitorId) {
     throw new DomainError("BAD_REQUEST", "반응 대상을 확인하지 못했습니다.");
   }
 

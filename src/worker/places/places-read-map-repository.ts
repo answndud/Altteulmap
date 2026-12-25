@@ -39,7 +39,6 @@ import {
   toPlacePreviewRecords,
 } from "@/worker/places/places-read-mappers";
 import {
-  getBoundsFromPlaces,
   getCappedMapListItems,
   getClusterOnlyMapMarkers,
   getMapMarkerLimit,
@@ -49,6 +48,7 @@ import {
   MAP_CLUSTER_PREVIEW_PLACE_LIMIT,
   MAP_LIST_ITEM_LIMIT,
 } from "@/worker/places/places-read-markers";
+import { getBoundsFromPlaces } from "@/features/places/queries";
 import type {
   DatabasePlaceRow,
   PlaceQuery,
@@ -378,7 +378,7 @@ async function loadDatabaseViewportRows(
   const rows = [...result];
   const total = Number(rows[0]?.total ?? 0);
 
-  if (rows.some((row) => row.kind === "cell") || (total > params.markerLimit)) {
+  if (total > params.markerLimit) {
     return {
       kind: "cluster",
       total,
@@ -521,7 +521,7 @@ export async function listDatabaseMapPlaces(
       sort,
       zoom,
     });
-    const cached = cacheKey && !skipCache
+    const cached = !skipCache
       ? getCachedMapPreviewResult<WorkerMapPlacesResult>(cacheKey)
       : null;
 
@@ -587,7 +587,7 @@ export async function listDatabaseMapPlaces(
     } satisfies WorkerMapPlacesResult;
 
     // 스냅샷 결과는 다시 만들기 싸고, 여기에 담으면 나이가 더해지므로 담지 않는다.
-    if (!snapshot && cacheKey && !skipCache) {
+    if (!snapshot && !skipCache) {
       setCachedMapPreviewResult(cacheKey, result);
     }
 

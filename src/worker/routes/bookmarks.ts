@@ -8,17 +8,13 @@ import { getSessionFromRequest } from "@/worker/auth/session";
 import { type WorkerDatabaseBindings } from "@/worker/db";
 import { DomainError } from "@/worker/http/api-error";
 import { getBookmarkService } from "@/worker/services/bookmark-service";
+import { formatDate } from "@/worker/places/places-read-mappers";
 
 type BookmarkBindings = WorkerDatabaseBindings & {
   ASSETS: {
     fetch(request: Request): Promise<Response> | Response;
   };
   AUTH_SECRET?: string;
-};
-
-type BookmarkRouteDependencies = {
-  formatDate(date: Date): string;
-  noStoreHeaders: Record<string, string>;
 };
 
 async function requireUser(request: Request, env: BookmarkBindings) {
@@ -33,7 +29,6 @@ async function requireUser(request: Request, env: BookmarkBindings) {
 
 export function registerBookmarkRoutes(
   app: Hono<{ Bindings: BookmarkBindings; Variables: { requestId: string } }>,
-  dependencies: BookmarkRouteDependencies,
 ) {
   app.get("/api/bookmarks", async (c) => {
     const user = await requireUser(c.req.raw, c.env);
@@ -43,15 +38,13 @@ export function registerBookmarkRoutes(
       {
         items: result.items.map((item) => ({
           placeId: item.placeId,
-          createdAt: dependencies.formatDate(item.createdAt),
+          createdAt: formatDate(item.createdAt),
         })),
         count: result.items.length,
         source: result.source,
         userLabel: user.name || user.email,
         mock: result.mock,
-      },
-      200,
-      dependencies.noStoreHeaders,
+      }
     );
   });
 
@@ -72,15 +65,13 @@ export function registerBookmarkRoutes(
     return c.json(
       {
         items: result.items.map((item) => ({
-          bookmarkCreatedAt: dependencies.formatDate(item.createdAt),
+          bookmarkCreatedAt: formatDate(item.createdAt),
           place: item.place,
         })),
         nextCursor: result.nextCursor,
         source: result.source,
         mock: result.mock,
-      },
-      200,
-      dependencies.noStoreHeaders,
+      }
     );
   });
 
@@ -113,9 +104,7 @@ export function registerBookmarkRoutes(
           ? "장소를 저장했습니다."
           : "저장을 해제했습니다.",
         placeId: result.placeId,
-      },
-      200,
-      dependencies.noStoreHeaders,
+      }
     );
   });
 }

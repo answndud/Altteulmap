@@ -52,17 +52,10 @@ export function getTurnstileToken(body: unknown) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-export function isLocalTurnstileBypassAllowed(
-  request: Request,
-  _env: PublicWriteBindings,
-) {
+export function isLocalTurnstileBypassAllowed(request: Request) {
   const hostname = new URL(request.url).hostname;
 
-  return (
-    hostname === "localhost" ||
-    hostname === "127.0.0.1" ||
-    hostname === "::1"
-  );
+  return hostname === "localhost" || hostname === "127.0.0.1";
 }
 
 export async function verifyTurnstileForPublicWrite(
@@ -70,7 +63,7 @@ export async function verifyTurnstileForPublicWrite(
   request: Request,
   token: string,
 ) {
-  const canUseLocalBypass = isLocalTurnstileBypassAllowed(request, env);
+  const canUseLocalBypass = isLocalTurnstileBypassAllowed(request);
   const bypassToken = env.TURNSTILE_BYPASS_TOKEN?.trim();
 
   if (
@@ -79,7 +72,7 @@ export async function verifyTurnstileForPublicWrite(
       !env.TURNSTILE_SECRET_KEY ||
       (Boolean(bypassToken) && token === bypassToken))
   ) {
-    return { ok: true as const, bypass: true };
+    return { ok: true as const };
   }
 
   if (!env.TURNSTILE_SECRET_KEY) {
@@ -121,7 +114,7 @@ export async function verifyTurnstileForPublicWrite(
       | null;
 
     if (response.ok && result?.success === true) {
-      return { ok: true as const, bypass: false };
+      return { ok: true as const };
     }
   } catch (error) {
     console.error("Failed to verify Turnstile token.", {
@@ -187,21 +180,8 @@ export function getMockReactionSummary(
   }
 
   return {
-    actorKey,
     dislikeCount,
     likeCount,
     viewerReaction: mockReactionStore.get(actorKey) ?? null,
   };
-}
-
-export function getPlaceReactionMessage(reaction: PlaceReactionType | null) {
-  if (reaction === "like") {
-    return "좋아요를 남겼습니다.";
-  }
-
-  if (reaction === "dislike") {
-    return "싫어요를 남겼습니다.";
-  }
-
-  return "반응을 취소했습니다.";
 }

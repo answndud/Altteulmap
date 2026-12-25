@@ -4,7 +4,6 @@ import { Hono } from "hono";
 import { invalidateMapPreviewCache } from "@/features/places/map-preview-cache";
 import { invalidatePlacesSnapshot } from "@/worker/places/places-snapshot";
 import {
-  WorkerDatabaseUnavailableError,
   withExistingOrNewWorkerDatabaseConnection,
   withWorkerDatabaseConnection,
 } from "@/worker/db";
@@ -24,7 +23,6 @@ import { DomainError, normalizeErrorBody } from "@/worker/http/api-error";
 import { rejectCrossSiteMutation } from "@/worker/http/csrf";
 import { registerApiDocsRoutes } from "@/worker/http/openapi";
 import { readRequestBodyWithinLimit } from "@/worker/http/request-body";
-import { getOrigin } from "@/worker/http/urls";
 import { registerAdminRoutes } from "@/worker/routes/admin";
 import { registerAuthRoutes } from "@/worker/routes/auth";
 import { registerBookmarkRoutes } from "@/worker/routes/bookmarks";
@@ -32,10 +30,6 @@ import { registerHealthRoute } from "@/worker/routes/health";
 import { registerPlacesReadRoutes } from "@/worker/routes/places-read";
 import { registerPublicConfigRoutes } from "@/worker/routes/public-config";
 import { registerPublicWriteRoutes } from "@/worker/routes/public-write";
-import {
-  getMockPublicWriteComments,
-  isLocalTurnstileBypassAllowed,
-} from "@/worker/routes/public-write-support";
 import { registerStaticRoutes } from "@/worker/routes/static";
 import { registerTelemetryRoutes } from "@/worker/routes/telemetry";
 import type { WorkerDatabaseBindings } from "@/worker/db";
@@ -161,7 +155,6 @@ app.use("/api/*", async (c, next) => {
       code: rejection.code,
       message: rejection.message,
       requestId: c.get("requestId"),
-      headers: noStoreHeaders,
     });
   }
 
@@ -181,7 +174,6 @@ app.use("/api/*", async (c, next) => {
         code: "REQUEST_BODY_TOO_LARGE",
         message: "요청 본문이 너무 큽니다.",
         requestId: c.get("requestId"),
-        headers: noStoreHeaders,
       });
     }
 
@@ -196,13 +188,11 @@ app.use("/api/*", async (c, next) => {
         code: "REQUEST_BODY_TOO_LARGE",
         message: "요청 본문이 너무 큽니다.",
         requestId: c.get("requestId"),
-        headers: noStoreHeaders,
       });
     }
 
-    const requestBody = bodyResult.body.slice();
     c.req.raw = new Request(c.req.raw, {
-      body: requestBody.buffer as ArrayBuffer,
+      body: bodyResult.body as Uint8Array<ArrayBuffer>,
     });
   }
 
@@ -222,78 +212,25 @@ app.use("/api/*", async (c, next) => {
   }
 });
 
-async function runWorkerDatabaseRoute<T>(
-  env: CloudflareBindings,
-  load: () => Promise<T>,
-) {
-  return withExistingOrNewWorkerDatabaseConnection(env, load);
-}
+registerHealthRoute(app);
 
-function isWorkerDatabaseUnavailableError(error: unknown) {
-  return error instanceof WorkerDatabaseUnavailableError;
-}
+registerPublicConfigRoutes(app);
 
-function databaseUnavailableResponse(message: string) {
-  return createWorkerErrorResponse({
-    status: 503,
-    code: "DATABASE_UNAVAILABLE",
-    message,
-    headers: noStoreHeaders,
-  });
-}
+registerAuthRoutes(app);
 
-const kstDateFormatter = new Intl.DateTimeFormat("sv-SE", {
-  timeZone: "Asia/Seoul",
-});
+registerBookmarkRoutes(app);
 
-function formatDate(date: Date) {
-  return kstDateFormatter.format(date);
-}
-
-registerHealthRoute(app, {
-  getOrigin,
-  isLocalTurnstileBypassAllowed,
-  noStoreHeaders,
-  runWorkerDatabaseRoute,
-});
-
-registerPublicConfigRoutes(app, {
-  noStoreHeaders,
-});
-
-registerAuthRoutes(app, {
-  noStoreHeaders,
-  runWorkerDatabaseRoute,
-});
-
-registerBookmarkRoutes(app, {
-  formatDate,
-  noStoreHeaders,
-});
-
-registerPlacesReadRoutes(app, {
-  databaseUnavailableResponse,
-  getMockComments: getMockPublicWriteComments,
-  isWorkerDatabaseUnavailableError,
-  noStoreHeaders,
-});
+registerPlacesReadRoutes(app);
 
 registerPublicWriteRoutes(app);
 
-registerAdminRoutes(app, {
-  noStoreHeaders,
-});
+registerAdminRoutes(app);
 
-registerTelemetryRoutes(app, {
-  noStoreHeaders,
-  runWorkerDatabaseRoute,
-});
+registerTelemetryRoutes(app);
 
 registerApiDocsRoutes(app);
 
-registerStaticRoutes(app, {
-  getOrigin,
-});
+registerStaticRoutes(app);
 
 export default {
   fetch: app.fetch,
@@ -304,7 +241,7 @@ export default {
     ctx: { waitUntil(promise: Promise<unknown>): void },
   ) {
     ctx.waitUntil(
-      runWorkerDatabaseRoute(env, async () => {
+      withExistingOrNewWorkerDatabaseConnection(env, async () => {
         const deletedRateLimits = await deleteExpiredRateLimits(env);
         const deletedSessions = await deleteExpiredSessions(env);
         const deletedVisits = await deleteExpiredVisitActivity(env);

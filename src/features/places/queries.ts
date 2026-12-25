@@ -6,6 +6,7 @@ import {
   findCheapestGroupItem,
 } from "@/features/places/price-catalog";
 import type {
+  PlaceBounds,
   PlaceQueryBounds,
   PlaceRecord,
   PlaceSort,
@@ -19,7 +20,7 @@ type PlaceQuery = {
   query?: string | null;
 };
 
-function sortPlaceRecords<
+export function sortPlaceRecords<
   TPlace extends Pick<
     PlaceRecord,
     "representativePriceAmount" | "representativePriceLabel" | "lastPriceUpdatedAt"
@@ -37,6 +38,20 @@ function sortPlaceRecords<
       ? comparePlacesByValue(left, right)
       : comparePlacesByPrice(left, right);
   });
+}
+
+export function getBoundsFromPlaces(
+  items: Array<Pick<PlaceRecord, "latitude" | "longitude">>,
+): PlaceBounds {
+  const latitudes = items.map((place) => place.latitude);
+  const longitudes = items.map((place) => place.longitude);
+
+  return {
+    minLat: Math.min(...latitudes),
+    maxLat: Math.max(...latitudes),
+    minLng: Math.min(...longitudes),
+    maxLng: Math.max(...longitudes),
+  };
 }
 
 function normalizeSearchText(value: string | null | undefined) {
@@ -110,13 +125,5 @@ export function getPlaceById(id: string) {
 }
 
 export function getMapBounds() {
-  const latitudes = mockPlaces.map((place) => place.latitude);
-  const longitudes = mockPlaces.map((place) => place.longitude);
-
-  return {
-    minLat: Math.min(...latitudes),
-    maxLat: Math.max(...latitudes),
-    minLng: Math.min(...longitudes),
-    maxLng: Math.max(...longitudes),
-  };
+  return getBoundsFromPlaces(mockPlaces);
 }

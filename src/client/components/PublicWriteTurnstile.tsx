@@ -64,30 +64,21 @@ function loadTurnstileScript() {
   }
 
   turnstileScriptPromise ??= new Promise((resolve, reject) => {
-    const existingScript = document.querySelector<HTMLScriptElement>(
-      'script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]',
-    );
-
-    const fail = (script: HTMLScriptElement) => {
-      script.remove();
-      turnstileScriptPromise = null;
-      reject(new Error("Turnstile script failed."));
-    };
-
-    if (existingScript) {
-      existingScript.addEventListener("load", () => resolve(), { once: true });
-      existingScript.addEventListener("error", () => fail(existingScript), {
-        once: true,
-      });
-      return;
-    }
-
     const script = document.createElement("script");
     script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
     script.async = true;
     script.defer = true;
     script.addEventListener("load", () => resolve(), { once: true });
-    script.addEventListener("error", () => fail(script), { once: true });
+    script.addEventListener(
+      "error",
+      () => {
+        // 다음 시도에서 다시 받을 수 있게 실패한 script를 지운다.
+        script.remove();
+        turnstileScriptPromise = null;
+        reject(new Error("Turnstile script failed."));
+      },
+      { once: true },
+    );
     document.head.appendChild(script);
   });
 

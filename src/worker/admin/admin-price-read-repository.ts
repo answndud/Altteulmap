@@ -8,7 +8,6 @@ import {
 } from "@/db/schema";
 import type { PendingPriceReport } from "@/shared/admin-contracts";
 import {
-  formatDate,
   toAdminPriceItemRecord,
   toModerationSuggestionRecord,
 } from "@/worker/admin/admin-price-helpers";
@@ -17,12 +16,7 @@ import {
   ADMIN_QUEUE_MAX_PAGE_SIZE,
   ADMIN_QUEUE_PAGE_SIZE,
 } from "@/worker/admin/admin-queue-config";
-
-type VerificationStatus = "verified" | "unverified";
-
-type PendingPriceReportRecord = PendingPriceReport & {
-  existingPriceVerificationStatus?: VerificationStatus;
-};
+import { formatDate } from "@/worker/places/places-read-mappers";
 
 export async function listWorkerPendingPriceReports(
   env: WorkerDatabaseBindings,
@@ -48,7 +42,6 @@ export async function listWorkerPendingPriceReports(
       existingPriceLabel: priceItems.label,
       existingPriceAmount: priceItems.amount,
       existingPriceUnitLabel: priceItems.unitLabel,
-      existingPriceVerificationStatus: priceItems.verificationStatus,
     })
     .from(priceReports)
     .innerJoin(places, eq(priceReports.placeId, places.id))
@@ -116,10 +109,8 @@ export async function listWorkerPendingPriceReports(
       existingPriceLabel: row.existingPriceLabel ?? undefined,
       existingPriceAmount: row.existingPriceAmount ?? undefined,
       existingPriceUnitLabel: row.existingPriceUnitLabel ?? undefined,
-      existingPriceVerificationStatus:
-        row.existingPriceVerificationStatus ?? undefined,
       moderationSuggestion: suggestionsBySubject.get(row.id),
-    })) satisfies PendingPriceReportRecord[],
+    })) satisfies PendingPriceReport[],
     count: Number(countRow?.count ?? 0),
     page: safePage,
     limit: safeLimit,

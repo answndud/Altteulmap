@@ -34,7 +34,6 @@ function toRateLimitResult({
 
   return {
     ok: count <= limit,
-    policyName,
     scope: policy.scope,
     limit,
     remaining,

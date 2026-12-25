@@ -2,6 +2,7 @@ import type { AssetFetcher } from "@/worker/http/bindings";
 import { getSessionFromRequest } from "@/worker/auth/session";
 import { DomainError } from "@/worker/http/api-error";
 import type { WorkerDatabaseBindings } from "@/worker/db";
+import type { z } from "zod";
 
 export type AdminBindings = WorkerDatabaseBindings & {
   ASSETS: AssetFetcher;
@@ -10,10 +11,6 @@ export type AdminBindings = WorkerDatabaseBindings & {
 
 export type AdminVariables = {
   requestId: string;
-};
-
-export type AdminRouteDependencies = {
-  noStoreHeaders: Record<string, string>;
 };
 
 const ADMIN_QUEUE_MAX_PAGE_NUMBER = 1_000;
@@ -29,6 +26,26 @@ export function getAdminQueuePagination(request: Request) {
       : 1,
     limit: Number.isFinite(limit) ? limit : 50,
   };
+}
+
+/** 관리자 PATCH 본문 검증. useIssueMessage면 첫 검증 사유를 응답 message로 쓴다. */
+export async function parseAdminBody<T extends z.ZodType>(
+  request: { json(): Promise<unknown> },
+  schema: T,
+  message: string,
+  useIssueMessage = false,
+): Promise<z.output<T>> {
+  const parsed = schema.safeParse(await request.json().catch(() => null));
+
+  if (!parsed.success) {
+    throw new DomainError(
+      "VALIDATION_FAILED",
+      (useIssueMessage && parsed.error.issues[0]?.message) || message,
+      parsed.error.flatten(),
+    );
+  }
+
+  return parsed.data;
 }
 
 /**

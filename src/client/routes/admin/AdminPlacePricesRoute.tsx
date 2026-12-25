@@ -20,18 +20,15 @@ import { FormField } from "@/components/form-feedback";
 
 export function AdminPlacePricesRoute() {
   const { id } = useParams();
-  const [version, setVersion] = useState(0);
   const [saved, setSaved] = useState<{ id: string; message: string } | null>(null);
   const loadPlacePriceDetail = useCallback(
-    () => {
-      void version;
-      return fetchJson<AdminPlacePriceDetail>(
+    () =>
+      fetchJson<AdminPlacePriceDetail>(
         `/api/admin/prices/places/${encodeURIComponent(id ?? "")}`,
-      );
-    },
-    [id, version],
+      ),
+    [id],
   );
-  const state = useAdminData(loadPlacePriceDetail);
+  const { reload, state } = useAdminData(loadPlacePriceDetail);
   const place = state.status === "ready" ? state.data.item : null;
   const priceItems = place?.priceItems ?? [];
 
@@ -64,7 +61,7 @@ export function AdminPlacePricesRoute() {
                   savedMessage={saved?.id === item.id ? saved.message : null}
                   onSaved={(message) => {
                     setSaved({ id: item.id, message });
-                    setVersion((value) => value + 1);
+                    reload();
                   }}
                 />
               ))

@@ -4,8 +4,6 @@ import { priceItems, priceReports } from "@/db/schema";
 import { getPlaceById } from "@/features/places/queries";
 import {
   getWorkerDb,
-  isWorkerDatabaseEnabled,
-  isWorkerMockDataEnabled,
   withExistingOrNewWorkerDatabaseConnection,
   type WorkerDatabaseBindings,
 } from "@/worker/db";
@@ -18,6 +16,7 @@ import {
   createPriceReportService,
   type PriceReportStore,
 } from "@/worker/services/price-report-service";
+import { selectBackend } from "@/worker/services/backend";
 
 function createDatabasePriceReportStore(
   env: WorkerDatabaseBindings,
@@ -160,16 +159,12 @@ function createMockPriceReportStore(): PriceReportStore {
 
 /** DB/mock/미설정 분기는 여기 한 곳에서만 고른다. 라우트는 이 분기를 알지 못한다. */
 export function getPriceReportService(env: WorkerDatabaseBindings) {
-  if (isWorkerDatabaseEnabled(env)) {
-    return createPriceReportService(createDatabasePriceReportStore(env));
-  }
-
-  if (isWorkerMockDataEnabled(env)) {
-    return createPriceReportService(createMockPriceReportStore());
-  }
-
-  throw new DomainError(
-    "DATABASE_UNAVAILABLE",
+  return selectBackend(
+    env,
+    {
+      database: () => createPriceReportService(createDatabasePriceReportStore(env)),
+      mock: () => createPriceReportService(createMockPriceReportStore()),
+    },
     "가격 정보를 저장하지 못했습니다.",
   );
 }

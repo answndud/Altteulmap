@@ -1,26 +1,12 @@
 import type {
-  PlaceBounds,
   PlaceMapMarkerMode,
   PlaceMapMarkerRecord,
   PlaceMapPlaceMarkerRecord,
   PlacePreviewRecord,
 } from "@/features/places/types";
+import { getBoundsFromPlaces } from "@/features/places/queries";
 
 export const MAP_CLUSTER_PREVIEW_PLACE_LIMIT = 40;
-
-export function getBoundsFromPlaces(
-  items: Array<Pick<PlacePreviewRecord, "latitude" | "longitude">>,
-): PlaceBounds {
-  const latitudes = items.map((place) => place.latitude);
-  const longitudes = items.map((place) => place.longitude);
-
-  return {
-    minLat: Math.min(...latitudes),
-    maxLat: Math.max(...latitudes),
-    minLng: Math.min(...longitudes),
-    maxLng: Math.max(...longitudes),
-  };
-}
 
 /** 클러스터 모드에서 목록에 실어 보내는 최대 장소 수. 정렬 기준(기본 가격순)의 앞쪽만 보낸다. */
 export const MAP_LIST_ITEM_LIMIT = 100;

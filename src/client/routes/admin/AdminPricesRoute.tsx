@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { PriceLeaderRow } from "@/client/features/map/PriceLeaderRow";
@@ -25,17 +25,12 @@ import {
   getPriceDifference,
 } from "@/features/places/price-catalog";
 
+const loadPrices = () =>
+  fetchJson<AdminListResponse<PendingPriceReport>>("/api/admin/prices");
+
 export function AdminPricesRoute() {
-  const [version, setVersion] = useState(0);
   const [result, setResult] = useState<string | null>(null);
-  const loadPrices = useCallback(
-    () => {
-      void version;
-      return fetchJson<AdminListResponse<PendingPriceReport>>("/api/admin/prices");
-    },
-    [version],
-  );
-  const state = useAdminData(loadPrices);
+  const { reload, state } = useAdminData(loadPrices);
   const count = state.status === "ready" ? state.data.count : 0;
 
   return (
@@ -56,7 +51,7 @@ export function AdminPricesRoute() {
                   disabled={data.mock}
                   onDone={(message) => {
                     setResult(`${report.placeName} ${report.label}: ${message}`);
-                    setVersion((value) => value + 1);
+                    reload();
                   }}
                 />
               ))

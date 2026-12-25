@@ -12,9 +12,11 @@ import {
   getPublicTurnstileSiteKey,
 } from "@/worker/http/public-config";
 import { describeErrorForLog } from "@/worker/http/errors";
-import { listWorkerSocialAuthProviders } from "@/worker/auth/auth-repository";
+import { listWorkerSocialAuthProviders } from "@/worker/auth/auth-repository-support";
 import { sql } from "drizzle-orm";
 import type { WorkerDatabaseBindings } from "@/worker/db";
+import { getOrigin } from "@/worker/http/urls";
+import { isLocalTurnstileBypassAllowed } from "@/worker/routes/public-write-support";
 
 type HealthBindings = WorkerDatabaseBindings & {
   ASSETS: AssetFetcher;
@@ -36,13 +38,6 @@ type HealthCheck = {
   [key: string]: unknown;
 };
 
-type HealthRouteDependencies<TBindings extends HealthBindings> = {
-  getOrigin(request: Request, siteUrl?: string): string;
-  isLocalTurnstileBypassAllowed(request: Request, env: TBindings): boolean;
-  noStoreHeaders: Record<string, string>;
-  runWorkerDatabaseRoute<T>(env: TBindings, load: () => Promise<T>): Promise<T>;
-};
-
 function getHealthStatus(checks: Array<{ status: HealthCheckStatus }>) {
   if (checks.some((check) => check.status === "fail")) {
     return "fail" satisfies HealthCheckStatus;
@@ -55,10 +50,7 @@ function getHealthStatus(checks: Array<{ status: HealthCheckStatus }>) {
   return "ok" satisfies HealthCheckStatus;
 }
 
-async function getDatabaseHealthCheck<TBindings extends HealthBindings>(
-  env: TBindings,
-  runWorkerDatabaseRoute: HealthRouteDependencies<TBindings>["runWorkerDatabaseRoute"],
-) {
+async function getDatabaseHealthCheck(env: HealthBindings) {
   if (isWorkerMockDataEnabled(env)) {
     return {
       name: "database",
@@ -82,10 +74,7 @@ async function getDatabaseHealthCheck<TBindings extends HealthBindings>(
   try {
     const startedAt = Date.now();
 
-    await runWorkerDatabaseRoute(env, async () => {
-      const db = getWorkerDb(env);
-      await db.execute(sql`select 1 as ok`);
-    });
+    await getWorkerDb(env).execute(sql`select 1 as ok`);
 
     return {
       name: "database",
@@ -140,18 +129,17 @@ async function getStaticAssetHealthCheck(env: HealthBindings, request: Request) 
 
 export function registerHealthRoute(
   app: Hono<{ Bindings: HealthBindings; Variables: { requestId: string } }>,
-  dependencies: HealthRouteDependencies<HealthBindings>,
 ) {
   app.get("/api/health", async (c) => {
     const isDeepCheck = c.req.query("deep") === "1";
-    const origin = dependencies.getOrigin(c.req.raw, c.env.SITE_URL);
+    const origin = getOrigin(c.req.raw, c.env.SITE_URL);
     const oauthProviders = listWorkerSocialAuthProviders(c.env);
     const hasNaverMapKey = Boolean(getPublicNaverMapKeyId(c.env));
     const hasTurnstileSiteKey = Boolean(getPublicTurnstileSiteKey(c.env));
     const hasTurnstileSecret = Boolean(c.env.TURNSTILE_SECRET_KEY);
     const hasTurnstileConfig =
       (hasTurnstileSiteKey && hasTurnstileSecret) ||
-      dependencies.isLocalTurnstileBypassAllowed(c.req.raw, c.env);
+      isLocalTurnstileBypassAllowed(c.req.raw);
     const checks: HealthCheck[] = [
       {
         name: "runtime",
@@ -179,7 +167,7 @@ export function registerHealthRoute(
     ];
 
     if (isDeepCheck) {
-      checks.push(await getDatabaseHealthCheck(c.env, dependencies.runWorkerDatabaseRoute));
+      checks.push(await getDatabaseHealthCheck(c.env));
       checks.push(await getStaticAssetHealthCheck(c.env, c.req.raw));
     } else {
       checks.push({
@@ -204,8 +192,7 @@ export function registerHealthRoute(
         deep: isDeepCheck,
         checks,
       },
-      status === "fail" ? 503 : 200,
-      dependencies.noStoreHeaders,
+      status === "fail" ? 503 : 200
     );
   });
 }

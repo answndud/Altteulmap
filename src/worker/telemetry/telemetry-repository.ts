@@ -2,7 +2,6 @@ import { sql } from "drizzle-orm";
 
 import { visitActivities } from "@/db/schema";
 import {
-  closeWorkerDatabaseConnection,
   getWorkerDb,
   isWorkerDatabaseConnectivityError,
   isWorkerDatabaseEnabled,
@@ -31,10 +30,6 @@ type RecordWorkerVisitActivityInput = {
   visitorId?: string | null;
 };
 
-function toKstDateString(date: Date) {
-  return new Date(date.getTime() + KST_OFFSET_MS).toISOString().slice(0, 10);
-}
-
 function getKstDateDaysAgo(baseDate: Date, daysAgo: number) {
   const shifted = new Date(baseDate.getTime() + KST_OFFSET_MS);
   const utcMidnight = Date.UTC(
@@ -57,9 +52,9 @@ function normalizeVisitPath(path: string) {
     return null;
   }
 
-  const normalized = trimmed.split("?")[0]?.split("#")[0] ?? trimmed;
+  const normalized = trimmed.split(/[?#]/, 1)[0];
 
-  if (!normalized || normalized.startsWith("/api") || normalized.startsWith("/_next")) {
+  if (normalized.startsWith("/api") || normalized.startsWith("/_next")) {
     return null;
   }
 
@@ -118,7 +113,7 @@ export async function recordWorkerVisitActivity(
         routePath: normalizedPath,
         entryRef: input.entryRef ?? null,
         entrySource: input.entrySource ?? null,
-        visitDate: toKstDateString(now),
+        visitDate: getKstDateDaysAgo(now, 0),
         bucketStartedAt: getVisitBucketStartedAt(now),
         hitCount: 1,
         firstVisitedAt: now,
@@ -149,8 +144,6 @@ export async function recordWorkerVisitActivity(
     }
 
     throw error;
-  } finally {
-    await closeWorkerDatabaseConnection();
   }
 
   return {

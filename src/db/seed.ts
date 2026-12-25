@@ -1,4 +1,6 @@
 import { config } from "dotenv";
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
 
 import { hashPassword } from "../features/auth/password";
 import { categoryGroups } from "../features/categories/catalog";
@@ -9,13 +11,16 @@ import { normalizePriceLabel } from "../features/places/normalization";
 const allowLocalSeed = process.env.ALLOW_LOCAL_SEED === "1";
 config({ quiet: true });
 
-process.env.USE_MOCK_DATA = "false";
-
 function assertSeedTarget() {
   const rawUrl = process.env.DATABASE_URL;
 
   if (!rawUrl) {
     throw new Error("DATABASE_URL is required to run the seed.");
+  }
+
+  // 빈 값이면 아래 기본 비밀번호 대신 빈 문자열이 저장되므로 거부한다.
+  if (process.env.AUTH_ADMIN_PASSWORD === "" || process.env.AUTH_DEMO_PASSWORD === "") {
+    throw new Error("AUTH_ADMIN_PASSWORD and AUTH_DEMO_PASSWORD must not be empty.");
   }
 
   const url = new URL(rawUrl);
@@ -52,7 +57,6 @@ function toDate(value: string) {
 }
 
 async function main() {
-  const { getDb } = await import("./client");
   const {
     adminActions,
     authAccounts,
@@ -69,7 +73,17 @@ async function main() {
     users,
   } = await import("./schema");
 
-  const db = getDb();
+  const client = postgres(process.env.DATABASE_URL!, {
+    max: 1,
+    prepare: false,
+    connect_timeout: 5,
+    connection: {
+      statement_timeout: 4_500,
+      lock_timeout: 2_000,
+      idle_in_transaction_session_timeout: 5_000,
+    },
+  });
+  const db = drizzle(client);
 
   await db.transaction(async (tx) => {
     await tx.delete(adminActions);
@@ -279,6 +293,7 @@ async function main() {
     }
   });
 
+  await client.end();
   process.stdout.write("Seed complete.\n");
 }
 

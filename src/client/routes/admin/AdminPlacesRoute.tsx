@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
 import { PriceLeaderRow } from "@/client/features/map/PriceLeaderRow";
 import { fetchJson } from "@/client/routes/admin/api";
@@ -20,17 +20,12 @@ import type {
 } from "@/shared/admin-contracts";
 import { FormField } from "@/components/form-feedback";
 
+const loadPlaces = () =>
+  fetchJson<AdminListResponse<PendingPlace>>("/api/admin/places");
+
 export function AdminPlacesRoute() {
-  const [version, setVersion] = useState(0);
   const [result, setResult] = useState<string | null>(null);
-  const loadPlaces = useCallback(
-    () => {
-      void version;
-      return fetchJson<AdminListResponse<PendingPlace>>("/api/admin/places");
-    },
-    [version],
-  );
-  const state = useAdminData(loadPlaces);
+  const { reload, state } = useAdminData(loadPlaces);
   const count = state.status === "ready" ? state.data.count : 0;
 
   return (
@@ -51,7 +46,7 @@ export function AdminPlacesRoute() {
                   disabled={data.mock}
                   onDone={(message) => {
                     setResult(`${place.name}: ${message}`);
-                    setVersion((value) => value + 1);
+                    reload();
                   }}
                 />
               ))

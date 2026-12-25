@@ -135,8 +135,6 @@ export function ReportSubmitForm({
     >
       <ScreenHeading title="무엇이 틀렸나요?" />
 
-      <input type="hidden" {...register("placeId")} />
-      <input type="hidden" {...register("placeName")} />
 
       <FormField label="종류" error={errors.reasonType?.message}>
         {(field) => (

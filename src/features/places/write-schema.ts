@@ -8,7 +8,8 @@ export const placeCommentSchema = z.object({
     .max(500, "메모는 500자 이하로 입력해주세요."),
 });
 
-export const placePriceReportSchema = z.object({
+/** 가격 제보와 관리자 수정이 같은 규칙을 쓴다. 장소 등록은 화면 문구가 달라 따로 둔다. */
+const priceItemFields = {
   label: z
     .string()
     .trim()
@@ -25,6 +26,10 @@ export const placePriceReportSchema = z.object({
     .max(50, "단위는 50자 이하로 입력해주세요.")
     .optional()
     .or(z.literal("")),
+};
+
+export const placePriceReportSchema = z.object({
+  ...priceItemFields,
   comment: z
     .string()
     .trim()
@@ -48,22 +53,7 @@ export const priceReportModerationSchema = z.object({
 });
 
 export const adminPriceItemUpdateSchema = z.object({
-  label: z
-    .string()
-    .trim()
-    .min(1, "가격 항목명을 입력해주세요.")
-    .max(120, "가격 항목명은 120자 이하로 입력해주세요."),
-  amount: z.coerce
-    .number()
-    .int("가격은 정수로 입력해주세요.")
-    .positive("가격은 0원보다 커야 합니다.")
-    .max(1_000_000, "가격이 너무 큽니다."),
-  unitLabel: z
-    .string()
-    .trim()
-    .max(50, "단위는 50자 이하로 입력해주세요.")
-    .optional()
-    .or(z.literal("")),
+  ...priceItemFields,
   verificationStatus: z.enum(["verified", "unverified"]),
   isRepresentative: z.boolean(),
   isActive: z.boolean(),

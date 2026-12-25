@@ -1,39 +1,14 @@
-import {
-  comparePlacesByPrice,
-  comparePlacesByValue,
-} from "@/features/places/price-catalog";
 import type {
-  PlaceComment,
-  PlaceHistoryEntry,
   PlacePreviewRecord,
-  PlacePriceItem,
-  PlaceReactionType,
   PlaceRecord,
-  PlaceSort,
 } from "@/features/places/types";
 import type { DatabasePlaceRow } from "@/worker/places/places-read-types";
+
+export { sortPlaceRecords as sortPlacePreviewRecords } from "@/features/places/queries";
 
 const dateFormatter = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Asia/Seoul",
 });
-
-export function sortPlacePreviewRecords(
-  items: PlacePreviewRecord[],
-  sort: PlaceSort,
-) {
-  return [...items].sort((left, right) => {
-    if (sort === "recent") {
-      return (
-        new Date(right.lastPriceUpdatedAt).getTime() -
-        new Date(left.lastPriceUpdatedAt).getTime()
-      );
-    }
-
-    return sort === "value"
-      ? comparePlacesByValue(left, right)
-      : comparePlacesByPrice(left, right);
-  });
-}
 
 export function formatDate(value: Date | string | null) {
   if (!value) {
@@ -65,20 +40,7 @@ export function toAuthorLabel(
   return fallback;
 }
 
-export function toPlacePreviewRecord(
-  row: DatabasePlaceRow,
-  reactionSummary?: {
-    likeCount: number;
-    dislikeCount: number;
-    viewerReaction: PlaceReactionType | null;
-  },
-): PlacePreviewRecord {
-  const resolvedReactionSummary = reactionSummary ?? {
-    likeCount: row.likeCount,
-    dislikeCount: row.dislikeCount,
-    viewerReaction: null,
-  };
-
+export function toPlacePreviewRecord(row: DatabasePlaceRow): PlacePreviewRecord {
   return {
     id: row.slug,
     name: row.name,
@@ -99,35 +61,21 @@ export function toPlacePreviewRecord(
     note:
       row.note ??
       "운영 검토 전 단계이거나 추가 메모가 아직 등록되지 않았습니다.",
-    likeCount: resolvedReactionSummary.likeCount,
-    dislikeCount: resolvedReactionSummary.dislikeCount,
-    viewerReaction: resolvedReactionSummary.viewerReaction,
+    likeCount: row.likeCount,
+    dislikeCount: row.dislikeCount,
+    viewerReaction: null,
   };
 }
 
 export function toPlaceRecord(
   row: DatabasePlaceRow,
-  detail?: {
-    comments?: PlaceComment[];
-    commentCount?: number;
-    commentsNextCursor?: string | null;
-    history?: PlaceHistoryEntry[];
-    priceItems?: PlacePriceItem[];
-    reactionSummary?: {
-      likeCount: number;
-      dislikeCount: number;
-      viewerReaction: PlaceReactionType | null;
-    };
+  detail: Pick<PlaceRecord, "comments" | "commentCount" | "commentsNextCursor" | "history" | "priceItems"> & {
+    reactionSummary: Pick<PlaceRecord, "likeCount" | "dislikeCount" | "viewerReaction">;
   },
 ): PlaceRecord {
-  return {
-    ...toPlacePreviewRecord(row, detail?.reactionSummary),
-    priceItems: detail?.priceItems ?? [],
-    history: detail?.history ?? [],
-    comments: detail?.comments ?? [],
-    commentCount: detail?.commentCount ?? detail?.comments?.length ?? 0,
-    commentsNextCursor: detail?.commentsNextCursor ?? null,
-  };
+  const { reactionSummary, ...rest } = detail;
+
+  return { ...toPlacePreviewRecord(row), ...reactionSummary, ...rest };
 }
 
 export function toPlacePreviewRecords(rows: DatabasePlaceRow[]) {

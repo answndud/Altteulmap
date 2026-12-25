@@ -5,9 +5,9 @@ export {
 export {
   getWorkerAdminPlacePriceDetail,
   listWorkerPendingPriceReports,
-  moderateWorkerPriceReport,
-  updateWorkerPriceItem,
-} from "@/worker/admin/admin-prices-repository";
+} from "@/worker/admin/admin-price-read-repository";
+export { updateWorkerPriceItem } from "@/worker/admin/admin-price-items-repository";
+export { moderateWorkerPriceReport } from "@/worker/admin/admin-price-review-repository";
 export {
   listWorkerMockReports,
   listWorkerReports,

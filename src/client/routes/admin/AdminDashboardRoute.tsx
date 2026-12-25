@@ -23,7 +23,7 @@ export function AdminDashboardRoute() {
 
     return { places, prices, reports, source: places.source, stats };
   }, []);
-  const state = useAdminData(loadDashboard);
+  const { state } = useAdminData(loadDashboard);
 
   return (
     <AdminFrame

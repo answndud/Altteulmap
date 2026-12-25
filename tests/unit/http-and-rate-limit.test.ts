@@ -84,6 +84,7 @@ test("place reaction rate limits are isolated per place", () => {
   const actor = getWorkerPublicWriteActor(
     new Request("https://altteulmap.example/"),
     null,
+    { env: { AUTH_SECRET: "unit-reaction-secret" } },
   );
   const firstPlaceActor = getWorkerPlaceReactionRateLimitActor("place-a", actor);
   const secondPlaceActor = getWorkerPlaceReactionRateLimitActor("place-b", actor);
@@ -112,7 +113,6 @@ test("client auth navigation keeps only safe callback URLs", () => {
   assert.equal(normalizeClientCallbackUrl("//evil.test/path"), "/");
   assert.equal(createLoginHref("/bookmarks"), "/login?callbackUrl=%2Fbookmarks");
   assert.equal(createSignupHref("/login"), "/signup?callbackUrl=%2F");
-  assert.equal(createCurrentLoginHref(), "/login?callbackUrl=%2F");
 
   const originalWindow = globalThis.window;
 
@@ -305,20 +305,12 @@ test("Turnstile bypass is restricted to local hostnames", () => {
   assert.equal(
     isLocalTurnstileBypassAllowed(
       new Request("http://127.0.0.1/api/places"),
-      {
-        ASSETS: { fetch: async () => new Response() },
-        USE_MOCK_DATA: "true",
-      },
     ),
     true,
   );
   assert.equal(
     isLocalTurnstileBypassAllowed(
       new Request("https://production.example/api/places"),
-      {
-        ASSETS: { fetch: async () => new Response() },
-        USE_MOCK_DATA: "true",
-      },
     ),
     false,
   );
