@@ -1,0 +1,18 @@
+base_wk map z11 N 50 status {"200":50} dbConns 50 dbMB 8.09 p50 1237.6 p95 1251.8 breakerOpen false
+base_wk map z11 N 50 status {"200":50} dbConns 50 dbMB 8.09 p50 1248 p95 1268.3 breakerOpen false
+base_wk map z11 N 50 status {"200":45,"503":5} dbConns 50 dbMB 8.09 p50 1226.4 p95 2010.4 breakerOpen false
+base_wk detail N 50 status {"200":50} dbConns 50 dbMB 0.15 p50 1024.8 p95 1039.6 breakerOpen false
+base_wk detail N 50 status {"200":50} dbConns 50 dbMB 0.15 p50 1015.6 p95 1025 breakerOpen false
+base_wk detail N 50 status {"200":50} dbConns 50 dbMB 0.15 p50 1020.8 p95 1032.7 breakerOpen false
+huge_wk map z11 N 50 status {"200":50} dbConns 50 dbMB 9.33 p50 4692 p95 4777.1 breakerOpen false
+huge_wk map z11 N 50 status {"200":50} dbConns 50 dbMB 9.33 p50 4562.9 p95 4576 breakerOpen false
+huge_wk map z11 N 50 status {"200":50} dbConns 50 dbMB 9.33 p50 4184 p95 4262.6 breakerOpen false
+huge_wk detail N 50 status {"200":21,"503":29} dbConns 50 dbMB 404.78 p50 7688.6 p95 7914.7 breakerOpen false
+huge_wk detail N 50 status {"200":17,"503":33} dbConns 50 dbMB 475.86 p50 8160.9 p95 8225.2 breakerOpen false
+huge_wk detail N 50 status {"200":13,"503":37} dbConns 50 dbMB 442.86 p50 6849.8 p95 6852.5 breakerOpen false
+base_wk map z11 N 200 status {"200":194,"503":6} dbConns 200 dbMB 32.37 p50 2328.2 p95 2386.9 breakerOpen false
+base_wk map z11 N 200 status {"200":161,"503":39} dbConns 200 dbMB 32.37 p50 1939 p95 6088.2 breakerOpen false
+base_wk map z11 N 200 status {"200":200} dbConns 200 dbMB 32.37 p50 2107.8 p95 2160.7 breakerOpen false
+base_wk detail N 200 status {"200":200} dbConns 200 dbMB 0.60 p50 1405.7 p95 1479.4 breakerOpen false
+base_wk detail N 200 status {"200":200} dbConns 200 dbMB 0.60 p50 1290.5 p95 1337.1 breakerOpen false
+base_wk detail N 200 status {"200":200} dbConns 200 dbMB 0.60 p50 1336.5 p95 1370.6 breakerOpen false

@@ -1,0 +1,44 @@
+# huge_wr expired backlog (rate limits / sessions):
+469874
+38304
+# original scheduled() through +90ms, 1MB/s proxy
+{"level":"info","event":"scheduled_cleanup","deletedRateLimits":469920,"deletedSessions":38307}
+huge_wr 6391 12273ms ok rss 202MB
+left after:|833|0
+# count(*) over CTE delete, same proxy, rolled back
+Timing is on.
+SET
+Time: 181.429 ms
+BEGIN
+Time: 181.110 ms
+924
+Time: 199.117 ms
+2
+Time: 204.448 ms
+ROLLBACK
+Time: 181.320 ms
+# visit prune 30 days of backlog (rolled back)
+BEGIN
+Delete on visit_activity  (cost=4148.21..43932.81 rows=0 width=0) (actual time=820.146..820.148 rows=0 loops=1)
+  ->  Bitmap Heap Scan on visit_activity  (cost=4148.21..43932.81 rows=369520 width=6) (actual time=28.710..360.317 rows=369132 loops=1)
+        Recheck Cond: (visit_date < (CURRENT_DATE - 90))
+        Heap Blocks: exact=33317
+        ->  Bitmap Index Scan on visit_activity_date_source_idx  (cost=0.00..4055.83 rows=369520 width=0) (actual time=23.038..23.039 rows=369132 loops=1)
+              Index Cond: (visit_date < (CURRENT_DATE - 90))
+Planning Time: 0.986 ms
+Execution Time: 820.399 ms
+ROLLBACK
+# original direct
+{"level":"info","event":"scheduled_cleanup","deletedRateLimits":1067,"deletedSessions":2}
+huge_wr 5432 74ms ok rss 121MB
+# steady state, second run, direct + proxy
+{"level":"info","event":"scheduled_cleanup","deletedRateLimits":59,"deletedSessions":0}
+huge_wr 5432 58ms ok rss 121MB
+{"level":"info","event":"scheduled_cleanup","deletedRateLimits":47,"deletedSessions":0}
+huge_wr 6391 1338ms ok rss 121MB
+# CTE count, fresh 1:1 clone
+Timing is on.
+480437
+Time: 664.679 ms
+38365
+Time: 299.095 ms

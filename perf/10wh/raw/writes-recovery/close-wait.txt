@@ -1,0 +1,12 @@
+## HALF=1 DESC=1 
+hyper detail n 20 p50 785 p95 804 max 804 slow(>p50+800ms): 0
+hyper map n 20 p50 967 p95 1014 max 1014 slow(>p50+800ms): 0
+hyper session n 20 p50 762 p95 769 max 769 slow(>p50+800ms): 0
+hyper logout n 20 p50 760 p95 763 max 763 slow(>p50+800ms): 0
+hyper visit n 20 p50 763 p95 769 max 769 slow(>p50+800ms): 0
+## HALF=1 DESC=1 NOWAIT=1
+hyper detail n 20 p50 601 p95 612 max 612 slow(>p50+800ms): 0
+hyper map n 20 p50 689 p95 781 max 781 slow(>p50+800ms): 0
+hyper session n 20 p50 572 p95 579 max 579 slow(>p50+800ms): 0
+hyper logout n 20 p50 576 p95 578 max 578 slow(>p50+800ms): 0
+hyper visit n 20 p50 582 p95 585 max 585 slow(>p50+800ms): 0

@@ -1,0 +1,15 @@
+direct detail n 60 p50 60 p95 78 max 79 slow(>p50+800ms): 0
+direct map n 60 p50 230 p95 298 max 302 slow(>p50+800ms): 0
+direct session n 60 p50 40 p95 64 max 67 slow(>p50+800ms): 0
+direct logout n 60 p50 33 p95 41 max 43 slow(>p50+800ms): 0
+direct visit n 60 p50 37 p95 45 max 46 slow(>p50+800ms): 0
+hyper detail n 60 p50 595 p95 606 max 607 slow(>p50+800ms): 0
+hyper map n 60 p50 773 p95 837 max 841 slow(>p50+800ms): 0
+hyper session n 60 p50 575 p95 582 max 584 slow(>p50+800ms): 0
+hyper logout n 60 p50 578 p95 581 max 582 slow(>p50+800ms): 0
+hyper visit n 60 p50 583 p95 588 max 589 slow(>p50+800ms): 0
+proxy detail n 60 p50 947 p95 963 max 964 slow(>p50+800ms): 0
+proxy map n 60 p50 1102 p95 1164 max 1173 slow(>p50+800ms): 0
+proxy session n 60 p50 933 p95 942 max 944 slow(>p50+800ms): 0
+proxy logout n 60 p50 934 p95 938 max 938 slow(>p50+800ms): 0
+proxy visit n 60 p50 942 p95 948 max 950 slow(>p50+800ms): 0

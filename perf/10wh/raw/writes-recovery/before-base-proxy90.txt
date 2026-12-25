@@ -1,0 +1,18 @@
+{"k":"reaction_like_hot","dbn":"base_wr","mode":"proxy","n":8,"p50":3105.2,"p95":3113.7,"conns":1,"flights":18,"stmts":8}
+{"k":"reaction_like_normal","dbn":"base_wr","mode":"proxy","n":8,"p50":3102,"p95":3106.7,"conns":1,"flights":18,"stmts":8}
+{"k":"reaction_loggedin","dbn":"base_wr","mode":"proxy","n":8,"p50":3468.2,"p95":3470.6,"conns":1,"flights":20,"stmts":9}
+{"k":"comment_create","dbn":"base_wr","mode":"proxy","n":8,"p50":1646.1,"p95":1647.3,"conns":1,"flights":10,"stmts":3}
+{"k":"comment_delete","dbn":"base_wr","mode":"proxy","n":8,"p50":1643.3,"p95":1648.2,"conns":1,"flights":10,"stmts":3}
+{"k":"price_report","dbn":"base_wr","mode":"proxy","n":8,"p50":2011.8,"p95":2013.7,"conns":1,"flights":12,"stmts":4}
+{"k":"place_submit","dbn":"base_wr","mode":"proxy","n":8,"p50":3465.9,"p95":3480.6,"conns":1,"flights":20,"stmts":9}
+{"k":"content_report","dbn":"base_wr","mode":"proxy","n":8,"p50":1644,"p95":1646.3,"conns":1,"flights":10,"stmts":3}
+{"k":"bookmark_toggle","dbn":"base_wr","mode":"proxy","n":8,"p50":1643.6,"p95":1645.7,"conns":1,"flights":10,"stmts":3}
+{"k":"login","dbn":"base_wr","mode":"proxy","n":8,"p50":1691.1,"p95":1702.5,"conns":1,"flights":10,"stmts":3}
+{"k":"signup","dbn":"base_wr","mode":"proxy","n":8,"p50":2430.6,"p95":2444.5,"conns":1,"flights":14,"stmts":6}
+{"k":"logout","dbn":"base_wr","mode":"proxy","n":8,"p50":915.8,"p95":918,"conns":1,"flights":6,"stmts":1}
+{"k":"admin_price_approve_hot","dbn":"base_wr","mode":"proxy","n":8,"p50":6939.2,"p95":7273.1,"conns":1,"flights":38,"stmts":18}
+admin_price_approve_new ERR Error: PATCH/api/admin/prices/1dcf5d10-6053-4dcc-bb19-42a4f8221a7d503{"ok":false,"message":"가격 정보 검토 처리에 실패했습니다.","error":{"code":"DATABASE_UNAVAILABLE","message":"가격 정보 검토 처리에 실패했습니다."},"requestId":"3618ae06-4aa0-4cc0-be42-22780d5664ff"}
+{"k":"admin_price_reject","dbn":"base_wr","mode":"proxy","n":8,"p50":2733.8,"p95":2841.2,"conns":1,"flights":16,"stmts":7}
+{"k":"admin_place_approve","dbn":"base_wr","mode":"proxy","n":8,"p50":4916.6,"p95":4934.7,"conns":1,"flights":28,"stmts":13}
+{"k":"admin_report_resolve","dbn":"base_wr","mode":"proxy","n":8,"p50":2369.8,"p95":2371.6,"conns":1,"flights":14,"stmts":6}
+{"k":"visit","dbn":"base_wr","mode":"proxy","n":8,"p50":915.1,"p95":916.7,"conns":1,"flights":6,"stmts":1}

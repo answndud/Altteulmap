@@ -20,16 +20,15 @@ Observable finish state:
 
 Finish state: 측정으로 확인된 개선마다 전후 수치가 있는 PR이 하나씩 있고, 개선 폭·위험도 순위와 측정 기록이 `docs/06-성능/결과/2026-12-25-10배-탐색/`에 남아 있다.
 
-1. 기준 측정과 후보 확정
-   - Files: `perf/10wh/`, `docs/06-성능/결과/2026-12-25-10배-탐색/`
-   - Change: DB 읽기, 쓰기·복구, 프론트엔드, Worker 런타임을 시드·초대형 DB에서 재고, 수치가 있는 후보만 순위표에 올린다. 효과가 없던 후보도 남긴다.
-   - Verify: `npm run docs:check`
-   - Done: 후보마다 전/시제품 후 수치, 발생 규모, 위험도가 기록돼 있다.
-2. 확정 후보를 순위대로 구현
-   - Files: 후보별로 다름(순위표에 기재)
-   - Change: 후보마다 별도 작업 트리와 브랜치에서 구현하고, 같은 조건으로 전후를 재고, 초대형 계정·느린 네트워크·구형 기기·끊긴 연결을 시험한다. 항목별 기록 문서를 같은 PR에 넣는다.
-   - Verify: `npm run verify`, `npm run verify:quality`, `npm run test:integration:local`, 관련 E2E
-   - Done: 검증을 통과한 PR이 후보마다 열려 있다.
+순서대로 하나씩 별도 작업 트리와 브랜치에서 구현한다. 각 항목은 같은 조건의 전후 수치, 악조건 시험, 기록 문서 하나를 같은 PR에 넣는다.
+
+공통 Verify: `npm run verify`, `npm run verify:quality`, `npm run test:integration:local`, 관련 E2E. 공통 Done: 검증을 통과한 PR이 열려 있고 순위표에 반영됐다.
+
+1. DB 차단기 오작동 수정: `src/worker/db.ts`, `tests/integration/`. 오류 코드로만 판정하고, 연속 실패 때만 짧게 열고, 한 요청으로 복구를 확인한다.
+2. 저장한 장소 요청 합치기: `src/worker/routes/bookmarks.ts`, `src/worker/places/bookmarks-repository.ts`, `src/client/routes/bookmarks/`. 북마크마다 보내던 상세 요청을 페이지 단위 요청 하나로 바꾼다.
+3. 반응 저장 잠금 단축: `src/worker/places/places-write-reactions-repository.ts`. 왕복 여러 번 동안 잡던 행 잠금을 한 문장으로 줄인다.
+4. 지도·검색 장소 스냅샷: `src/worker/places/`. 규모 상한 안에서 활성 장소를 isolate 메모리에 두고 화면 이동과 검색을 DB 없이 처리한다.
+5. 장소 상세 크기 제한과 동시 요청 합치기: `src/worker/places/places-read-detail-repository.ts`, `src/worker/routes/places-read.ts`.
 
 ## Backlog
 - 가격 제보(구문 4개)와 로그인이 staging에서도 1.3~1.5초라, 남은 구문 왕복과 Turnstile 검증 호출이 각각 얼마인지 구성 요소별로 재서 줄일 수 있는 것(`price_items` 조회와 insert 합치기 등)을 줄이기. 재측정은 `npm run deploy:staging` 후 `npm run measure:staging`(`deploy/vps/README.md` §6)

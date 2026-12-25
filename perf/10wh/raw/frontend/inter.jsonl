@@ -1,0 +1,14 @@
+{"port":"3401","host":"app.test","cpu":"1","name":"idle","n":3,"task50":1,"task95":1,"script":0,"style":0,"layout":0,"longest50":0,"longest95":0,"markersCreated":0,"api":0,"urls":[]}
+{"port":"3401","host":"app.test","cpu":"1","name":"hover-list","n":5,"task50":23,"task95":26,"script":1,"style":1,"layout":0,"longest50":0,"longest95":0,"markersCreated":0,"api":0,"urls":[]}
+{"port":"3401","host":"app.test","cpu":"1","name":"select-from-list","n":5,"task50":62,"task95":65,"script":9,"style":4,"layout":6,"longest50":0,"longest95":0,"markersCreated":17,"api":1,"urls":["/api/places/goodprice-157"]}
+selected still open after settle: 11
+{"port":"3401","host":"app.test","cpu":"1","name":"refresh","n":5,"task50":51,"task95":98,"script":19,"style":2,"layout":3,"longest50":0,"longest95":0,"markersCreated":17,"api":1,"urls":["/api/places/map?minLat=37.345&maxLat=37.785&minLng=126.52&ma"]}
+{"port":"3401","host":"app.test","cpu":"1","name":"pan-60-moves+dragend","n":5,"task50":130,"task95":139,"script":18,"style":14,"layout":3,"longest50":0,"longest95":0,"markersCreated":16,"api":1,"urls":["/api/places/map?minLat=37.375&maxLat=37.815&minLng=126.355&m"]}
+{"port":"3401","host":"app.test","cpu":"1","name":"zoom","n":5,"task50":80,"task95":90,"script":22,"style":6,"layout":22,"longest50":0,"longest95":0,"markersCreated":6,"api":1,"urls":["/api/places/map?minLat=37.615&maxLat=37.84&minLng=126.595&ma"]}
+category-filter ERR page.evaluate: TypeError: Cannot read properties of undefined (reading 'click')
+    at eval (eval at evaluate (:290:30), <anonymous>:1:82)
+    at Util
+{"port":"3401","host":"app.test","cpu":"1","name":"search-global","n":8,"task50":647,"task95":2011,"script":43,"style":11,"layout":27,"longest50":86,"longest95":1276,"markersCreated":-10,"api":5,"urls":["/api/bookmarks","/api/bookmarks","/api/auth/session","/api/places/map?query=%EA%B9%80%EB%B0%A5&scope=global","/api/config/public"]}
+{"markersLive":274,"dom":28696,"fails":{"net::ERR_ABORTED":8}}
+{"port":"3401","host":"app.test","cpu":"6","name":"idle","n":3,"task50":4,"task95":5,"script":0,"style":0,"layout":0,"longest50":0,"longest95":0,"markersCreated":0,"api":0,"urls":[]}
+{"port":"3401","host":"app.test","cpu":"6","name":"hover-list","n":5,"task50":158,"task95":178,"script":9,"style":7,"layout":0,"longest50":0,"longest95":0,"markersCreated":0,"api":0,"urls":[]}

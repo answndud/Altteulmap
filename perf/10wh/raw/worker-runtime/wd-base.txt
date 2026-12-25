@@ -1,0 +1,4 @@
+herd50 detail {"200":50} p50 1070 p95 1108 dbConns 50
+herd50 map {"200":50} p50 1082 p95 1142 dbConns 50
+30 unique viewports {"200":30} p50 942 p95 1102 dbConns 30
+leader aborted, followers {"200":10} p50 945 p95 948 dbConns 11

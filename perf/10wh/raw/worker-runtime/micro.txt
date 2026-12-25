@@ -1,0 +1,6 @@
+formatDate 1 row (shared Intl) us p50 1.01 p95 1.22
+map 100 rows (incl formatDate) us p50 109.47 p95 114.16
+JSON.stringify 100 items 45301ch us p50 65.05 p95 71.80
+applySecurityHeaders us p50 10.25 p95 15.96
+visitor HMAC verify us p50 4.45 p95 6.88
+formatDate alt (KST offset) us p50 0.52 p95 0.74

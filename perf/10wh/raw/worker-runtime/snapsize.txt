@@ -1,0 +1,2 @@
+base_wk rows 1000 jsonKB 608 utf8KB 813 gzipKB 126 background load wait ms 603 parse p50 1.4 heapMB 0.87 1000
+wk5k rows 4000 jsonKB 2451 utf8KB 3270 gzipKB 421 background load wait ms 2362 parse p50 5.1 heapMB 3.48 4000

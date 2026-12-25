@@ -1,0 +1,18 @@
+base_wk map z11 N 50 status {"200":50} dbConns 1 dbMB 0.16 p50 1079.7 p95 1084 breakerOpen false
+base_wk map z11 N 50 status {"200":50} dbConns 1 dbMB 0.16 p50 1017 p95 1017.7 breakerOpen false
+base_wk map z11 N 50 status {"200":50} dbConns 1 dbMB 0.16 p50 998.2 p95 998.7 breakerOpen false
+base_wk detail N 50 status {"200":50} dbConns 1 dbMB 0.00 p50 932.7 p95 934 breakerOpen false
+base_wk detail N 50 status {"200":50} dbConns 1 dbMB 0.00 p50 929.5 p95 929.9 breakerOpen false
+base_wk detail N 50 status {"200":50} dbConns 1 dbMB 0.00 p50 940.6 p95 941.2 breakerOpen false
+huge_wk map z11 N 50 status {"200":50} dbConns 1 dbMB 0.19 p50 1261.2 p95 1265.4 breakerOpen false
+huge_wk map z11 N 50 status {"200":50} dbConns 1 dbMB 0.19 p50 1237 p95 1237.6 breakerOpen false
+huge_wk map z11 N 50 status {"503":50} dbConns 1 dbMB 0.19 p50 2120.1 p95 2121.2 breakerOpen false
+huge_wk detail N 50 status {"200":50} dbConns 1 dbMB 9.52 p50 4705.9 p95 4707.2 breakerOpen false
+huge_wk detail N 50 status {"200":50} dbConns 1 dbMB 9.52 p50 4934.8 p95 4946.2 breakerOpen false
+huge_wk detail N 50 status {"200":50} dbConns 1 dbMB 9.52 p50 4440.2 p95 4440.8 breakerOpen false
+base_wk map z11 N 200 status {"200":200} dbConns 2 dbMB 0.75 p50 1425.4 p95 1433.7 breakerOpen false
+base_wk map z11 N 200 status {"200":200} dbConns 0 dbMB 0.00 p50 391.5 p95 395.3 breakerOpen false
+base_wk map z11 N 200 status {"200":200} dbConns 0 dbMB 0.00 p50 358 p95 360.9 breakerOpen false
+base_wk detail N 200 status {"200":200} dbConns 1 dbMB 0.00 p50 947.9 p95 949.5 breakerOpen false
+base_wk detail N 200 status {"200":200} dbConns 1 dbMB 0.00 p50 942.9 p95 944.3 breakerOpen false
+base_wk detail N 200 status {"200":200} dbConns 1 dbMB 0.00 p50 947.7 p95 949.2 breakerOpen false
