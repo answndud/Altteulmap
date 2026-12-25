@@ -617,3 +617,17 @@ test("B93: 지도 요청이 진행 중이어도 다른 화면으로 이동한다
   await page.getByRole("link", { name: "장소 제보" }).first().click();
   await expect(page.getByTestId("place-submit-form")).toBeVisible({ timeout: 4000 });
 });
+
+test("B83: '현재 화면' 검색은 새로고침 없이 보던 화면에서 조회한다", async ({ page }) => {
+  await openFakeMap(page);
+  const panned = page.waitForResponse((response) => isMapApi(response.url()));
+  await moveFakeMap(page, 35.16, 129.06);
+  await panned;
+  await page.evaluate(() => Object.assign(window, { __noReload: true }));
+
+  const request = page.waitForRequest((item) => item.url().includes("query="));
+  await page.getByTestId("place-search-input").fill("김밥");
+  await page.getByTestId("place-search-submit").click();
+  expect(Number(new URL((await request).url()).searchParams.get("minLat"))).toBeLessThan(36);
+  expect(await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload)).toBe(true);
+});
