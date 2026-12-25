@@ -151,7 +151,7 @@ export function getClusterOnlyMapMarkers(
     .map(([cellKey, bucket]) => {
       const prices = bucket
         .map((place) => place.representativePriceAmount)
-        .filter((amount) => amount > 0);
+        .filter((amount) => amount !== null);
 
       return {
         kind: "cluster",

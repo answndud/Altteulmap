@@ -180,7 +180,7 @@ export async function getWorkerAdminPlacePriceDetail(
       id: placeRow.slug,
       name: placeRow.name,
       district: placeRow.district,
-      representativePriceAmount: placeRow.representativePriceAmount ?? 0,
+      representativePriceAmount: placeRow.representativePriceAmount,
       representativePriceLabel:
         placeRow.representativePriceLabel ?? "가격 정보 준비 중",
       verificationStatus:

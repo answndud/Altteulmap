@@ -103,7 +103,16 @@ VPS는 오스트리아에 있다. 같은 대륙(VPS에서 Worker 호출)에서�
 
 운영 DB에 쓰기 테스트를 하지 않기 위해, 같은 Postgres 컨테이너 안에 **분리된 DB**를 두고 운영과 같은 경로(Tunnel → VPC 서비스 → Hyperdrive)의 별도 Worker로 쓰기·로그인 지연을 잰다(결과: [부하 측정](../../docs/06-성능/결과/2026-11-24-부하-측정.md)).
 
-- **DB·role**: `altteulmap_staging` DB(소유자는 관리자 role)와 DML 전용 role `altteulmap_staging_app`. 최신 덤프에서 스키마와 공개 데이터(장소·가격·카테고리)만 `pg_restore --no-owner --no-acl`로 복원하고 사용자·세션·계정은 복사하지 않았다. role은 `APP_ROLE=altteulmap_staging_app DOCKER_CONTAINER=altteulmap-prod-postgres-1 grant-app-role.sh`로 만들었다. 운영 role(`altteulmap_app`)은 staging DB에 접근할 수 없다.
+- **DB·role**: `altteulmap_staging` DB(소유자는 관리자 role)와 DML 전용 role `altteulmap_staging_app`. 최신 덤프에서 스키마와 공개 데이터(장소·가격·카테고리)만 `pg_restore --no-owner --no-acl`로 복원하고 사용자·세션·계정은 복사하지 않았다. role은 아래처럼 만든다. 호출자가 넘긴 값이 env 파일보다 우선하며, 운영이 아닌 role은 `POSTGRES_DB`와 `APP_DB_PASSWORD`를 직접 넘기지 않으면 거부된다. 비밀번호는 운영과 다른 값을 쓰고, 셸 기록에 남지 않게 `read -rs`로 입력한다. 운영 role(`altteulmap_app`)은 staging DB에 접근할 수 없다.
+
+  ```bash
+  cd ~/altteulmap
+  read -rs APP_DB_PASSWORD && export APP_DB_PASSWORD   # staging role 비밀번호
+  ENV_FILE=$HOME/altteulmap/altteulmap.env DOCKER_CONTAINER=altteulmap-prod-postgres-1 \
+    APP_ROLE=altteulmap_staging_app POSTGRES_DB=altteulmap_staging ./grant-app-role.sh
+  unset APP_DB_PASSWORD
+  ```
+
 - **Hyperdrive**: 기존 VPC 서비스를 재사용하는 별도 설정 `altteulmap-staging-db`(`wrangler hyperdrive create ... --service-id <기존 id> --database altteulmap_staging --user altteulmap_staging_app`).
 - **Worker**: `npm run deploy:staging`이 빌드 산출물의 wrangler 설정에서 이름(`altteulmap-staging`)·Hyperdrive id·vars만 바꿔 배포한다. 운영 Hyperdrive id면 중단한다. `STAGING_SOURCE_DIR`로 다른 커밋(예: 변경 전 코드의 worktree)을 배포할 수 있다. Turnstile은 Cloudflare 공개 테스트 키, `AUTH_SECRET`은 `.env.vps`의 `STAGING_AUTH_SECRET`이다. 비밀값은 `.env.vps`(gitignore)에만 있다.
 - **측정**: `npm run measure:staging`(`ROUNDS`, `ITERS`, `LABEL`)이 k6를 라운드로 나눠 돌리고, 라운드 사이에 `public_write_rate_limits`를 SSH로 비운 뒤 p50/p95를 낸다. 스크립트는 URL에 `staging`이 없으면 실행하지 않는다.

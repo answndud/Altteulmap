@@ -131,7 +131,7 @@ jobs:
         run: ALLOW_LOCAL_MIGRATION=1 npm run db:migrate
 
       - name: Seed database
-        run: npm run db:seed
+        run: ALLOW_LOCAL_SEED=1 npm run db:seed
 
       - name: Verify migration is repeatable
         run: ALLOW_LOCAL_MIGRATION=1 npm run db:migrate
@@ -195,7 +195,7 @@ jobs:
         run: ALLOW_LOCAL_MIGRATION=1 npm run db:migrate
 
       - name: Seed local database
-        run: npm run db:seed
+        run: ALLOW_LOCAL_SEED=1 npm run db:seed
 
       - name: Prepare dedicated test database
         run: npm run db:test:prepare

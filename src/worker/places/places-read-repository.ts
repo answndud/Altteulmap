@@ -6,6 +6,7 @@ import {
   type WorkerDatabaseBindings,
   withWorkerDatabaseReadTimeout,
 } from "@/worker/db";
+import { describeErrorForLog } from "@/worker/http/errors";
 import { getDatabasePlaceDetail } from "@/worker/places/places-read-detail-repository";
 import { listDatabaseMapPlaces } from "@/worker/places/places-read-map-repository";
 import {
@@ -37,7 +38,7 @@ export async function listWorkerMapPlaces(
   } catch (error) {
     console.error(
       "Failed to load worker map places from database.",
-      error,
+      describeErrorForLog(error),
     );
     throw new WorkerDatabaseUnavailableError(
       "지도 장소 목록을 운영 DB에서 불러오지 못했습니다.",
@@ -65,7 +66,7 @@ export async function getWorkerPlaceDetail(
   } catch (error) {
     console.error(
       "Failed to load worker place detail from database.",
-      error,
+      describeErrorForLog(error),
     );
     throw new WorkerDatabaseUnavailableError(
       "장소 상세 정보를 운영 DB에서 불러오지 못했습니다.",

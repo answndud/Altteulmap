@@ -90,7 +90,7 @@
     "db:local:up": "docker compose up -d postgres",
     "db:local:ready": "node scripts/wait-for-database.mjs",
     "db:local:migrate": "env -u PRODUCTION_DATABASE_URL DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-altteulmap} ALLOW_LOCAL_MIGRATION=1 npm run db:migrate",
-    "db:local:seed": "env -u PRODUCTION_DATABASE_URL DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-altteulmap} npm run db:seed",
+    "db:local:seed": "env -u PRODUCTION_DATABASE_URL DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-altteulmap} ALLOW_LOCAL_SEED=1 npm run db:seed",
     "db:local:setup": "npm run db:local:up && npm run db:local:ready && npm run db:local:migrate && npm run db:local:seed",
     "db:local:down": "docker compose down",
     "db:local:reset": "node scripts/reset-local-database.mjs",

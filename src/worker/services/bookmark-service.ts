@@ -5,6 +5,7 @@ import {
   type WorkerDatabaseBindings,
 } from "@/worker/db";
 import { DomainError } from "@/worker/http/api-error";
+import { describeErrorForLog } from "@/worker/http/errors";
 import {
   listDatabaseBookmarkedPlaces,
   listDatabaseBookmarks,
@@ -39,7 +40,7 @@ type BookmarkPage = {
       name: string;
       district: string;
       categorySlug: string;
-      representativePriceAmount: number;
+      representativePriceAmount: number | null;
       representativePriceLabel: string;
     };
   }>;
@@ -101,7 +102,7 @@ function toBookmarkPage(
         name: row.name,
         district: row.district,
         categorySlug: row.categorySlug ?? "other-service",
-        representativePriceAmount: row.representativePriceAmount ?? 0,
+        representativePriceAmount: row.representativePriceAmount,
         representativePriceLabel:
           row.representativePriceLabel ?? "가격 정보 준비 중",
       },
@@ -157,7 +158,7 @@ async function withDatabase<T>(
       throw error;
     }
 
-    console.error(`Failed to ${label}.`, error);
+    console.error(`Failed to ${label}.`, describeErrorForLog(error));
     throw new DomainError("DATABASE_UNAVAILABLE", `${label} 처리에 실패했습니다.`);
   }
 }

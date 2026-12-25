@@ -17,6 +17,8 @@ const errorMessageMap: Record<string, string> = {
   OAuthEmailRequired: "소셜 로그인 계정에서 이메일을 가져오지 못했습니다.",
   OAuthAccountSyncFailed:
     "소셜 로그인 계정을 로컬 사용자와 연결하지 못했습니다.",
+  OAuthPasswordAccountExists:
+    "이미 이메일·비밀번호로 가입된 계정입니다. 이메일과 비밀번호로 로그인해주세요.",
   OAuthSignin: "소셜 로그인 연결에 실패했습니다. 잠시 후 다시 시도해주세요.",
   OAuthCallback:
     "소셜 로그인 처리 중 문제가 발생했습니다. 잠시 후 다시 시도해주세요.",

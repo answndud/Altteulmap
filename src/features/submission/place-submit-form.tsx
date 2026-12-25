@@ -16,6 +16,7 @@ import {
 import {
   type PlaceSubmissionFormInput,
   type PlaceSubmissionFormValues,
+  MAX_SUBMISSION_PRICE_ITEMS,
   placeSubmissionFormSchema,
 } from "@/features/submission/schema";
 import { getRateLimitFeedbackMessage } from "@/lib/rate-limit-feedback";
@@ -181,8 +182,8 @@ export function PlaceSubmitForm() {
           <section className="grid gap-4 border-t border-[var(--altteul-surface-border)] pt-6">
             <FormStepHeader
               step="2"
-              title="대표 가격"
-              description="가장 먼저 보여줄 가격 1개를 먼저 적어주세요."
+              title="가격"
+              description="한 개 이상 적어주세요. 입력한 가격 중 가장 낮은 가격이 지도에 표시됩니다."
             />
 
             {primaryPriceField ? (
@@ -207,7 +208,9 @@ export function PlaceSubmitForm() {
                     unitLabel: "",
                   })
                 }
-                className="altteulmap-button inline-flex h-10 items-center justify-center whitespace-nowrap px-4 text-sm font-medium"
+                className="altteulmap-button inline-flex h-10 items-center justify-center whitespace-nowrap px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60"
+                data-testid="submit-add-price"
+                disabled={fields.length >= MAX_SUBMISSION_PRICE_ITEMS}
               >
                 다른 가격도 추가하기
               </button>

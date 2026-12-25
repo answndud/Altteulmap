@@ -11,7 +11,7 @@ import {
   getPublicNaverMapKeyId,
   getPublicTurnstileSiteKey,
 } from "@/worker/http/public-config";
-import { getErrorMessage } from "@/worker/http/errors";
+import { describeErrorForLog } from "@/worker/http/errors";
 import { listWorkerSocialAuthProviders } from "@/worker/auth/auth-repository";
 import { sql } from "drizzle-orm";
 
@@ -100,8 +100,7 @@ async function getDatabaseHealthCheck<TBindings extends HealthBindings>(
   } catch (error) {
     console.error("Worker database health check failed.", {
       source: connectionSource,
-      errorName: error instanceof Error ? error.name : typeof error,
-      message: getErrorMessage(error),
+      ...describeErrorForLog(error),
     });
 
     return {
@@ -132,7 +131,7 @@ async function getStaticAssetHealthCheck(env: HealthBindings, request: Request) 
     };
   } catch (error) {
     console.error("Worker static asset health check failed.", {
-      message: getErrorMessage(error),
+      ...describeErrorForLog(error),
     });
 
     return {

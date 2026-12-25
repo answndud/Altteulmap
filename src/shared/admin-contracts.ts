@@ -40,7 +40,7 @@ export type PendingPlace = {
   address: string;
   district: string;
   note: string;
-  representativePriceAmount: number;
+  representativePriceAmount: number | null;
   representativePriceLabel: string;
   createdAt: string;
   latitude?: number;
@@ -102,7 +102,7 @@ export type AdminPlacePriceDetail = {
     id: string;
     name: string;
     district: string;
-    representativePriceAmount: number;
+    representativePriceAmount: number | null;
     representativePriceLabel: string;
     verificationStatus: "verified" | "unverified";
     priceItems: AdminPriceItem[];

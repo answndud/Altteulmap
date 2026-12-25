@@ -10,6 +10,7 @@ import { createPlaceSharePayload } from "@/features/places/share";
 import type { PlacePreviewRecord, PlaceRecord } from "@/features/places/types";
 
 import { formatKrw } from "./map-format";
+import { formatPriceText } from "@/features/places/price";
 
 export type PlaceReactionUpdate = {
   dislikeCount: number;
@@ -199,10 +200,13 @@ export function PlaceDetailSheet({
 
       <div className="mt-3 rounded-[0.85rem] border border-[var(--altteul-primary-border)] bg-[var(--altteul-primary-soft)] px-3.5 py-3 sm:mt-4 sm:px-4">
         <p className="text-xs font-semibold text-[var(--altteul-primary-text)]">
-          대표 가격 · {place.representativePriceLabel || "가격 정보 없음"}
+          대표 가격
+          {place.representativePriceAmount === null
+            ? null
+            : ` · ${place.representativePriceLabel}`}
         </p>
         <p className="altteulmap-price-number mt-1 text-2xl sm:text-2xl">
-          {formatKrw(place.representativePriceAmount)}원
+          {formatPriceText(place.representativePriceAmount)}
         </p>
         <p className="mt-2 text-xs text-[var(--altteul-primary-text)]">
           {place.verificationStatus === "verified"

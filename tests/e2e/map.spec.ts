@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { DEMO_EMAIL, DEMO_PASSWORD, loginWithCredentials } from "./helpers/auth";
 import { pickSearchablePlace } from "./helpers/place";
 
 const SEOUL_BOOTSTRAP_BOUNDS = {
@@ -350,4 +351,181 @@ test("홈에서 인기 장소 섹션이 보이고 상세 패널을 열 수 있�
     .toContain("source=detail_sheet");
   const detailShareCall = await getLatestShareCall(page);
   expect(detailShareCall?.title).toContain(expectedPlaceName);
+});
+
+test("B80: 시트를 연 채 다른 장소를 고르면 그 장소의 좋아요·저장 상태를 보여준다", async ({ page }) => {
+  await loginWithCredentials(page, {
+    callbackUrl: "/",
+    email: DEMO_EMAIL,
+    password: DEMO_PASSWORD,
+  });
+  await expect(page).toHaveURL(/\/$/);
+
+  const response = await page.request.get("/api/places/map?query=%EA%B9%80&scope=global");
+  const [first, second] = ((await response.json()) as { items: Array<{ id: string }> }).items;
+
+  // 앞선 실행의 상태가 남아 있어도 같은 출발점에서 시작한다.
+  for (const place of [first!, second!]) {
+    const headers = { Origin: new URL(page.url()).origin };
+    await page.request.put(`/api/places/${place.id}/reaction`, { data: { reaction: null }, headers });
+    await page.request.put(`/api/bookmarks/${place.id}`, { data: { bookmarked: false }, headers });
+  }
+
+  await page.getByTestId("search-scope-global").check({ force: true });
+  await page.getByTestId("place-search-input").fill("김");
+  await page.getByTestId("place-search-submit").click();
+
+  const sheet = page.getByTestId("place-detail-sheet");
+  const like = sheet.getByTestId("reaction-like-button");
+  const likeCount = sheet.getByTestId("reaction-like-count");
+  const bookmark = sheet.getByTestId(`bookmark-toggle-${second!.id}`);
+  const secondListCount = page.getByTestId(`place-list-like-count-${second!.id}`);
+
+  await expect(sheet).toHaveCount(0);
+  await page.getByTestId(`place-list-item-open-${first!.id}`).click();
+  const firstCount = parseCount(await likeCount.textContent());
+  await like.click();
+  await expect(likeCount).toHaveText(String(firstCount + 1));
+  await sheet.getByTestId(`bookmark-toggle-${first!.id}`).click();
+  await expect(sheet.getByTestId(`bookmark-toggle-${first!.id}`)).toHaveText("저장됨");
+
+  const expectedCount = parseCount(await secondListCount.textContent());
+  await page.getByTestId(`place-list-item-open-${second!.id}`).click();
+
+  await expect(likeCount).toHaveText(String(expectedCount));
+  await expect(bookmark).toHaveText("저장");
+
+  const reactionRequest = page.waitForRequest((request) =>
+    request.method() === "PUT" && request.url().includes(`/api/places/${second!.id}/reaction`),
+  );
+  await like.click();
+  expect((await reactionRequest).postDataJSON()).toEqual({ reaction: "like" });
+
+  const bookmarkRequest = page.waitForRequest((request) =>
+    request.method() === "PUT" && request.url().includes(`/api/bookmarks/${second!.id}`),
+  );
+  await bookmark.click();
+  expect((await bookmarkRequest).postDataJSON()).toEqual({ bookmarked: true });
+});
+
+async function routeMapKey(page: Page) {
+  await page.route("**/api/config/public", (route) =>
+    route.fulfill({ json: { naverMapKeyId: "e2e-map-key" } }),
+  );
+}
+
+// 실제 지도처럼 panTo·fitBounds 뒤에 idle을 발생시키는 최소 SDK.
+const FAKE_NAVER_SDK = `
+(() => {
+  const listeners = new Map();
+  class LatLng { constructor(lat, lng) { this._lat = lat; this._lng = lng; } lat() { return this._lat; } lng() { return this._lng; } }
+  class LatLngBounds { constructor(sw, ne) { this.sw = sw; this.ne = ne; } }
+  const fire = (target, name) => (listeners.get(target)?.[name] ?? []).forEach((fn) => fn());
+  class FakeMap {
+    constructor(_el, options) { this.center = options.center; this.zoom = options.zoom; this.span = [0.3, 0.54]; window.__fakeMap = this; this.move(); }
+    getCenter() { return this.center; }
+    getZoom() { return this.zoom; }
+    getBounds() {
+      const [lat, lng] = this.span;
+      return {
+        getMin: () => new LatLng(this.center.lat() - lat / 2, this.center.lng() - lng / 2),
+        getMax: () => new LatLng(this.center.lat() + lat / 2, this.center.lng() + lng / 2),
+      };
+    }
+    move() { setTimeout(() => fire(this, "idle"), 150); }
+    setCenter(point) { this.center = point; this.move(); }
+    setZoom(zoom) { this.zoom = zoom; this.move(); }
+    panTo(point) { this.center = point; window.__panCount = (window.__panCount ?? 0) + 1; this.move(); }
+    fitBounds(b) { this.center = new LatLng((b.sw.lat() + b.ne.lat()) / 2, (b.sw.lng() + b.ne.lng()) / 2); this.move(); }
+    autoResize() {}
+    destroy() {}
+  }
+  window.naver = { maps: {
+    Map: FakeMap, LatLng, LatLngBounds,
+    Marker: class { setMap() {} },
+    Point: class {}, Size: class {},
+    Event: { addListener: (target, name, fn) => {
+      const entry = listeners.get(target) ?? {};
+      (entry[name] ??= []).push(fn);
+      listeners.set(target, entry);
+    } },
+  } };
+  window.__altteulmapNaverMapReady__?.();
+})();
+`;
+
+test("B95: 지도 이동에 따른 재조회는 사용자가 연 상세 시트를 닫지 않는다", async ({ page }) => {
+  await routeMapKey(page);
+  await page.route("https://oapi.map.naver.com/**", (route) =>
+    route.fulfill({ contentType: "application/javascript", body: FAKE_NAVER_SDK }),
+  );
+  // 장소 마커가 나오는 규모(96곳 이하)의 카테고리에서 확인한다.
+  await page.goto("http://map.localhost:3107/?category=laundry");
+  await page.waitForFunction(() => Boolean((window as typeof window & { __fakeMap?: unknown }).__fakeMap));
+  await expect(page.getByTestId("map-panel-preview")).toHaveCount(0);
+
+  const firstItem = page
+    .getByTestId("place-list")
+    .locator('[data-testid^="place-list-item-open-"]')
+    .first();
+  await expect(firstItem).toBeVisible();
+  // 첫 진입의 지도 동기화 재조회가 끝난 뒤에 선택한다.
+  await page.waitForTimeout(1500);
+
+  const isMapRequest = (url: string) => url.includes("/api/places/map?");
+  const panRefetch = page.waitForResponse((response) => isMapRequest(response.url()));
+  await firstItem.click();
+  const sheet = page.getByTestId("place-detail-sheet");
+  await expect(sheet).toBeVisible();
+  const heading = await sheet.getByRole("heading").first().innerText();
+  await panRefetch;
+  await page.waitForTimeout(500);
+  await expect(sheet).toBeVisible();
+
+  // 장소가 새 목록에 없을 만큼 지도를 멀리 옮겨도 시트와 지도 위치는 유지된다.
+  const panCount = () => page.evaluate(() => (window as typeof window & { __panCount?: number }).__panCount ?? 0);
+  const pansAfterSelect = await panCount();
+  type FakeMap = { center: unknown; move: () => void };
+  const moveMap = (lat: number, lng: number) =>
+    page.evaluate(([nextLat, nextLng]) => {
+      const view = window as unknown as {
+        __fakeMap: FakeMap;
+        naver: { maps: { LatLng: new (lat: number, lng: number) => unknown } };
+      };
+      view.__fakeMap.center = new view.naver.maps.LatLng(nextLat!, nextLng!);
+      view.__fakeMap.move();
+    }, [lat, lng]);
+  for (const [lat, lng] of [[35.1, 129.0], [37.5665, 126.978]] as const) {
+    const refetch = page.waitForResponse((response) => isMapRequest(response.url()));
+    await moveMap(lat, lng);
+    await refetch;
+    await page.waitForTimeout(500);
+    await expect(sheet.getByRole("heading").first()).toHaveText(heading);
+  }
+  expect(await panCount()).toBe(pansAfterSelect);
+
+  // 검색처럼 사용자가 조건을 바꾸면 선택을 해제한다.
+  await page.getByTestId("place-search-input").fill("김");
+  await page.getByTestId("place-search-submit").click();
+  await expect(sheet).toBeHidden();
+});
+
+test("B138: localhost가 아닌 호스트의 미리보기 마커는 늘어나지 않는다", async ({ page }) => {
+  await routeMapKey(page);
+  await page.route("https://oapi.map.naver.com/**", (route) => route.abort());
+  await page.goto("http://map.localhost:3107/");
+  await expect(page.getByText("지도를 불러오지 못해 임시 미리보기로 표시합니다.")).toBeVisible();
+
+  const preview = page.getByTestId("map-panel-preview");
+  const marker = preview.locator('[data-testid^="map-preview-marker-"]').first();
+  await expect(marker).toBeAttached();
+
+  const panelBox = (await preview.boundingBox())!;
+  const markerBox = (await marker.boundingBox())!;
+  expect(markerBox.width).toBeLessThan(120);
+  expect(markerBox.height).toBeLessThan(80);
+  expect(markerBox.x).toBeGreaterThanOrEqual(panelBox.x);
+  expect(markerBox.y).toBeGreaterThanOrEqual(panelBox.y);
+  expect(markerBox.x + markerBox.width).toBeLessThanOrEqual(panelBox.x + panelBox.width);
+  expect(markerBox.y + markerBox.height).toBeLessThanOrEqual(panelBox.y + panelBox.height);
 });

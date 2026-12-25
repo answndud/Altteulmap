@@ -7,6 +7,7 @@ import { AdminAiReviewPanel, DataBadge, EmptyPanel } from "@/client/routes/admin
 import { formatKrw } from "@/client/routes/admin/labels";
 import { useAdminData } from "@/client/routes/admin/useAdminData";
 import type { AdminActionResult, AdminListResponse, PendingPlace } from "@/client/routes/admin/types";
+import { formatPriceText } from "@/features/places/price";
 
 export function AdminPlacesRoute() {
   const [version, setVersion] = useState(0);
@@ -78,7 +79,7 @@ function PendingPlaceCard({
     try {
       const body =
         decision === "approve"
-          ? { decision, latitude: Number(latitude), longitude: Number(longitude) }
+          ? { decision, latitude, longitude }
           : { decision };
       const result = await fetchJson<AdminActionResult<PendingPlace>>(
         `/api/admin/places/${place.id}`,
@@ -113,10 +114,10 @@ function PendingPlaceCard({
         <div className="altteulmap-panel-muted px-4 py-3 text-right">
           <p className="text-xs text-[var(--altteul-text-tertiary)]">대표 가격</p>
           <p className="altteulmap-price-number mt-2 text-base">
-            {formatKrw(place.representativePriceAmount)}원
+            {formatPriceText(place.representativePriceAmount)}
           </p>
           <p className="text-sm text-[var(--altteul-text-tertiary)]">
-            {place.representativePriceLabel}
+            {place.representativePriceAmount === null ? null : place.representativePriceLabel}
           </p>
         </div>
       </div>

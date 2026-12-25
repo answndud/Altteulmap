@@ -52,7 +52,9 @@ async function get(query = "", userId?: string) {
     workerEnv,
   );
   const body = (await response.json()) as {
-    items: Array<{ place: { id: string } }>;
+    items: Array<{
+      place: { id: string; representativePriceAmount: number | null };
+    }>;
     nextCursor: string | null;
   };
   return { status: response.status, body };
@@ -124,6 +126,12 @@ test("저장 시각이 같아도 페이지를 끝까지 따라가면 빠짐과 �
   }
 
   assert.deepEqual(collected, slugs.slice(0, 6));
+});
+
+test("가격이 없는 장소는 0원이 아니라 null로 돌려준다", async () => {
+  const { body } = await get("?limit=1", ownerId);
+
+  assert.equal(body.items[0]?.place.representativePriceAmount, null);
 });
 
 test("잘못된 limit와 cursor는 400이다", async () => {
