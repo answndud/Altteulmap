@@ -67,19 +67,19 @@ export async function getWorkerAdminStats(
                coalesce(sum(hit_count), 0)::int as hits_7d,
                count(distinct actor_key) filter (where visit_date = ${today})::int as visitors_today,
                count(distinct actor_key)::int as visitors_7d
-        from visit_activity where visit_date >= ${weekStart}`),
+        from visit_activity where route_group <> 'admin' and visit_date >= ${weekStart}`),
       db.execute<Row>(sql`
         select count(*) filter (where days >= 2)::int as returning, count(*)::int as total
         from (
           select actor_key, count(distinct visit_date) as days
-          from visit_activity where visit_date >= ${weekStart} group by actor_key
+          from visit_activity where route_group <> 'admin' and visit_date >= ${weekStart} group by actor_key
         ) visitors`),
       db.execute<Row>(sql`
         select coalesce(entry_source, 'unknown') as source,
                sum(hit_count)::int as hits,
                coalesce(sum(hit_count) filter (where visit_date = ${today}), 0)::int as hits_today
         from visit_activity
-        where entry_ref = 'share' and visit_date >= ${weekStart}
+        where route_group <> 'admin' and entry_ref = 'share' and visit_date >= ${weekStart}
         group by 1 order by hits desc`),
       db.execute<Row>(sql`
         select count(*)::int as submitted,

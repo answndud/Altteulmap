@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 
 import { fetchJson } from "@/client/routes/admin/api";
 import { AdminAccessGate } from "@/client/routes/admin/AdminAccessGate";
@@ -47,6 +47,13 @@ export function AdminReportsRoute() {
             query.set("page", String(next));
             return `/admin/reports?${query}`;
           };
+          const lastPage = Math.max(1, Math.ceil(data.count / data.limit));
+
+          // 처리하거나 필터를 바꿔 지금 쪽이 비면, 남은 신고가 있는 마지막 쪽으로 보낸다.
+          // 재조회 중의 이전 데이터로는 옮기지 않도록 응답의 쪽이 주소와 같을 때만 판단한다.
+          if (data.page === page && page > lastPage) {
+            return <Navigate replace to={pageHref(lastPage)} />;
+          }
 
           return (
             <div className="grid gap-4">
@@ -81,7 +88,7 @@ export function AdminReportsRoute() {
                 <nav className="flex items-center gap-3 text-sm text-[var(--altteul-text-secondary)]">
                   {data.page > 1 ? <Link to={pageHref(data.page - 1)}>이전</Link> : null}
                   <span>
-                    {data.page} / {Math.ceil(data.count / data.limit)} 쪽
+                    {data.page} / {lastPage} 쪽
                   </span>
                   {data.page * data.limit < data.count ? (
                     <Link to={pageHref(data.page + 1)}>다음</Link>
