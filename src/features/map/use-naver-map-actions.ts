@@ -20,6 +20,7 @@ type UseNaverMapActionsOptions = {
   currentLocationMarkerRef: MutableRefObject<NaverMarkerInstance | null>;
   emitViewportChange: () => unknown;
   failMap: (message: string, error?: unknown) => void;
+  hasMapFailed: boolean;
   isReady: boolean;
   mapInstanceRef: MutableRefObject<NaverMapInstance | null>;
   onClusterFocusViewport?: (
@@ -35,6 +36,7 @@ export function useNaverMapActions({
   currentLocationMarkerRef,
   emitViewportChange,
   failMap,
+  hasMapFailed,
   isReady,
   mapInstanceRef,
   onClusterFocusViewport,
@@ -98,7 +100,8 @@ export function useNaverMapActions({
       if (!isReady || !mapInstanceRef.current) {
         pendingClusterFocusRef.current = marker;
 
-        if (!canBootMap) {
+        // 로드에 실패한 지도는 기다려도 준비되지 않는다.
+        if (!canBootMap || hasMapFailed) {
           onClusterFocusViewport?.(
             getClusterViewport(marker, 16),
             marker.previewPlaces,
@@ -112,6 +115,7 @@ export function useNaverMapActions({
     },
     [
       focusCluster,
+      hasMapFailed,
       isReady,
       mapInstanceRef,
       onClusterFocusViewport,

@@ -256,6 +256,7 @@ function NaverMapPanelContent({
     currentLocationMarkerRef,
     emitViewportChange,
     failMap,
+    hasMapFailed: status === "error",
     isReady: status === "ready",
     mapInstanceRef,
     onClusterFocusViewport,

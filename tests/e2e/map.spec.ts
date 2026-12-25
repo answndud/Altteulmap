@@ -670,3 +670,16 @@ test("B140: 클러스터 클릭 뒤 요청이 실패해도 마커가 남는다",
   await page.waitForTimeout(1000);
   expect((await fakeMarkerTitles(page)).length).toBeGreaterThan(0);
 });
+
+test("B141: SDK 로드에 실패해도 미리보기 클러스터를 누르면 그 영역을 조회한다", async ({ page }) => {
+  await routeMapKey(page);
+  await page.route("https://oapi.map.naver.com/**", (route) => route.abort());
+  await page.goto("http://map.localhost:3107/");
+  await expect(page.getByText("지도를 불러오지 못해 임시 미리보기로 표시합니다.")).toBeVisible();
+  const cluster = page.getByTestId("map-panel-preview").locator('[data-marker-kind="cluster"]').first();
+  await expect(cluster).toBeVisible();
+  await page.waitForTimeout(1000);
+  const request = page.waitForRequest((item) => isMapApi(item.url()), { timeout: 4000 });
+  await cluster.dispatchEvent("click");
+  await request;
+});
