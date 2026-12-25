@@ -43,13 +43,13 @@ export function renderNaverMapMarkers({
         markerItem.kind === "cluster"
           ? createClusterMarkerIcon(
               markerItem.placeCount,
-              { maps },
+              maps,
               markerItem.minPriceAmount,
             )
           : createMapMarkerIcon(
               markerItem.place,
               markerItem.isActive,
-              { maps },
+              maps,
               { x: markerItem.offsetX, y: markerItem.offsetY },
             ),
     });

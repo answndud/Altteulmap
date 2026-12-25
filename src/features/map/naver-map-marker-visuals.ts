@@ -1,4 +1,4 @@
-import type { getLoadedNaverMapSdk } from "@/features/map/naver-map-sdk";
+import type { NaverMapsSdk } from "@/features/map/naver-map-sdk";
 import type { PlacePreviewRecord } from "@/features/places/types";
 import { formatPriceText } from "@/features/places/price";
 
@@ -9,15 +9,6 @@ type PlaceMarkerPriceInput = Pick<
 
 export function formatMarkerCount(count: number) {
   return new Intl.NumberFormat("ko-KR").format(count);
-}
-
-function escapeHtml(value: string) {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
 }
 
 export function getPlaceMarkerVisual(
@@ -71,7 +62,7 @@ function createPlaceMarkerIconHtml(
   place: PlaceMarkerPriceInput,
   isActive: boolean,
 ) {
-  const safeLabel = escapeHtml(formatPriceText(place.representativePriceAmount));
+  const label = formatPriceText(place.representativePriceAmount);
   const toneClass = isActive
     ? "altteulmap-marker-icon--active"
     : place.verificationStatus === "verified"
@@ -82,7 +73,7 @@ function createPlaceMarkerIconHtml(
     <div class="altteulmap-marker-icon ${toneClass}">
       <span class="altteulmap-marker-icon__tail"></span>
       <span class="altteulmap-marker-icon__label">
-        ${safeLabel}
+        ${label}
       </span>
     </div>
   `;
@@ -91,16 +82,9 @@ function createPlaceMarkerIconHtml(
 export function createMapMarkerIcon(
   place: PlaceMarkerPriceInput,
   isActive: boolean,
-  naver: ReturnType<typeof getLoadedNaverMapSdk>,
-  offset = { x: 0, y: 0 },
+  { Point, Size }: NaverMapsSdk["maps"],
+  offset: { x: number; y: number },
 ) {
-  const Point = naver?.maps.Point;
-  const Size = naver?.maps.Size;
-
-  if (!Point || !Size) {
-    return undefined;
-  }
-
   const visual = getPlaceMarkerVisual(place, isActive);
 
   return {
@@ -140,16 +124,9 @@ function createClusterIconHtml(placeCount: number, minPriceAmount?: number) {
 
 export function createClusterMarkerIcon(
   placeCount: number,
-  naver: ReturnType<typeof getLoadedNaverMapSdk>,
+  { Point, Size }: NaverMapsSdk["maps"],
   minPriceAmount?: number,
 ) {
-  const Point = naver?.maps.Point;
-  const Size = naver?.maps.Size;
-
-  if (!Point || !Size) {
-    return undefined;
-  }
-
   const visual = getClusterMarkerVisual(placeCount);
 
   return {

@@ -18,15 +18,11 @@ export function useNaverMapKeyState() {
 
   useEffect(() => {
     if (shouldUseLocalTileFallback) {
-      setRuntimeNaverMapKeyId("");
       setStatus("missing-key");
-      setShouldBootMap(false);
       return;
     }
 
     if (buildTimeNaverMapKeyId) {
-      setRuntimeNaverMapKeyId(buildTimeNaverMapKeyId);
-      setStatus("loading");
       setShouldBootMap(true);
       return;
     }
@@ -54,7 +50,6 @@ export function useNaverMapKeyState() {
       })
       .catch(() => {
         if (!isDisposed) {
-          setRuntimeNaverMapKeyId("");
           setStatus("missing-key");
         }
       });

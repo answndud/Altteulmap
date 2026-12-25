@@ -21,11 +21,6 @@ export function locateCurrentPositionOnNaverMap({
   setIsLocating,
   setLocationMessage,
 }: LocateCurrentPositionOptions) {
-  if (!mapInstanceRef.current) {
-    setLocationMessage("지도가 준비된 뒤 현재 위치를 사용할 수 있습니다.");
-    return;
-  }
-
   if (!navigator.geolocation) {
     setLocationMessage("이 브라우저에서는 현재 위치를 지원하지 않습니다.");
     return;

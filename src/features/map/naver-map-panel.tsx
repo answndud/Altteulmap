@@ -4,7 +4,6 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
 } from "react";
 
 import {
@@ -15,7 +14,6 @@ import {
 } from "@/features/map/naver-map-sdk";
 import { NaverMapFallback } from "@/features/map/naver-map-fallback";
 import { useNaverMapActions } from "@/features/map/use-naver-map-actions";
-import { useNaverMapCleanup } from "@/features/map/use-naver-map-cleanup";
 import { useNaverMapInitialization } from "@/features/map/use-naver-map-initialization";
 import { useNaverMapContainerSize } from "@/features/map/use-naver-map-container-size";
 import { useNaverMapKeyState } from "@/features/map/use-naver-map-key-state";
@@ -60,15 +58,15 @@ export type NaverMapPanelProps = {
   onViewportChange?: (viewport: MapViewport) => void;
 };
 
-type NaverMapPanelBoundaryState = {
+type NaverMapPanelState = {
   hasError: boolean;
 };
 
-class NaverMapPanelBoundary extends Component<
+export class NaverMapPanel extends Component<
   NaverMapPanelProps,
-  NaverMapPanelBoundaryState
+  NaverMapPanelState
 > {
-  override state: NaverMapPanelBoundaryState = {
+  override state: NaverMapPanelState = {
     hasError: false,
   };
 
@@ -98,10 +96,6 @@ class NaverMapPanelBoundary extends Component<
 
     return <NaverMapPanelContent {...this.props} />;
   }
-}
-
-export function NaverMapPanel(props: NaverMapPanelProps) {
-  return <NaverMapPanelBoundary {...props} />;
 }
 
 function NaverMapPanelContent({
@@ -135,12 +129,9 @@ function NaverMapPanelContent({
     setStatus,
     status,
   } = useNaverMapKeyState();
-  const [internalActivePlaceId, setInternalActivePlaceId] = useState<string | null>(
-    mapMarkers.find((marker) => marker.kind === "place")?.id ?? null,
-  );
   const activePlaceId =
     controlledActivePlaceId === undefined
-      ? internalActivePlaceId
+      ? (mapMarkers.find((marker) => marker.kind === "place")?.id ?? null)
       : controlledActivePlaceId;
   const activePlace = useMemo(
     () =>
@@ -175,14 +166,12 @@ function NaverMapPanelContent({
       return;
     }
 
-    const maps = getLoadedNaverMapSdk()?.maps;
+    const { LatLng } = getLoadedNaverMapSdk()!.maps;
 
-    if (maps?.LatLng) {
-      centeredPlaceIdRef.current = activePlaceId ?? null;
-      mapInstanceRef.current?.panTo?.(
-        new maps.LatLng(activePlaceLatitude, activePlaceLongitude),
-      );
-    }
+    centeredPlaceIdRef.current = activePlaceId ?? null;
+    mapInstanceRef.current?.panTo?.(
+      new LatLng(activePlaceLatitude, activePlaceLongitude),
+    );
   }, [activePlaceId, activePlaceLatitude, activePlaceLongitude, status]);
 
   const selectPlace = useCallback(
@@ -191,13 +180,9 @@ function NaverMapPanelContent({
         setShouldBootMap(true);
       }
 
-      if (controlledActivePlaceId === undefined) {
-        setInternalActivePlaceId(place.id);
-      }
-
       onSelectPlace?.(place);
     },
-    [controlledActivePlaceId, naverMapKeyId, onSelectPlace, setShouldBootMap],
+    [naverMapKeyId, onSelectPlace, setShouldBootMap],
   );
   const requestMapBoot = useCallback(() => {
     if (!naverMapKeyId) {
@@ -317,7 +302,7 @@ function NaverMapPanelContent({
     message: locationMessage,
   });
 
-  useNaverMapCleanup(clearMapInstance);
+  useEffect(() => clearMapInstance, [clearMapInstance]);
 
   const statusMessage =
     shouldUseLocalTileFallback

@@ -51,12 +51,7 @@ export function useNaverMapActions({
         return;
       }
 
-      const maps = getLoadedNaverMapSdk()?.maps;
-
-      if (!maps?.LatLng) {
-        failMap("NAVER Maps LatLng API is unavailable.");
-        return;
-      }
+      const { maps } = getLoadedNaverMapSdk()!;
 
       try {
         const nextCenter = new maps.LatLng(marker.latitude, marker.longitude);
@@ -123,16 +118,12 @@ export function useNaverMapActions({
   );
 
   const locateCurrentPosition = useCallback(() => {
-    const canBootMap = requestMapBoot();
+    requestMapBoot();
 
+    // 버튼은 지도 키가 있을 때만 눌리므로, 준비 전이면 예약해 둔다.
     if (!isReady || !mapInstanceRef.current) {
-      if (canBootMap) {
-        pendingLocateCurrentPositionRef.current = true;
-        setLocationMessage("지도를 준비한 뒤 현재 위치를 찾습니다.");
-      } else {
-        setLocationMessage("지도 설정이 아직 준비되지 않아 현재 위치를 사용할 수 없습니다.");
-      }
-
+      pendingLocateCurrentPositionRef.current = true;
+      setLocationMessage("지도를 준비한 뒤 현재 위치를 찾습니다.");
       return;
     }
 
