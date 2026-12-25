@@ -13,11 +13,7 @@ export async function createDatabaseReportSubmission(
 ) {
   const db = getWorkerDb(env);
   const [placeRow] = await db
-    .select({
-      id: places.id,
-      slug: places.slug,
-      name: places.name,
-    })
+    .select({ id: places.id })
     .from(places)
     .where(eq(places.slug, input.placeId))
     .limit(1);
@@ -47,8 +43,6 @@ export async function createDatabaseReportSubmission(
     source: "database" as const,
     preview: {
       id: createdReport.id,
-      placeId: placeRow.slug,
-      placeName: placeRow.name,
       reasonType: input.reasonType,
       detail: input.detail,
     },

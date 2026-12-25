@@ -37,21 +37,6 @@ export function registerAdminPlaceRoutes(
     );
   });
 
-  app.get("/api/admin/places/:id", async (c) => {
-    await requireAdminSession(c.req.raw, c.env);
-
-    const result = await getAdminService(c.env).findPlace(c.req.param("id"));
-
-    return c.json(
-      {
-        item: result.item,
-        source: result.source,
-        mock: result.source === "mock",
-      },
-      result.item ? 200 : 404
-    );
-  });
-
   app.patch("/api/admin/places/:id", async (c) => {
     const admin = await requireAdminSession(c.req.raw, c.env);
     const input = await parseAdminBody(c.req, placeModerationSchema, "장소 검토 입력값 검증에 실패했습니다.", true);

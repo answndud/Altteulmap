@@ -22,8 +22,6 @@ type SubmitResult = {
   source?: "mock" | "database";
   preview?: {
     id: string;
-    placeId: string;
-    placeName: string;
     reasonType: keyof typeof reportReasonMap;
     detail: string;
   };
