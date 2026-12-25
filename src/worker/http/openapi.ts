@@ -56,7 +56,7 @@ export const apiOperationDocs: Record<string, ApiOperationDoc> = {
     tag: "운영",
     access: "public",
     body: visitPayloadSchema,
-    notes: "집계용이라 실패해도 화면 동작에 영향이 없다.",
+    notes: "집계용이라 실패해도 화면 동작에 영향이 없다. IP 단위 rate limit이 적용된다(429).",
   },
   "GET /api/categories": { summary: "업종 목록", tag: "장소", access: "public" },
   "GET /api/places/map": {
