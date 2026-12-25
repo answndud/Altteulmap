@@ -26,6 +26,8 @@
   },
   "assets": {
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    // 주소창 이동(로그인 이동, 로그인 뒤 돌아오기, API 문서)도 화면 파일이 아니라 Worker가 받는다.
+    "run_worker_first": ["/api/*"]
   }
 }

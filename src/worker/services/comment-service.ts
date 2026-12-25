@@ -96,7 +96,7 @@ export function getCommentService(env: WorkerDatabaseBindings) {
 
           return {
             ok: true,
-            message: "코멘트를 등록했습니다.",
+            message: "메모를 등록했습니다.",
             source: "mock",
             mock: true,
             item: {
@@ -135,7 +135,7 @@ export function getCommentService(env: WorkerDatabaseBindings) {
 
           return {
             ok: true,
-            message: "코멘트를 삭제했습니다.",
+            message: "메모를 삭제했습니다.",
             source: "mock",
             mock: true,
             deletedCommentId: commentId,
@@ -143,6 +143,6 @@ export function getCommentService(env: WorkerDatabaseBindings) {
         },
       }),
     },
-    "코멘트를 저장하지 못했습니다.",
+    "메모를 저장하지 못했습니다.",
   );
 }

@@ -23,6 +23,7 @@ function getMapPreviewCacheStore() {
 export function buildMapPreviewCacheKey({
   bounds,
   category,
+  item,
   markerLimit,
   normalizedQuery,
   sort,
@@ -30,6 +31,7 @@ export function buildMapPreviewCacheKey({
 }: {
   bounds?: PlaceBounds | null;
   category?: string | null;
+  item?: string | null;
   markerLimit: number;
   normalizedQuery?: string | null;
   sort?: PlaceSort | null;
@@ -40,9 +42,10 @@ export function buildMapPreviewCacheKey({
   }
 
   return [
-    "map-preview-v2",
+    "map-preview-v3",
     sort ?? "price",
     category ?? "",
+    item ?? "",
     normalizedQuery?.toLowerCase() ?? "",
     markerLimit,
     zoom === null || zoom === undefined ? "" : zoom.toFixed(2),

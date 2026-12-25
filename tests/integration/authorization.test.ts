@@ -444,6 +444,81 @@ test("잘못된 OAuth callback은 500이 아니라 로그인 오류로 리다이
   assert.equal((response.headers.get("set-cookie") ?? "").includes(AUTH_SESSION_COOKIE_NAME), false);
 });
 
+for (const provider of ["kakao", "naver"] as const) {
+  test(`${provider} 로그인은 동의 화면으로 보내고, 돌아오면 계정과 세션을 만들어 원래 화면으로 보낸다`, async () => {
+    const email = `${fixturePrefix}-${provider}@example.com`;
+    const oauthEnv = {
+      ...workerEnv,
+      AUTH_KAKAO_CLIENT_ID: "client-id",
+      AUTH_KAKAO_CLIENT_SECRET: "client-secret",
+      AUTH_NAVER_CLIENT_ID: "client-id",
+      AUTH_NAVER_CLIENT_SECRET: "client-secret",
+    };
+    const originalFetch = globalThis.fetch;
+
+    globalThis.fetch = async (input) =>
+      String(input).endsWith("/token")
+        ? Response.json({ access_token: "synthetic-token" })
+        : Response.json(
+            provider === "kakao"
+              ? {
+                  id: fixturePrefix,
+                  kakao_account: { email, is_email_valid: true, is_email_verified: true },
+                }
+              : { response: { id: fixturePrefix, email, name: "네이버 사용자" } },
+          );
+
+    try {
+      const signin = await app.fetch(
+        new Request(`http://127.0.0.1/api/auth/signin/${provider}?callbackUrl=%2Fbookmarks`),
+        oauthEnv,
+      );
+      const authorizeUrl = new URL(signin.headers.get("location") ?? "");
+      const state = authorizeUrl.searchParams.get("state") ?? "";
+
+      assert.equal(
+        authorizeUrl.host,
+        provider === "kakao" ? "kauth.kakao.com" : "nid.naver.com",
+      );
+      assert.equal(
+        authorizeUrl.searchParams.get("redirect_uri"),
+        `http://127.0.0.1/api/auth/callback/${provider}`,
+      );
+
+      const callback = await app.fetch(
+        new Request(
+          `http://127.0.0.1/api/auth/callback/${provider}?code=synthetic-code&state=${encodeURIComponent(state)}`,
+          {
+            headers: {
+              cookie: signin.headers
+                .getSetCookie()
+                .map((value) => value.split(";")[0])
+                .join("; "),
+            },
+          },
+        ),
+        oauthEnv,
+      );
+
+      assert.equal(callback.status, 302);
+      assert.equal(callback.headers.get("location"), "/bookmarks");
+
+      const cookie = callback.headers
+        .getSetCookie()
+        .find((value) => value.startsWith(AUTH_SESSION_COOKIE_NAME))
+        ?.split(";")[0];
+      const session = await readJson(await request("/api/auth/session", cookie));
+
+      assert.equal((session.user as { email?: string }).email, email);
+    } finally {
+      globalThis.fetch = originalFetch;
+      await withWorkerDatabaseConnection(workerEnv, () =>
+        getWorkerDb(workerEnv).delete(users).where(eq(users.email, email)),
+      );
+    }
+  });
+}
+
 test("장소 상세는 한 번의 쿼리 묶음으로 가격·코멘트·내 반응을 함께 돌려준다", async () => {
   const commentId = crypto.randomUUID();
 

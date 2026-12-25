@@ -15,11 +15,10 @@ import {
 import type {
   PlaceBounds,
   PlaceMapMarkerRecord,
-  PlaceMapPlaceMarkerRecord,
 } from "@/features/places/types";
 
 type PanToActivePlaceOptions = {
-  activePlace: PlaceMapPlaceMarkerRecord | null;
+  activePlace: { latitude: number; longitude: number };
   map: NaverMapInstance | null;
 };
 
@@ -27,7 +26,7 @@ export function panNaverMapToActivePlace({
   activePlace,
   map,
 }: PanToActivePlaceOptions) {
-  if (!activePlace || !map) {
+  if (!map) {
     return true;
   }
 
@@ -64,7 +63,13 @@ export function focusNaverMapPlaces({
   map,
   mapMarkers,
 }: FocusNaverMapPlacesOptions) {
-  if (!map || !focusPlacesKey || mapMarkers.length === 0) {
+  if (!focusPlacesKey) {
+    // 검색을 지운 뒤 같은 말을 다시 찾아도 결과로 이동하게 한다.
+    lastFocusPlacesKeyRef.current = null;
+    return true;
+  }
+
+  if (!map || mapMarkers.length === 0) {
     return true;
   }
 

@@ -1,5 +1,6 @@
-import { Link, NavLink, Route, Routes } from "react-router-dom";
+import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 
+import { HeaderSearch } from "@/client/components/HeaderSearch";
 import { useSession } from "@/client/lib/useSession";
 import { BookmarksRoute } from "@/client/routes/BookmarksRoute";
 import { MapRoute } from "@/client/routes/MapRoute";
@@ -12,13 +13,26 @@ import { SubmitRoute } from "@/client/routes/SubmitRoute";
 import { AdminRoutes } from "@/client/routes/admin/AdminRoutes";
 
 const navItems = [
-  { href: "/", label: "지도" },
-  { href: "/submit", label: "장소 제보" },
-  { href: "/bookmarks", label: "저장한 장소" },
+  { href: "/submit", label: "새 가게 알리기" },
+  { href: "/bookmarks", label: "저장" },
 ];
+
+const navLinkClassName =
+  "flex min-h-11 items-center whitespace-nowrap text-sm font-semibold hover:text-[var(--altteul-primary-text)]";
+
+function getNavLinkClassName({ isActive }: { isActive: boolean }) {
+  return `${navLinkClassName} ${
+    isActive
+      ? "text-[var(--altteul-primary-text)] underline decoration-2 underline-offset-8"
+      : "text-[var(--altteul-text-strong)]"
+  }`;
+}
 
 function Shell({ children }: { children: React.ReactNode }) {
   const { clearSession, sessionUser } = useSession();
+  const { pathname } = useLocation();
+  // 지도 화면은 창 높이에 맞추고 목록만 따로 스크롤한다. 나머지 화면은 문서처럼 길어진다.
+  const isMapScreen = pathname === "/" || pathname === "/map";
 
   async function signOut() {
     await fetch("/api/auth/signout", {
@@ -37,25 +51,29 @@ function Shell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-dvh bg-[var(--altteul-bg-canvas)] text-[var(--altteul-text-primary)]">
-      <header className="border-b border-[var(--altteul-surface-border)] bg-[var(--altteul-bg-surface)]/95 px-4 py-3">
-        <div className="mx-auto flex max-w-[96rem] flex-wrap items-center justify-between gap-3">
-          <Link to="/" className="text-base font-bold text-[var(--altteul-text-strong)]">
+    <div
+      className={`flex flex-col bg-[var(--altteul-bg-canvas)] text-[var(--altteul-text-primary)] ${
+        isMapScreen ? "h-dvh min-h-[36rem]" : "min-h-dvh"
+      }`}
+    >
+      <header className="shrink-0 border-b border-[var(--altteul-surface-border)] bg-[var(--altteul-bg-surface)] px-4 pb-2.5 pt-1 md:px-5 md:py-2.5">
+        <div className="flex flex-wrap items-center gap-x-4 md:flex-nowrap md:gap-x-6">
+          <Link
+            to="/"
+            className="flex min-h-11 items-center text-xl font-bold tracking-tight text-[var(--altteul-primary-text)]"
+          >
             알뜰맵
           </Link>
-          <nav className="flex flex-wrap items-center gap-1 text-sm">
+          <HeaderSearch />
+          <nav
+            aria-label="주요 메뉴"
+            className="ml-auto flex items-center gap-4 md:gap-6"
+          >
             {navItems.map((item) => (
               <NavLink
                 key={item.href}
                 to={item.href}
-                className={({ isActive }) =>
-                  [
-                    "rounded-[0.7rem] px-3 py-2 font-medium transition",
-                    isActive
-                      ? "bg-[var(--altteul-primary)] text-white"
-                      : "text-[var(--altteul-text-secondary)] hover:bg-[var(--altteul-bg-subtle)] hover:text-[var(--altteul-text-strong)]",
-                  ].join(" ")
-                }
+                className={getNavLinkClassName}
               >
                 {item.label}
               </NavLink>
@@ -64,26 +82,26 @@ function Shell({ children }: { children: React.ReactNode }) {
               <>
                 <span
                   data-testid="session-user-badge"
-                  className="altteulmap-badge px-3 py-2 text-xs font-medium"
+                  className="max-w-20 truncate text-sm text-[var(--altteul-text-secondary)] md:max-w-32"
                 >
                   {sessionUser.role === "admin"
                     ? "운영자"
                     : sessionUser.name || "내 계정"}
                 </span>
                 {sessionUser.role === "admin" ? (
-                  <Link
+                  <NavLink
                     to="/admin"
                     data-testid="session-admin-link"
-                    className="rounded-[0.7rem] bg-[var(--altteul-text-strong)] px-3 py-2 text-sm font-medium text-white transition hover:bg-[var(--altteul-text-primary)]"
+                    className={getNavLinkClassName}
                   >
                     운영
-                  </Link>
+                  </NavLink>
                 ) : null}
                 <button
                   type="button"
                   onClick={() => void signOut()}
                   data-testid="sign-out-button"
-                  className="rounded-[0.7rem] px-3 py-2 text-sm font-medium text-[var(--altteul-text-secondary)] transition hover:bg-[var(--altteul-bg-subtle)] hover:text-[var(--altteul-text-strong)]"
+                  className={`${navLinkClassName} text-[var(--altteul-text-strong)]`}
                 >
                   로그아웃
                 </button>
@@ -92,7 +110,7 @@ function Shell({ children }: { children: React.ReactNode }) {
               <Link
                 to="/login"
                 data-testid="session-login-link"
-                className="rounded-[0.7rem] px-3 py-2 text-sm font-medium text-[var(--altteul-text-secondary)] transition hover:bg-[var(--altteul-bg-subtle)] hover:text-[var(--altteul-text-strong)]"
+                className={`${navLinkClassName} text-[var(--altteul-text-strong)]`}
               >
                 로그인
               </Link>

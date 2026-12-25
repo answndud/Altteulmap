@@ -3,14 +3,12 @@
 import {
   Component,
   useCallback,
-  useEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 
 import {
-  getLoadedNaverMapSdk,
   type MapViewport,
   type NaverMapInstance,
   type NaverMarkerInstance,
@@ -40,19 +38,15 @@ import type {
   PlacePreviewRecord,
 } from "@/features/places/types";
 
-export type NaverMapPanelProps = {
+const DEFAULT_DISPLAY_ZOOM = 14;
+
+type NaverMapPanelProps = {
   initialBounds?: PlaceBounds | null;
-  /** 상세 화면의 작은 위치 지도: 개수·새로고침·현재 위치 오버레이를 숨긴다. */
+  /** 상세 화면의 작은 위치 지도: 내 위치 버튼과 안내 문구를 숨긴다. */
   compact?: boolean;
-  isLoading?: boolean;
   mapMarkers: PlaceMapMarkerRecord[];
-  placeCount?: number;
-  refreshAction?: {
-    isVisible: boolean;
-    isLoading: boolean;
-    onRefresh: () => void;
-  } | null;
-  selectedCategoryLabel: string | null;
+  /** 마커에 품목 이름도 적는다. 품목을 골라 모두 같은 품목일 때만 끈다. */
+  showItemNames?: boolean;
   activePlaceId?: string | null;
   focusPlacesKey?: string | null;
   onSelectPlace?: (place: PlacePreviewRecord) => void;
@@ -89,10 +83,10 @@ class NaverMapPanelBoundary extends Component<
     if (this.state.hasError) {
       return (
         <NaverMapFallback
-          isLoading={this.props.isLoading}
+          bounds={this.props.initialBounds}
           mapMarkers={this.props.mapMarkers}
-          placeCount={this.props.placeCount}
           activePlaceId={this.props.activePlaceId ?? null}
+          showItemNames={this.props.showItemNames ?? true}
           onSelectPlace={this.props.onSelectPlace ?? (() => {})}
           onClusterFocusViewport={this.props.onClusterFocusViewport}
         />
@@ -110,11 +104,8 @@ export function NaverMapPanel(props: NaverMapPanelProps) {
 function NaverMapPanelContent({
   initialBounds,
   compact = false,
-  isLoading = false,
   mapMarkers,
-  placeCount,
-  refreshAction = null,
-  selectedCategoryLabel,
+  showItemNames = true,
   activePlaceId: controlledActivePlaceId,
   focusPlacesKey,
   onSelectPlace,
@@ -153,32 +144,16 @@ function NaverMapPanelContent({
       ) ?? null,
     [activePlaceId, mapMarkers],
   );
+  const [mapZoom, setMapZoom] = useState(DEFAULT_DISPLAY_ZOOM);
   const displayMarkers = useMemo(
-    () => getDisplayMarkers(mapMarkers, activePlaceId ?? null),
-    [activePlaceId, mapMarkers],
+    () =>
+      getDisplayMarkers(mapMarkers, activePlaceId ?? null, {
+        showItemNames,
+        zoom: mapZoom,
+      }),
+    [activePlaceId, mapMarkers, mapZoom, showItemNames],
   );
   const showPreview = status !== "ready";
-
-  // 목록에서 장소를 고르면 지도가 해당 위치로 이동해 강조된 마커와 같은 화면에 놓인다.
-  const activePlaceLatitude = activePlace?.latitude;
-  const activePlaceLongitude = activePlace?.longitude;
-  useEffect(() => {
-    if (
-      status !== "ready" ||
-      activePlaceLatitude === undefined ||
-      activePlaceLongitude === undefined
-    ) {
-      return;
-    }
-
-    const maps = getLoadedNaverMapSdk()?.maps;
-
-    if (maps?.LatLng) {
-      mapInstanceRef.current?.panTo?.(
-        new maps.LatLng(activePlaceLatitude, activePlaceLongitude),
-      );
-    }
-  }, [activePlace?.id, activePlaceLatitude, activePlaceLongitude, status]);
 
   const selectPlace = useCallback(
     (place: PlacePreviewRecord) => {
@@ -229,11 +204,17 @@ function NaverMapPanelContent({
     [clearMapInstance, setStatus],
   );
   const emitViewportChange = useCallback(() => {
-    return emitNaverMapViewportChange({
+    const viewport = emitNaverMapViewportChange({
       lastViewportKeyRef,
       map: mapInstanceRef.current,
       onViewportChange,
     });
+
+    if (viewport) {
+      setMapZoom(viewport.zoom);
+    }
+
+    return viewport;
   }, [onViewportChange]);
 
   const {
@@ -294,8 +275,16 @@ function NaverMapPanelContent({
     onPlaceClick: emitPlaceSelect,
   });
 
+  useNaverMapWindowResizeSync({
+    containerSize,
+    emitViewportChange,
+    isReady: status === "ready",
+    mapInstanceRef,
+  });
+
   useNaverMapViewportFocus({
     activePlace,
+    containerSize,
     emitViewportChange,
     failMap,
     focusPlacesKey,
@@ -304,13 +293,6 @@ function NaverMapPanelContent({
     lastFocusPlacesKeyRef,
     mapInstanceRef,
     mapMarkers,
-  });
-
-  useNaverMapWindowResizeSync({
-    containerSize,
-    emitViewportChange,
-    isReady: status === "ready",
-    mapInstanceRef,
   });
 
   useTransientMapMessage({
@@ -334,14 +316,9 @@ function NaverMapPanelContent({
           : null;
   const canLocateCurrentPosition =
     Boolean(naverMapKeyId) && (status === "loading" || status === "ready");
-  const placeCountLabel =
-    isLoading && mapMarkers.length === 0
-      ? "불러오는 중"
-      : `${placeCount ?? mapMarkers.length}곳`;
-
   return (
     <section
-      className="altteulmap-panel relative isolate overflow-hidden"
+      className="relative isolate h-full overflow-hidden"
       data-map-canvas
       data-testid="map-panel-shell"
     >
@@ -359,7 +336,10 @@ function NaverMapPanelContent({
             onKeyDownCapture={requestMapBoot}
           >
             <PreviewMap
-              markers={displayMarkers}
+              activePlaceId={activePlaceId ?? null}
+              bounds={initialBounds}
+              mapMarkers={mapMarkers}
+              showItemNames={showItemNames}
               onSelectPlace={selectPlace}
               onActivateCluster={handlePreviewClusterActivate}
               enableLocalWheelZoom={shouldUseLocalTileFallback}
@@ -368,56 +348,46 @@ function NaverMapPanelContent({
         ) : null}
 
         {compact ? null : (
-        <div className="pointer-events-none absolute inset-x-2 top-2 z-10 flex items-start justify-between gap-2 sm:inset-x-4 sm:top-4 sm:gap-3">
-          <div className="pointer-events-auto grid max-w-[13.5rem] gap-2 sm:max-w-[18rem]">
-            <span
-              className="altteulmap-map-overlay w-fit whitespace-nowrap px-3 py-1.5 text-xs font-semibold text-[var(--altteul-text-strong)]"
-              data-testid="map-place-count"
-            >
-              {selectedCategoryLabel ? `${selectedCategoryLabel} · ` : ""}
-              {placeCountLabel}
-            </span>
-
+          <>
             {statusMessage ? (
-              <div className="altteulmap-map-overlay-subtle hidden px-3 py-2 text-xs leading-5 text-[var(--altteul-text-secondary)] sm:block">
+              <p className="altteulmap-map-overlay pointer-events-none absolute left-3 top-3 z-10 hidden px-3 py-2 text-xs text-[var(--altteul-text-primary)] sm:block">
                 {statusMessage}
-              </div>
+              </p>
             ) : null}
-
-            {refreshAction?.isVisible ? (
+            <div className="pointer-events-none absolute bottom-3 right-3 z-10 grid justify-items-end gap-2">
+              {locationMessage ? (
+                <p
+                  role="status"
+                  className="altteulmap-map-overlay max-w-[15rem] px-3 py-2 text-sm leading-5 text-[var(--altteul-text-primary)]"
+                >
+                  {locationMessage}
+                </p>
+              ) : null}
               <button
                 type="button"
-                onClick={() => {
-                  requestMapBoot();
-                  refreshAction.onRefresh();
-                }}
-                disabled={refreshAction.isLoading}
-                data-testid="map-refresh-button"
-                className="altteulmap-accent-solid altteulmap-button min-h-11 w-fit whitespace-nowrap px-3 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-70 sm:px-3.5 sm:text-sm"
+                onClick={locateCurrentPosition}
+                disabled={!canLocateCurrentPosition || isLocating}
+                aria-label="내 위치로 이동"
+                data-testid="map-current-location-button"
+                className="altteulmap-map-overlay pointer-events-auto flex min-h-11 min-w-11 items-center justify-center gap-2 px-3 text-sm font-semibold text-[var(--altteul-text-strong)] hover:border-[var(--altteul-primary)] disabled:cursor-not-allowed disabled:text-[var(--altteul-text-tertiary)]"
               >
-                {refreshAction.isLoading ? "불러오는 중" : "새로고침"}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 16 16"
+                  className="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <circle cx="8" cy="8" r="4.5" />
+                  <path d="M8 0v3M8 13v3M0 8h3M13 8h3" />
+                </svg>
+                <span className="hidden sm:inline">
+                  {isLocating ? "찾는 중" : "내 위치"}
+                </span>
               </button>
-            ) : null}
-          </div>
-
-          <div className="pointer-events-auto grid justify-items-end gap-2">
-            <button
-              type="button"
-              onClick={locateCurrentPosition}
-              disabled={!canLocateCurrentPosition || isLocating}
-              data-testid="map-current-location-button"
-              className="altteulmap-map-overlay-subtle inline-flex min-h-11 items-center whitespace-nowrap px-2.5 py-2 text-xs font-medium text-[var(--altteul-text-primary)] transition hover:bg-[var(--altteul-bg-surface)] disabled:cursor-not-allowed disabled:text-[var(--altteul-text-tertiary)] sm:px-3"
-            >
-              {isLocating ? "위치 확인 중" : "현재 위치"}
-            </button>
-
-            {locationMessage ? (
-              <div className="altteulmap-map-overlay-subtle max-w-[13rem] px-3 py-2 text-right text-xs leading-5 text-[var(--altteul-text-secondary)]">
-                {locationMessage}
-              </div>
-            ) : null}
-          </div>
-        </div>
+            </div>
+          </>
         )}
       </div>
     </section>

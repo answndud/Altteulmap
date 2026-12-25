@@ -10,48 +10,34 @@
 }
 
 :root {
-  --altteul-bg-canvas: oklch(0.998 0.002 255);
-  --altteul-bg-surface: oklch(1 0 0);
-  --altteul-bg-subtle: oklch(0.97 0.006 255);
-  --altteul-bg-muted: oklch(0.93 0.01 255);
-  --altteul-text-strong: oklch(0.18 0.018 255);
-  --altteul-text-primary: oklch(0.28 0.018 255);
-  --altteul-text-secondary: oklch(0.44 0.018 255);
-  --altteul-text-tertiary: oklch(0.53 0.018 255);
-  --altteul-primary: oklch(0.48 0.17 255);
-  --altteul-primary-hover: oklch(0.42 0.17 255);
-  --altteul-primary-soft: oklch(0.95 0.035 255);
-  --altteul-primary-soft-hover: oklch(0.91 0.05 255);
-  --altteul-primary-border: oklch(0.78 0.08 255);
-  --altteul-primary-text: oklch(0.38 0.14 255);
-  --altteul-primary-ink: oklch(0.28 0.11 255);
-  --altteul-accent: oklch(0.68 0.17 48);
-  --altteul-accent-hover: oklch(0.61 0.17 48);
-  --altteul-accent-soft: oklch(0.96 0.045 65);
-  --altteul-accent-soft-hover: oklch(0.92 0.06 65);
-  --altteul-accent-border: oklch(0.83 0.09 58);
-  --altteul-accent-text: oklch(0.41 0.12 48);
-  --altteul-accent-ink: oklch(0.29 0.09 48);
-  --altteul-success-soft: oklch(0.95 0.035 255);
-  --altteul-success-border: oklch(0.78 0.08 255);
-  --altteul-success-text: oklch(0.38 0.14 255);
+  --altteul-bg-canvas: #ffffff;
+  --altteul-bg-surface: #ffffff;
+  --altteul-bg-subtle: #f1f4f7;
+  --altteul-text-strong: #17212e;
+  --altteul-text-primary: #33414f;
+  --altteul-text-secondary: #4a5665;
+  --altteul-text-tertiary: #5f6b7a;
+  --altteul-primary: #1b5fc1;
+  --altteul-primary-hover: #164fa1;
+  --altteul-primary-soft: #edf4fd;
+  --altteul-primary-text: #1b5fc1;
+  --altteul-accent: #b3450b;
+  --altteul-accent-text: #b3450b;
   --altteul-warning-soft: oklch(0.96 0.055 75);
   --altteul-warning-border: oklch(0.84 0.11 75);
   --altteul-warning-text: oklch(0.42 0.12 65);
-  --altteul-info-soft: oklch(0.95 0.035 230);
-  --altteul-info-border: oklch(0.81 0.07 230);
-  --altteul-info-text: oklch(0.38 0.09 230);
   --altteul-danger-soft: oklch(0.96 0.045 25);
   --altteul-danger-border: oklch(0.82 0.095 25);
   --altteul-danger-text: oklch(0.4 0.13 25);
   --altteul-surface-fill: var(--altteul-bg-surface);
-  --altteul-surface-fill-hover: oklch(0.982 0.006 255);
-  --altteul-surface-fill-active: oklch(0.94 0.012 255);
-  --altteul-surface-border: oklch(0.89 0.012 255);
-  --altteul-surface-border-strong: oklch(0.72 0.025 255);
+  --altteul-surface-fill-hover: #f7f9fb;
+  --altteul-surface-fill-active: #edf1f5;
+  --altteul-surface-border: #e6eaef;
+  --altteul-surface-border-strong: #b8c2ce;
   --altteul-focus-ring: color-mix(in oklch, var(--altteul-primary) 24%, transparent);
+  --altteul-marker-border: #7d8998;
+  --altteul-chart-muted: #c5d3e4;
   --altteul-shadow-surface: none;
-  --altteul-shadow-overlay: 0 14px 34px color-mix(in oklch, var(--altteul-text-strong) 14%, transparent);
 }
 
 body {
@@ -59,16 +45,9 @@ body {
   background: var(--altteul-bg-canvas);
   color: var(--altteul-text-primary);
   font-family:
-    "IBM Plex Sans KR", "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR",
+    "Gothic A1", "Apple SD Gothic Neo", "Noto Sans KR",
     system-ui, sans-serif;
   font-kerning: normal;
-}
-
-button,
-input,
-textarea,
-select {
-  font: inherit;
 }
 
 .altteulmap-naver-map img {
@@ -84,40 +63,8 @@ select {
   background-color: var(--altteul-primary-hover);
 }
 
-/* .altteulmap-chip(뒤쪽에 선언)의 배경이 이기면 흰 글씨가 흰 바탕에 묻히므로 같은 요소에 붙을 때 우선한다. */
-.altteulmap-accent-chip,
-.altteulmap-chip.altteulmap-accent-chip {
-  border-color: var(--altteul-primary-hover);
-  background-color: var(--altteul-primary);
-  color: #fff;
-}
-
-.altteulmap-accent-chip:hover,
-.altteulmap-chip.altteulmap-accent-chip:hover {
-  border-color: var(--altteul-primary-hover);
-  background-color: var(--altteul-primary-hover);
-  color: #fff;
-}
-
-.altteulmap-accent-panel {
-  border: 1px solid var(--altteul-primary-border);
-  background: var(--altteul-primary-soft);
-  color: var(--altteul-primary-ink);
-}
-
-.altteulmap-accent-ghost {
-  border-color: var(--altteul-primary-border);
-  background-color: var(--altteul-primary-soft);
-  color: var(--altteul-primary-text);
-}
-
-.altteulmap-accent-ghost:hover {
-  background-color: var(--altteul-primary-soft-hover);
-}
-
 .altteulmap-button {
-  border: 1px solid var(--altteul-surface-border);
-  border-radius: 0.75rem;
+  border: 1px solid var(--altteul-surface-border-strong);
   background-color: var(--altteul-surface-fill);
   color: var(--altteul-text-primary);
   box-shadow: var(--altteul-shadow-surface);
@@ -131,7 +78,7 @@ select {
 }
 
 .altteulmap-button:hover {
-  border-color: var(--altteul-surface-border-strong);
+  border-color: var(--altteul-marker-border);
   background-color: var(--altteul-surface-fill-hover);
   box-shadow: none;
 }
@@ -148,105 +95,20 @@ select {
 }
 
 .altteulmap-button:disabled {
-  background-color: rgba(242, 236, 228, 0.94);
+  background-color: var(--altteul-bg-subtle);
   box-shadow: none;
 }
 
 .altteulmap-button.altteulmap-accent-solid {
   border-color: var(--altteul-primary-hover);
   background-color: var(--altteul-primary);
-  box-shadow: 0 8px 18px color-mix(in oklch, var(--altteul-primary) 18%, transparent);
+  box-shadow: none;
   color: #fff;
 }
 
 .altteulmap-button.altteulmap-accent-solid:hover {
   background-color: var(--altteul-primary-hover);
   color: #fff;
-}
-
-.altteulmap-chip {
-  border-radius: 0.75rem;
-  background-color: var(--altteul-bg-surface);
-  transition:
-    border-color 160ms ease,
-    background-color 160ms ease,
-    color 160ms ease,
-    box-shadow 160ms ease;
-}
-
-.altteulmap-chip:hover {
-  border-color: var(--altteul-surface-border-strong);
-  background-color: var(--altteul-surface-fill-hover);
-}
-
-.altteulmap-scope-chip {
-  border: 1px solid var(--altteul-surface-border);
-  background-color: var(--altteul-bg-surface);
-  color: var(--altteul-text-secondary);
-}
-
-.altteulmap-scope-input:hover + .altteulmap-scope-chip {
-  border-color: var(--altteul-surface-border-strong);
-  background-color: var(--altteul-surface-fill-hover);
-}
-
-.altteulmap-scope-input:checked + .altteulmap-scope-chip {
-  border-color: var(--altteul-primary-hover);
-  background-color: var(--altteul-primary);
-  box-shadow: 0 8px 18px color-mix(in oklch, var(--altteul-primary) 16%, transparent);
-  color: #fff;
-}
-
-.altteulmap-scope-input:focus-visible + .altteulmap-scope-chip {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--altteul-focus-ring);
-}
-
-.altteulmap-scope-input:checked:focus-visible + .altteulmap-scope-chip {
-  box-shadow:
-    0 0 0 3px var(--altteul-focus-ring),
-    0 8px 18px color-mix(in oklch, var(--altteul-primary) 16%, transparent);
-}
-
-.altteulmap-chip-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-
-.altteulmap-chip-grid > * {
-  min-width: 0;
-}
-
-.altteulmap-badge {
-  border-radius: 999px;
-  border: 1px solid var(--altteul-surface-border);
-  background-color: var(--altteul-bg-subtle);
-  color: var(--altteul-text-secondary);
-}
-
-.altteulmap-badge-success {
-  border-color: var(--altteul-success-border);
-  background-color: var(--altteul-success-soft);
-  color: var(--altteul-success-text);
-}
-
-.altteulmap-badge-warning {
-  border-color: var(--altteul-warning-border);
-  background-color: var(--altteul-warning-soft);
-  color: var(--altteul-warning-text);
-}
-
-.altteulmap-badge-info {
-  border-color: var(--altteul-info-border);
-  background-color: var(--altteul-info-soft);
-  color: var(--altteul-info-text);
-}
-
-.altteulmap-badge-danger {
-  border-color: var(--altteul-danger-border);
-  background-color: var(--altteul-danger-soft);
-  color: var(--altteul-danger-text);
 }
 
 .altteulmap-scroll-row {
@@ -266,10 +128,9 @@ select {
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  border: 1px solid var(--altteul-surface-border);
-  border-radius: 0.75rem;
+  border: 1px solid var(--altteul-surface-border-strong);
   background-color: var(--altteul-bg-surface);
-  color: var(--altteul-text-primary);
+  color: var(--altteul-text-strong);
   transition:
     border-color 160ms ease,
     background-color 160ms ease,
@@ -277,7 +138,11 @@ select {
 }
 
 .altteulmap-input:hover {
-  border-color: var(--altteul-surface-border-strong);
+  border-color: var(--altteul-marker-border);
+}
+
+.altteulmap-input[aria-invalid="true"] {
+  border-color: var(--altteul-danger-text);
 }
 
 .altteulmap-input::placeholder {
@@ -291,298 +156,178 @@ select {
   box-shadow: 0 0 0 3px var(--altteul-focus-ring);
 }
 
-.altteulmap-panel {
-  border: 1px solid var(--altteul-surface-border);
-  border-radius: 0.875rem;
-  background: var(--altteul-bg-surface);
-  box-shadow: var(--altteul-shadow-surface);
-}
-
-.altteulmap-panel-muted {
-  border: 1px solid var(--altteul-surface-border);
-  border-radius: 0.875rem;
-  background: var(--altteul-bg-subtle);
-}
-
 .altteulmap-map-overlay {
-  border: 1px solid var(--altteul-surface-border);
-  border-radius: 0.75rem;
-  background: color-mix(in oklch, var(--altteul-bg-surface) 94%, transparent);
-  backdrop-filter: blur(10px);
-  box-shadow: var(--altteul-shadow-overlay);
+  border: 1px solid var(--altteul-surface-border-strong);
+  background: var(--altteul-bg-surface);
 }
 
-.altteulmap-map-overlay-subtle {
-  border: 1px solid var(--altteul-surface-border);
-  border-radius: 0.75rem;
-  background: color-mix(in oklch, var(--altteul-bg-surface) 95%, transparent);
-  backdrop-filter: blur(10px);
-  box-shadow: var(--altteul-shadow-overlay);
-}
-
+/* 지도는 놓인 칸을 가득 채운다. 칸의 크기는 화면 쪽에서 정한다. */
 .altteulmap-map-viewport {
-  height: clamp(30rem, calc(100dvh - 13rem), 42rem);
+  height: 100%;
 }
 
-/* 상세 화면의 작은 위치 지도: 목록 지도의 큰 viewport 높이를 줄인다. */
 .altteulmap-detail-map .altteulmap-map-viewport {
-  height: 14rem !important;
-  min-height: 0 !important;
+  height: 14rem;
 }
 
-.altteulmap-marker-icon {
+/* 지도 위 가격표. 폭과 높이는 naver-map-marker-visuals.ts가 계산한 값과 같아야 겹침 판단이 맞는다. */
+.altteulmap-place-tag {
   display: flex;
   position: relative;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
-  width: max-content;
-  padding-top: 2px;
-  font-family:
-    "IBM Plex Sans KR", system-ui, -apple-system, BlinkMacSystemFont,
-    sans-serif;
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  border: 1px solid var(--altteul-marker-border);
+  background: var(--altteul-bg-surface);
+  color: var(--altteul-text-strong);
+  cursor: pointer;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
   white-space: nowrap;
 }
 
-.altteulmap-marker-icon__tail {
+.altteulmap-place-tag::after {
   position: absolute;
+  bottom: -6px;
   left: 50%;
-  display: block;
-  box-shadow: 0 5px 10px rgba(15, 23, 42, 0.12);
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  border-right: 1px solid;
+  border-bottom: 1px solid;
+  border-color: inherit;
+  background: inherit;
+  content: "";
   transform: translateX(-50%) rotate(45deg);
 }
 
-.altteulmap-marker-icon__label {
+.altteulmap-place-tag:hover {
+  border-color: var(--altteul-text-strong);
+}
+
+.altteulmap-place-tag.is-cheap {
+  color: var(--altteul-accent-text);
+}
+
+.altteulmap-place-tag.is-active {
+  border-color: var(--altteul-primary);
+  background: var(--altteul-primary);
+  color: #fff;
+}
+
+.altteulmap-place-dot {
   display: flex;
-  position: relative;
-  z-index: 1;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
-  letter-spacing: 0;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
 }
 
-.altteulmap-marker-icon--verified .altteulmap-marker-icon__tail,
-.altteulmap-marker-icon--unverified .altteulmap-marker-icon__tail {
-  top: 30px;
-  width: 8px;
-  height: 8px;
+.altteulmap-place-dot::before {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--altteul-bg-surface);
+  background: var(--altteul-marker-border);
+  content: "";
 }
 
-.altteulmap-marker-icon--active .altteulmap-marker-icon__tail {
-  top: 33px;
-  width: 9px;
-  height: 9px;
+.altteulmap-place-dot.is-cheap::before {
+  background: var(--altteul-accent);
 }
 
-.altteulmap-marker-icon--verified .altteulmap-marker-icon__label,
-.altteulmap-marker-icon--unverified .altteulmap-marker-icon__label {
-  min-width: 72px;
-  height: 31px;
-  padding-inline: 12px;
-  font-size: 12px;
-  font-weight: 750;
-}
-
-.altteulmap-marker-icon--active .altteulmap-marker-icon__label {
-  min-width: 78px;
-  height: 34px;
-  padding-inline: 12px;
-  font-size: 14px;
-  font-weight: 800;
-}
-
-.altteulmap-marker-icon--verified .altteulmap-marker-icon__label,
-.altteulmap-marker-icon--verified .altteulmap-marker-icon__tail {
-  border-color: rgba(37, 99, 235, 0.52);
-  background: rgba(255, 253, 249, 0.98);
-  color: #162033;
-}
-
-.altteulmap-marker-icon--unverified .altteulmap-marker-icon__label,
-.altteulmap-marker-icon--unverified .altteulmap-marker-icon__tail {
-  border-color: rgba(181, 90, 43, 0.5);
-  background: rgba(255, 253, 249, 0.98);
-  color: #2a1d15;
-}
-
-.altteulmap-marker-icon--active .altteulmap-marker-icon__label,
-.altteulmap-marker-icon--active .altteulmap-marker-icon__tail {
-  border-color: rgba(24, 70, 145, 0.72);
-  background: #1f5fbf;
-  color: #fffdf9;
-}
-
-.altteulmap-marker-icon__label {
-  border: 1.5px solid;
-}
-
-.altteulmap-marker-icon__tail {
-  border-right: 1.5px solid;
-  border-bottom: 1.5px solid;
-}
-
-.altteulmap-marker-icon--verified .altteulmap-marker-icon__label,
-.altteulmap-marker-icon--unverified .altteulmap-marker-icon__label {
-  box-shadow:
-    0 0 0 2px rgba(255, 253, 249, 0.9),
-    0 8px 18px rgba(15, 23, 42, 0.17);
-}
-
-.altteulmap-marker-icon--active .altteulmap-marker-icon__label {
-  box-shadow:
-    0 0 0 3px rgba(255, 253, 249, 0.94),
-    0 12px 26px rgba(15, 23, 42, 0.24);
+.altteulmap-place-dot:hover::before {
+  background: var(--altteul-text-strong);
 }
 
 .altteulmap-cluster-marker {
-  position: relative;
   display: flex;
+  position: relative;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+  border: 1px solid var(--altteul-bg-surface);
+  background: var(--altteul-text-strong);
+  color: #fff;
+  cursor: pointer;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
 }
 
-/* 묶음 마커 아래의 최저가 라벨: 클러스터에서도 가격이 먼저 읽히도록 한다. */
+.altteulmap-cluster-marker--40 {
+  width: 40px;
+  height: 40px;
+}
+
+.altteulmap-cluster-marker--46 {
+  width: 46px;
+  height: 46px;
+}
+
+.altteulmap-cluster-marker--52 {
+  width: 52px;
+  height: 52px;
+}
+
 .altteulmap-cluster-marker__price {
   position: absolute;
   top: 100%;
   left: 50%;
-  transform: translate(-50%, -2px);
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: #fffdf9;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.22);
-  color: #171411;
+  padding: 3px 6px;
+  border: 1px solid var(--altteul-marker-border);
+  background: var(--altteul-bg-surface);
+  color: var(--altteul-text-strong);
   font-size: 12px;
-  font-weight: 700;
-  line-height: 1.2;
+  transform: translateX(-50%);
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.altteulmap-cluster-marker__badge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgba(37, 99, 235, 0.22);
-  border-radius: 999px;
-  background: linear-gradient(
-    180deg,
-    rgba(239, 246, 255, 0.98) 0%,
-    rgba(219, 234, 254, 0.96) 100%
-  );
-  box-shadow:
-    0 7px 16px rgba(15, 23, 42, 0.14),
-    inset 0 0 0 var(--altteul-cluster-ring-inset) rgba(191, 219, 254, 0.94);
-  color: #1e40af;
-  font-weight: 600;
-  letter-spacing: 0;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  backdrop-filter: blur(8px);
-}
-
-.altteulmap-cluster-marker--sm {
-  width: 40px;
-  height: 40px;
-  --altteul-cluster-ring-inset: 2px;
-}
-
-.altteulmap-cluster-marker--sm .altteulmap-cluster-marker__badge {
-  width: 30px;
-  height: 30px;
-  font-size: 12px;
-}
-
-.altteulmap-cluster-marker--md {
-  width: 46px;
-  height: 46px;
-  --altteul-cluster-ring-inset: 2.5px;
-}
-
-.altteulmap-cluster-marker--md .altteulmap-cluster-marker__badge {
-  width: 34px;
-  height: 34px;
-  font-size: 12px;
-}
-
-.altteulmap-cluster-marker--lg {
-  width: 52px;
-  height: 52px;
-  --altteul-cluster-ring-inset: 2.5px;
-}
-
-.altteulmap-cluster-marker--lg .altteulmap-cluster-marker__badge {
-  width: 38px;
-  height: 38px;
-  font-size: 12px;
-}
-
-.altteulmap-section-kicker {
-  color: var(--altteul-primary-text);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: uppercase;
 }
 
 .altteulmap-price-number {
   color: var(--altteul-text-strong);
   font-feature-settings: "tnum" 1, "ss01" 1;
   font-variant-numeric: tabular-nums;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0;
 }
 
-.altteulmap-segmented {
-  display: inline-flex;
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border: 1px solid var(--altteul-surface-border);
-  border-radius: 0.875rem;
-  background: var(--altteul-bg-subtle);
+/* 카카오 로그인 디자인 가이드가 색(#fee500), 글자(검정 85%), 시스템 글꼴, 모서리 12px을 정해 둔다.
+   이 두 버튼만 둥근 모서리를 쓴다. */
+.altteulmap-social-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 48px;
+  border: 1px solid transparent;
+  border-radius: 12px !important;
+  color: rgb(0 0 0 / 85%);
+  font-family: system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
 }
 
-.altteulmap-button.altteulmap-brand-kakao {
-  border-color: rgba(82, 66, 0, 0.14);
-  background-color: #fee500;
-  color: #291d06;
+.altteulmap-social-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--altteul-focus-ring);
 }
 
-.altteulmap-button.altteulmap-brand-kakao:hover {
-  border-color: rgba(82, 66, 0, 0.18);
-  background-color: #f2da00;
+.altteulmap-social-button--kakao {
+  background: #fee500;
 }
 
-@media (min-width: 640px) {
-  .altteulmap-chip-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .altteulmap-map-viewport {
-    height: 42rem;
-  }
+.altteulmap-social-button--naver {
+  border-color: var(--altteul-surface-border-strong);
+  background: var(--altteul-bg-surface);
 }
 
-@media (min-width: 1024px) {
-  .altteulmap-chip-grid {
-    grid-template-columns: repeat(auto-fit, minmax(7.75rem, 1fr));
-  }
-
-  .altteulmap-map-viewport {
-    height: calc(100dvh - 11rem);
-    min-height: 50rem;
-  }
-}
-
-.altteulmap-button.altteulmap-brand-naver {
-  border-color: rgba(2, 150, 78, 0.28);
-  background-color: #03c75a;
-  color: #fff;
-}
-
-.altteulmap-button.altteulmap-brand-naver:hover {
-  border-color: rgba(2, 150, 78, 0.34);
-  background-color: #02b351;
+.altteulmap-social-button--naver:hover {
+  border-color: var(--altteul-marker-border);
+  background: var(--altteul-surface-fill-hover);
 }

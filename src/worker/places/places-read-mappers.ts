@@ -1,3 +1,7 @@
+import {
+  comparePlacesByPrice,
+  comparePlacesByValue,
+} from "@/features/places/price-catalog";
 import type {
   PlaceComment,
   PlaceHistoryEntry,
@@ -25,7 +29,9 @@ export function sortPlacePreviewRecords(
       );
     }
 
-    return left.representativePriceAmount - right.representativePriceAmount;
+    return sort === "value"
+      ? comparePlacesByValue(left, right)
+      : comparePlacesByPrice(left, right);
   });
 }
 

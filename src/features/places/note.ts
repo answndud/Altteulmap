@@ -2,6 +2,7 @@ type ParsedPlaceNote = {
   source: string | null;
   collectedAt: string | null;
   phone: string | null;
+  hours: string | null;
   /** 구조화 항목을 뺀 나머지 문구. 없으면 null. */
   rest: string | null;
 };
@@ -10,6 +11,8 @@ const FIELD_PATTERNS: Array<[keyof Omit<ParsedPlaceNote, "rest">, RegExp]> = [
   ["source", /^출처\s*:\s*(.*)$/u],
   ["collectedAt", /^수집일\s*:\s*(.*)$/u],
   ["phone", /^전화\s*:\s*(.*)$/u],
+  // 원본에 "영업시간: 영업시간 : 9:30~19:00"처럼 이름이 두 번 들어간 값이 있다.
+  ["hours", /^영업시간\s*:\s*(?:영업시간\s*:?\s*)?(.*)$/u],
 ];
 
 /**
@@ -21,6 +24,7 @@ export function parsePlaceNote(note: string | null | undefined): ParsedPlaceNote
     source: null,
     collectedAt: null,
     phone: null,
+    hours: null,
     rest: null,
   };
   const leftovers: string[] = [];

@@ -3,14 +3,17 @@
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
   type PointerEvent,
 } from "react";
 
-import type { ClusterDisplayMarker, MapDisplayMarker } from "@/features/map/naver-map-display-markers";
-import { getPreviewBounds } from "@/features/map/naver-map-display-markers";
+import {
+  getDisplayMarkers,
+  type ClusterDisplayMarker,
+} from "@/features/map/naver-map-display-markers";
 import {
   getPointFromTilePoint,
   getTilePoint,
@@ -21,6 +24,7 @@ import {
   type TilePoint,
 } from "@/features/map/naver-map-local-tiles";
 import {
+  getCenterFromBounds,
   getMapCenter,
   isLocalMapFallbackHost,
 } from "@/features/map/naver-map-panel-helpers";
@@ -29,7 +33,11 @@ import {
   PreviewMarkerLayer,
   type PreviewMarkerDisplayItem,
 } from "@/features/map/naver-map-preview-parts";
-import type { PlacePreviewRecord } from "@/features/places/types";
+import type {
+  PlaceBounds,
+  PlaceMapMarkerRecord,
+  PlacePreviewRecord,
+} from "@/features/places/types";
 
 type LocalFallbackCenter = {
   latitude: number;
@@ -44,20 +52,28 @@ type LocalFallbackDragState = {
 };
 
 export function PreviewMap({
-  markers,
+  activePlaceId,
+  bounds,
+  mapMarkers,
   onSelectPlace,
   onActivateCluster,
   enableLocalWheelZoom = false,
+  showItemNames,
 }: {
-  markers: MapDisplayMarker[];
+  activePlaceId: string | null;
+  bounds?: PlaceBounds | null;
+  mapMarkers: PlaceMapMarkerRecord[];
   onSelectPlace: (place: PlacePreviewRecord) => void;
   onActivateCluster?: (marker: ClusterDisplayMarker) => void;
   enableLocalWheelZoom?: boolean;
+  showItemNames: boolean;
 }) {
   const [localFallbackZoom, setLocalFallbackZoom] = useState(
     LOCAL_FALLBACK_TILE_ZOOM,
   );
-  const fallbackCenter = getMapCenter(markers);
+  const fallbackCenter = bounds
+    ? getCenterFromBounds(bounds)
+    : getMapCenter(mapMarkers);
   const fallbackInitialCenter = useMemo(
     () => ({
       latitude: fallbackCenter.lat,
@@ -73,58 +89,28 @@ export function PreviewMap({
     width: 0,
     height: 0,
   });
-  const dataBounds = getPreviewBounds(markers);
   const shouldShowLocalTiles = isLocalMapFallbackHost();
-  const zoomScale =
-    shouldShowLocalTiles && enableLocalWheelZoom
-      ? 2 ** (localFallbackZoom - LOCAL_FALLBACK_TILE_ZOOM)
-      : 1;
-  const latRange =
-    Math.max(dataBounds.maxLat - dataBounds.minLat, 0.01) / zoomScale;
-  const lngRange =
-    Math.max(dataBounds.maxLng - dataBounds.minLng, 0.01) / zoomScale;
-  const bounds =
-    shouldShowLocalTiles && enableLocalWheelZoom
-      ? {
-          minLat: localFallbackCenter.latitude - latRange / 2,
-          maxLat: localFallbackCenter.latitude + latRange / 2,
-          minLng: localFallbackCenter.longitude - lngRange / 2,
-          maxLng: localFallbackCenter.longitude + lngRange / 2,
-        }
-      : dataBounds;
+  const displayMarkers = useMemo(
+    () =>
+      getDisplayMarkers(mapMarkers, activePlaceId, {
+        showItemNames,
+        zoom: localFallbackZoom,
+      }),
+    [activePlaceId, localFallbackZoom, mapMarkers, showItemNames],
+  );
   const centerTilePoint = getTilePoint(localFallbackCenter, localFallbackZoom);
-  const markerCanvasWidth =
-    shouldShowLocalTiles && enableLocalWheelZoom
-      ? Math.max(1, localFallbackViewportSize.width)
-      : 100;
-  const markerCanvasHeight =
-    shouldShowLocalTiles && enableLocalWheelZoom
-      ? Math.max(1, localFallbackViewportSize.height)
-      : 100;
-  const markerDisplayItems: PreviewMarkerDisplayItem[] = markers
+  const markerDisplayItems: PreviewMarkerDisplayItem[] = displayMarkers
     .map((marker) => {
-      const markerTilePoint = getTilePoint(
-        {
-          latitude: marker.latitude,
-          longitude: marker.longitude,
-        },
-        localFallbackZoom,
-      );
-      const top =
-        shouldShowLocalTiles && enableLocalWheelZoom
-          ? localFallbackViewportSize.height / 2 +
-            (markerTilePoint.y - centerTilePoint.y) * LOCAL_FALLBACK_TILE_SIZE
-          : ((bounds.maxLat - marker.latitude) / latRange) * 70 + 10;
-      const left =
-        shouldShowLocalTiles && enableLocalWheelZoom
-          ? localFallbackViewportSize.width / 2 +
-            (markerTilePoint.x - centerTilePoint.x) * LOCAL_FALLBACK_TILE_SIZE
-          : ((marker.longitude - bounds.minLng) / lngRange) * 72 + 8;
+      const markerTilePoint = getTilePoint(marker, localFallbackZoom);
 
       return {
         marker,
-        top,
-        left,
+        top:
+          localFallbackViewportSize.height / 2 +
+          (markerTilePoint.y - centerTilePoint.y) * LOCAL_FALLBACK_TILE_SIZE,
+        left:
+          localFallbackViewportSize.width / 2 +
+          (markerTilePoint.x - centerTilePoint.x) * LOCAL_FALLBACK_TILE_SIZE,
         zIndex: marker.kind === "cluster" ? 10 : marker.zIndex,
       };
     })
@@ -141,12 +127,36 @@ export function PreviewMap({
   }, []);
 
   useEffect(() => {
-    if (!shouldShowLocalTiles || !enableLocalWheelZoom) {
-      return;
-    }
-
     setLocalFallbackCenter(fallbackInitialCenter);
-  }, [enableLocalWheelZoom, fallbackInitialCenter, shouldShowLocalTiles]);
+  }, [fallbackInitialCenter]);
+
+  const activeItem = markerDisplayItems.find(
+    ({ marker }) => marker.kind === "place" && marker.isActive,
+  );
+  const isActiveOutside =
+    activeItem !== undefined &&
+    localFallbackViewportSize.width > 0 &&
+    (activeItem.left < 0 ||
+      activeItem.left > localFallbackViewportSize.width ||
+      activeItem.top < 0 ||
+      activeItem.top > localFallbackViewportSize.height);
+  const focusActivePlace = useEffectEvent(() => {
+    if (activeItem && isActiveOutside) {
+      setLocalFallbackCenter({
+        latitude: activeItem.marker.latitude,
+        longitude: activeItem.marker.longitude,
+      });
+    }
+  });
+
+  // 실제 지도와 같이, 고른 장소가 화면 밖일 때만 옮긴다.
+  useEffect(() => {
+    focusActivePlace();
+  }, [
+    activePlaceId,
+    localFallbackViewportSize.height,
+    localFallbackViewportSize.width,
+  ]);
 
   useEffect(() => {
     const previewMap = previewMapRef.current;
@@ -268,7 +278,7 @@ export function PreviewMap({
   return (
     <div
       ref={previewMapRef}
-      className={`${enableLocalWheelZoom ? "pointer-events-auto cursor-grab touch-none active:cursor-grabbing" : "pointer-events-none"} altteulmap-map-viewport relative bg-[linear-gradient(to_right,color-mix(in_oklch,var(--altteul-surface-border)_68%,transparent)_1px,transparent_1px),linear-gradient(to_bottom,color-mix(in_oklch,var(--altteul-surface-border)_68%,transparent)_1px,transparent_1px)] bg-[size:32px_32px] bg-[var(--altteul-bg-surface)]`}
+      className={`${enableLocalWheelZoom ? "pointer-events-auto cursor-grab touch-none active:cursor-grabbing" : "pointer-events-none"} altteulmap-map-viewport relative overflow-hidden bg-[var(--altteul-bg-subtle)]`}
       data-testid="map-panel-preview"
       data-local-zoom={shouldShowLocalTiles ? localFallbackZoom : undefined}
       data-local-center={
@@ -287,12 +297,10 @@ export function PreviewMap({
           viewportSize={localFallbackViewportSize}
           zoom={localFallbackZoom}
         />
-      ) : (
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,color-mix(in_oklch,var(--altteul-primary)_7%,transparent),transparent_30%),radial-gradient(circle_at_bottom_left,color-mix(in_oklch,var(--altteul-accent)_6%,transparent),transparent_28%)]" />
-      )}
+      ) : null}
       <PreviewMarkerLayer
-        markerCanvasHeight={markerCanvasHeight}
-        markerCanvasWidth={markerCanvasWidth}
+        markerCanvasHeight={Math.max(1, localFallbackViewportSize.height)}
+        markerCanvasWidth={Math.max(1, localFallbackViewportSize.width)}
         markerDisplayItems={markerDisplayItems}
         onActivateCluster={onActivateCluster}
         onSelectPlace={onSelectPlace}

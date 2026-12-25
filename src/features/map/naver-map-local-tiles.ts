@@ -11,7 +11,7 @@ type LocalFallbackTile = TilePoint & {
 };
 
 export const LOCAL_FALLBACK_TILE_SIZE = 256;
-export const LOCAL_FALLBACK_TILE_ZOOM = 13;
+export const LOCAL_FALLBACK_TILE_ZOOM = 14;
 export const LOCAL_FALLBACK_MIN_ZOOM = 11;
 export const LOCAL_FALLBACK_MAX_ZOOM = 16;
 

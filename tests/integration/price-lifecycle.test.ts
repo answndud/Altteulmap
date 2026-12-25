@@ -217,6 +217,66 @@ test("같은 공개 가격 제보 재전송은 submission key 하나만 저장�
   });
 });
 
+test("여러 가격을 한 번에 보내면 같은 이름의 가격 항목에 이어지고, 다시 보내도 늘지 않는다", async () => {
+  const actor = {
+    user: null,
+    visitorId: crypto.randomUUID(),
+    visitorCookieValue: null,
+    key: crypto.randomUUID(),
+  };
+  const readReports = () =>
+    withDatabase(() =>
+      getWorkerDb(workerEnv)
+        .select({
+          id: priceReports.id,
+          label: priceReports.label,
+          priceItemId: priceReports.priceItemId,
+          reportStatus: priceReports.reportStatus,
+        })
+        .from(priceReports)
+        .where(eq(priceReports.reporterVisitorId, actor.visitorId)),
+    );
+  const [existingItem] = await withDatabase(() =>
+    getWorkerDb(workerEnv)
+      .select({ id: priceItems.id, label: priceItems.label })
+      .from(priceItems)
+      .where(eq(priceItems.placeId, fixturePlaceId))
+      .limit(1),
+  );
+
+  assert.ok(existingItem);
+
+  const inputs = [
+    { label: existingItem.label, amount: 8300, unitLabel: "", comment: "" },
+    { label: "묶음 새 메뉴", amount: 9100, unitLabel: "", comment: "" },
+  ];
+  const service = getPriceReportService(workerEnv);
+
+  try {
+    await service.submitMany(fixturePrefix, inputs, actor);
+    await service.submitMany(fixturePrefix, inputs, actor);
+
+    const reports = await readReports();
+
+    assert.equal(reports.length, 2);
+    assert.ok(reports.every((report) => report.reportStatus === "pending_review"));
+    assert.equal(
+      reports.find((report) => report.label === existingItem.label)?.priceItemId,
+      existingItem.id,
+    );
+    assert.equal(
+      reports.find((report) => report.label === "묶음 새 메뉴")?.priceItemId,
+      null,
+    );
+  } finally {
+    await withDatabase(() =>
+      getWorkerDb(workerEnv)
+        .delete(priceReports)
+        .where(eq(priceReports.reporterVisitorId, actor.visitorId)),
+    );
+  }
+});
+
 test("동시 bookmark 설정은 unique 제약으로 한 행만 유지한다", async () => {
   await Promise.all(
     Array.from({ length: 5 }, () =>

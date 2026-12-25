@@ -8,7 +8,7 @@ import {
   loginWithCredentials,
 } from "./helpers/auth";
 
-test("로그인 사용자가 지도 목록에서 북마크를 저장하고 북마크 페이지에서 해제할 수 있다", async ({
+test("로그인 사용자가 지도 상세에서 북마크를 저장하고 북마크 페이지에서 해제할 수 있다", async ({
   page,
 }) => {
   await loginWithCredentials(page, {
@@ -33,14 +33,15 @@ test("로그인 사용자가 지도 목록에서 북마크를 저장하고 북�
 
   expect(targetPlace).toBeTruthy();
 
-  await page.getByTestId("search-scope-global").check({ force: true });
   await page.getByTestId("place-search-input").fill(targetPlace.name);
   await page.getByTestId("place-search-submit").click();
 
   const listItem = page.getByTestId(`place-list-item-${targetPlace.id}`);
   await expect(listItem).toBeVisible();
 
-  const toggle = listItem.getByTestId(`bookmark-toggle-${targetPlace.id}`);
+  await listItem.getByRole("button").click();
+
+  const toggle = page.getByTestId(`bookmark-toggle-${targetPlace.id}`);
   const currentLabel = (await toggle.textContent())?.trim();
 
   if (currentLabel === "저장됨" || currentLabel === "북마크됨") {

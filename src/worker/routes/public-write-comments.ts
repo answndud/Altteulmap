@@ -41,7 +41,7 @@ export function registerPublicWriteCommentRoutes(
         c.json(
           {
             ok: false,
-            message: "코멘트 등록 요청이 너무 빠릅니다. 잠시 후 다시 시도해주세요.",
+            message: "메모 등록 요청이 너무 빠릅니다. 잠시 후 다시 시도해주세요.",
             retryAfterMs: rateLimit.retryAfterMs,
           },
           429,
@@ -57,7 +57,7 @@ export function registerPublicWriteCommentRoutes(
         c.json(
           {
             ok: false,
-            message: "코멘트 입력값 검증에 실패했습니다.",
+            message: "메모 입력값 검증에 실패했습니다.",
             error: parsed.error.flatten(),
           },
           400,

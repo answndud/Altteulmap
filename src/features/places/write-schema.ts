@@ -4,8 +4,8 @@ export const placeCommentSchema = z.object({
   body: z
     .string()
     .trim()
-    .min(2, "코멘트는 2자 이상 입력해주세요.")
-    .max(500, "코멘트는 500자 이하로 입력해주세요."),
+    .min(2, "메모는 2자 이상 입력해주세요.")
+    .max(500, "메모는 500자 이하로 입력해주세요."),
 });
 
 export const placePriceReportSchema = z.object({
@@ -31,6 +31,16 @@ export const placePriceReportSchema = z.object({
     .max(500, "메모는 500자 이하로 입력해주세요.")
     .optional()
     .or(z.literal("")),
+});
+
+export const PRICE_REPORT_BATCH_LIMIT = 10;
+
+/** 한 가게에서 본 가격 여러 개를 한 번에 보낸다. 보안 확인 토큰은 한 번만 쓸 수 있어 요청도 하나여야 한다. */
+export const placePriceReportBatchSchema = z.object({
+  reports: z
+    .array(placePriceReportSchema)
+    .min(1, "확인한 가격을 하나 이상 골라주세요.")
+    .max(PRICE_REPORT_BATCH_LIMIT, "한 번에 보낼 수 있는 가격은 10개까지입니다."),
 });
 
 export const priceReportModerationSchema = z.object({

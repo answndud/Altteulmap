@@ -37,7 +37,8 @@ export type PlaceBounds = {
 export type PlaceQueryBounds = PlaceBounds;
 
 export type PlaceSearchScope = "viewport" | "global";
-export type PlaceSort = "price" | "recent";
+/** value는 품목의 보통 가격보다 싼 순이다. */
+export type PlaceSort = "price" | "recent" | "value";
 
 export type PlacePreviewRecord = {
   id: string;

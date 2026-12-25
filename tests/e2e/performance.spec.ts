@@ -175,7 +175,7 @@ test("client interaction performance baseline", async ({ page }) => {
         response.url().includes("/api/places/map?"),
       );
 
-      await page.getByTestId("map-refresh-button").click();
+      await page.getByTestId("price-item-filter-coffee").click();
       await responsePromise;
       await expect(
         page
@@ -189,7 +189,7 @@ test("client interaction performance baseline", async ({ page }) => {
   measurements.push(
     await measure("map.cluster_click_to_detail_or_marker_visible", async () => {
       serveClusterFixtureOnce();
-      await page.getByTestId("map-refresh-button").click();
+      await page.getByTestId("price-item-filter-all").click();
 
       await expect(page.locator('[data-marker-kind="cluster"]').first()).toBeVisible();
       await clickFirstViewportCluster(page);

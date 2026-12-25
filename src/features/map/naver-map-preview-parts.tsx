@@ -5,8 +5,9 @@ import type {
 import {
   formatMarkerCount,
   formatClusterMinPrice,
-  getClusterMarkerVisual,
-  getPlaceMarkerVisual,
+  getClusterMarkerSize,
+  getPlaceMarkerBox,
+  getPlaceMarkerClassName,
 } from "@/features/map/naver-map-marker-visuals";
 import {
   getLocalFallbackTiles,
@@ -20,30 +21,6 @@ export type PreviewMarkerDisplayItem = {
   left: number;
   zIndex: number;
 };
-
-function getClusterMarkerSizeClass(placeCount: number) {
-  if (placeCount >= 100) {
-    return "altteulmap-cluster-marker--lg";
-  }
-
-  if (placeCount >= 20) {
-    return "altteulmap-cluster-marker--md";
-  }
-
-  return "altteulmap-cluster-marker--sm";
-}
-
-function getPlaceMarkerToneClass(
-  marker: Extract<MapDisplayMarker, { kind: "place" }>,
-) {
-  if (marker.isActive) {
-    return "altteulmap-marker-icon--active";
-  }
-
-  return marker.place.verificationStatus === "verified"
-    ? "altteulmap-marker-icon--verified"
-    : "altteulmap-marker-icon--unverified";
-}
 
 export function LocalFallbackTileLayer({
   center,
@@ -104,31 +81,29 @@ export function PreviewMarkerLayer({
     >
       {markerDisplayItems.map(({ left, marker, top }) => {
         if (marker.kind === "cluster") {
-          const clusterSizeClass = getClusterMarkerSizeClass(marker.placeCount);
-          const clusterVisual = getClusterMarkerVisual(marker.placeCount);
+          const size = getClusterMarkerSize(marker.placeCount);
+          const minPrice = formatClusterMinPrice(marker.minPriceAmount);
 
           return (
             <foreignObject
               key={marker.id}
               overflow="visible"
-              height={clusterVisual.hitSize}
-              width={clusterVisual.hitSize}
-              x={left - clusterVisual.hitSize / 2}
-              y={top - clusterVisual.hitSize / 2}
+              height={size}
+              width={size}
+              x={left - size / 2}
+              y={top - size / 2}
             >
               <button
                 type="button"
                 data-testid={`map-preview-marker-${marker.id}`}
                 data-marker-kind="cluster"
                 onClick={() => onActivateCluster?.(marker)}
-                className={`altteulmap-cluster-marker pointer-events-auto h-full w-full transition-transform hover:scale-[1.03] ${clusterSizeClass}`}
+                className="altteulmap-cluster-marker pointer-events-auto h-full w-full"
               >
-                <span className="altteulmap-cluster-marker__badge">
-                  {formatMarkerCount(marker.placeCount)}
-                </span>
-                {formatClusterMinPrice(marker.minPriceAmount) ? (
+                <span>{formatMarkerCount(marker.placeCount)}</span>
+                {minPrice ? (
                   <span className="altteulmap-cluster-marker__price">
-                    {formatClusterMinPrice(marker.minPriceAmount)}
+                    {minPrice}
                   </span>
                 ) : null}
               </button>
@@ -136,34 +111,26 @@ export function PreviewMarkerLayer({
           );
         }
 
-        const placeVisual = getPlaceMarkerVisual(marker.place, marker.isActive);
-        const placeToneClass = getPlaceMarkerToneClass(marker);
+        const box = getPlaceMarkerBox(marker);
 
         return (
           <foreignObject
             key={marker.id}
-            height={placeVisual.canvasHeight}
-            width={placeVisual.canvasWidth}
-            x={left - placeVisual.canvasWidth / 2 + marker.offsetX}
-            y={top - placeVisual.canvasHeight + marker.offsetY}
+            overflow="visible"
+            height={box.height}
+            width={box.width}
+            x={left - box.anchorX + marker.offsetX}
+            y={top - box.anchorY + marker.offsetY}
           >
             <button
               type="button"
               data-testid={`map-preview-marker-${marker.id}`}
               data-marker-kind="place"
               onClick={() => onSelectPlace(marker.place)}
-              aria-label={`${marker.place.name} ${placeVisual.label}`}
-              className="pointer-events-auto h-full w-full transition-transform hover:scale-[1.035]"
+              aria-label={`${marker.place.name} ${marker.tag.text}`}
+              className={`pointer-events-auto h-full w-full ${getPlaceMarkerClassName(marker)}`}
             >
-              <span className={`altteulmap-marker-icon ${placeToneClass}`}>
-                <span
-                  aria-hidden="true"
-                  className="altteulmap-marker-icon__tail"
-                />
-                <span className="altteulmap-marker-icon__label">
-                  {placeVisual.label}
-                </span>
-              </span>
+              {marker.isDot ? null : marker.tag.text}
             </button>
           </foreignObject>
         );

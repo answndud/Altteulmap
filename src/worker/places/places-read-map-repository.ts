@@ -1,7 +1,5 @@
 import {
   and,
-  asc,
-  desc,
   eq,
   gte,
   ilike,
@@ -18,6 +16,11 @@ import {
   getCachedMapPreviewResult,
   setCachedMapPreviewResult,
 } from "@/features/places/map-preview-cache";
+import {
+  getPriceGroup,
+  PRICE_GROUPS,
+  PRICE_LABEL_EXCLUDE_PATTERN,
+} from "@/features/places/price-catalog";
 import type {
   PlaceMapClusterMarkerRecord,
   PlaceQueryBounds,
@@ -50,25 +53,51 @@ import type {
 
 const MAP_QUERY_ROW_LIMIT = 2_000;
 
-const mapPlaceSelectFields = {
-  internalId: places.id,
-  slug: places.slug,
-  name: places.name,
-  businessName: places.businessName,
-  description: places.description,
-  note: places.note,
-  roadAddress: places.roadAddress,
-  district: places.district,
-  latitude: places.latitude,
-  longitude: places.longitude,
-  primaryCategorySlug: places.primaryCategorySlug,
-  representativePriceAmount: places.representativePriceAmount,
-  representativePriceLabel: places.representativePriceLabel,
-  likeCount: places.likeCount,
-  dislikeCount: places.dislikeCount,
-  verifiedPriceItemCount: places.verifiedPriceItemCount,
-  lastPriceUpdatedAt: places.lastPriceUpdatedAt,
+type MapPriceSource = {
+  /** FROM 절에 들어갈 테이블 식. 품목을 고르면 가게마다 그 품목의 가장 싼 가격 한 행을 붙인다. */
+  from: SQL;
+  amount: SQL;
+  label: SQL;
 };
+
+function getMapPriceSource(item: string | null | undefined): MapPriceSource {
+  const group = getPriceGroup(item);
+
+  if (!group) {
+    return {
+      from: sql`places`,
+      amount: sql`places.representative_price_amount`,
+      label: sql`places.representative_price_label`,
+    };
+  }
+
+  const pattern = group.items.map((groupItem) => groupItem.pattern).join("|");
+
+  return {
+    from: sql`places join lateral (
+      select i.amount, i.label
+        from price_items i
+       where i.place_id = places.id and i.is_active and i.amount > 0
+         and i.label ~ ${pattern} and i.label !~ ${PRICE_LABEL_EXCLUDE_PATTERN}
+       order by i.amount, i.label
+       limit 1
+    ) matched_price on true`,
+    amount: sql`matched_price.amount`,
+    label: sql`matched_price.label`,
+  };
+}
+
+function getMapPlaceColumns(source: MapPriceSource) {
+  return sql`
+    places.id as "internalId", places.slug, places.name, places.business_name as "businessName",
+    places.description, places.note, places.road_address as "roadAddress", places.district,
+    places.latitude, places.longitude, places.primary_category_slug as "primaryCategorySlug",
+    ${source.amount} as "representativePriceAmount",
+    ${source.label} as "representativePriceLabel",
+    places.like_count as "likeCount", places.dislike_count as "dislikeCount",
+    places.verified_price_item_count as "verifiedPriceItemCount",
+    places.last_price_updated_at as "lastPriceUpdatedAt"`;
+}
 
 function getDatabaseMapPlaceWhereClause({
   category,
@@ -116,17 +145,32 @@ function getDatabaseMapPlaceWhereClause({
   return and(...conditions);
 }
 
-function getDatabaseMapPlaceOrder(sort: PlaceSort) {
-  return sort === "recent"
-    ? [desc(places.lastPriceUpdatedAt), desc(places.updatedAt)]
-    : [asc(places.representativePriceAmount), desc(places.updatedAt)];
-}
+/** `price-catalog.ts`의 comparePlacesByValue와 같은 기준으로 DB에서 정렬한다. */
+function getDatabaseMapPlaceOrder(sort: PlaceSort, source: MapPriceSource) {
+  if (sort === "recent") {
+    return sql`places.last_price_updated_at desc, places.updated_at desc`;
+  }
 
-/**
- * 조건에 맞는 전체 건수를 LIMIT과 무관하게 각 행에 실어 보낸다(window count).
- * 건수 쿼리를 따로 보내면 DB 왕복이 한 번 더 늘고, 먼 DB에서는 그 한 번이 약 0.4초다.
- */
-const totalCountField = sql<number>`(count(*) over ())::int`;
+  const amount = sql`nullif(${source.amount}, 0)`;
+
+  if (sort === "price") {
+    return sql`${amount} asc nulls last, places.updated_at desc`;
+  }
+
+  const normalAmountCases = sql.join(
+    PRICE_GROUPS.flatMap((group) => group.items).map(
+      (item) =>
+        sql`when ${source.label} ~ ${item.pattern} then ${item.normalAmount}::int`,
+    ),
+    sql` `,
+  );
+
+  return sql`
+    ${amount} - case
+      when ${source.label} ~ ${PRICE_LABEL_EXCLUDE_PATTERN} then null
+      ${normalAmountCases}
+    end asc nulls last, ${amount} asc nulls last, places.updated_at desc`;
+}
 
 type ViewportClusterCell = {
   cellKey: string;
@@ -161,6 +205,7 @@ async function loadDatabaseViewportRows(
   env: WorkerDatabaseBindings,
   params: {
     whereClause: SQL | undefined;
+    source: MapPriceSource;
     markerLimit: number;
     sort: PlaceSort;
     latSpan: number;
@@ -169,29 +214,22 @@ async function loadDatabaseViewportRows(
 ): Promise<ViewportRows> {
   const db = getWorkerDb(env);
   const where = params.whereClause ?? sql`true`;
-  const order = sql.join(getDatabaseMapPlaceOrder(params.sort), sql`, `);
-  const columns = sql`
-    places.id as "internalId", places.slug, places.name, places.business_name as "businessName",
-    places.description, places.note, places.road_address as "roadAddress", places.district,
-    places.latitude, places.longitude, places.primary_category_slug as "primaryCategorySlug",
-    places.representative_price_amount as "representativePriceAmount",
-    places.representative_price_label as "representativePriceLabel",
-    places.like_count as "likeCount", places.dislike_count as "dislikeCount",
-    places.verified_price_item_count as "verifiedPriceItemCount",
-    places.last_price_updated_at as "lastPriceUpdatedAt"`;
+  const order = getDatabaseMapPlaceOrder(params.sort, params.source);
+  const columns = getMapPlaceColumns(params.source);
+  const from = params.source.from;
   const result = await db.execute<{
     kind: "full" | "top" | "cell" | "preview";
     total: number;
     payload: Record<string, unknown>;
   }>(sql`
-    with f as (select ${columns} from places where ${where}),
+    with f as (select ${columns} from ${from} where ${where}),
     n as (select count(*)::int as c from f)
     select 'full' as kind, n.c as total, to_jsonb(f.*) as payload
       from f, n where n.c <= ${params.markerLimit}
     union all
     select 'top', n.c, to_jsonb(t.*)
       from (
-        select ${columns} from places where ${where} order by ${order} limit ${MAP_LIST_ITEM_LIMIT}
+        select ${columns} from ${from} where ${where} order by ${order} limit ${MAP_LIST_ITEM_LIMIT}
       ) t, n
       where n.c > ${params.markerLimit}
     union all
@@ -286,32 +324,37 @@ function toClusterMarkers(
     }));
 }
 
+/**
+ * 조건에 맞는 전체 건수를 LIMIT과 무관하게 각 행에 실어 보낸다(window count).
+ * 건수 쿼리를 따로 보내면 DB 왕복이 한 번 더 늘고, 먼 DB에서는 그 한 번이 약 0.4초다.
+ */
 async function loadDatabaseMapPlaceRows(
   env: WorkerDatabaseBindings,
   params: {
     whereClause: SQL | undefined;
+    source: MapPriceSource;
     sort: PlaceSort;
-    limit?: number;
+    limit: number;
   },
 ) {
-  const db = getWorkerDb(env);
-  const queryBuilder = db
-    .select({ ...mapPlaceSelectFields, totalCount: totalCountField })
-    .from(places)
-    .where(params.whereClause)
-    .orderBy(...getDatabaseMapPlaceOrder(params.sort));
+  const result = await getWorkerDb(env).execute<
+    DatabasePlaceRow & { totalCount: number }
+  >(sql`
+    select ${getMapPlaceColumns(params.source)}, (count(*) over ())::int as "totalCount"
+      from ${params.source.from}
+     where ${params.whereClause ?? sql`true`}
+     order by ${getDatabaseMapPlaceOrder(params.sort, params.source)}
+     limit ${params.limit}
+  `);
 
-  if (typeof params.limit === "number") {
-    return queryBuilder.limit(params.limit);
-  }
-
-  return queryBuilder;
+  return [...result];
 }
 
 export async function listDatabaseMapPlaces(
   env: WorkerDatabaseBindings,
   {
     category,
+    item,
     sort = "price",
     bounds,
     query,
@@ -325,11 +368,14 @@ export async function listDatabaseMapPlaces(
     bounds,
     normalizedQuery,
   });
+  const source = getMapPriceSource(item);
+
   if (bounds && !normalizedQuery) {
     const markerLimit = getMapMarkerLimit(zoom, null);
     const cacheKey = buildMapPreviewCacheKey({
       bounds,
       category,
+      item,
       markerLimit,
       normalizedQuery,
       sort,
@@ -349,6 +395,7 @@ export async function listDatabaseMapPlaces(
     const { latSpan, lngSpan } = getStableClusterCellSize(zoom, null);
     const loaded = await loadDatabaseViewportRows(env, {
       whereClause,
+      source,
       markerLimit,
       sort,
       latSpan,
@@ -392,6 +439,7 @@ export async function listDatabaseMapPlaces(
 
   const rows = await loadDatabaseMapPlaceRows(env, {
     whereClause,
+    source,
     sort,
     limit: MAP_QUERY_ROW_LIMIT + 1,
   });

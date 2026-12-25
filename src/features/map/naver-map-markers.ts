@@ -33,7 +33,7 @@ export function renderNaverMapMarkers({
     const title =
       markerItem.kind === "cluster"
         ? `${formatMarkerCount(markerItem.placeCount)}곳`
-        : markerItem.place.name;
+        : `${markerItem.place.name} ${markerItem.tag.text}`;
     const marker = new maps.Marker({
       map,
       position: new maps.LatLng(markerItem.latitude, markerItem.longitude),
@@ -47,8 +47,7 @@ export function renderNaverMapMarkers({
               markerItem.minPriceAmount,
             )
           : createMapMarkerIcon(
-              markerItem.place,
-              markerItem.isActive,
+              markerItem,
               { maps },
               { x: markerItem.offsetX, y: markerItem.offsetY },
             ),

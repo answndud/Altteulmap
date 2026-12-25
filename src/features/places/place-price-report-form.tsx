@@ -1,15 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 
 import { PublicWriteTurnstile } from "@/client/components/PublicWriteTurnstile";
+import { FormError, FormField } from "@/components/form-feedback";
 import { getRateLimitFeedbackMessage } from "@/lib/rate-limit-feedback";
 import type { PlacePriceItem } from "@/features/places/types";
 
 type PlacePriceReportFormProps = {
   placeId: string;
-  showHeader?: boolean;
-  surface?: "panel" | "plain";
   suggestedItems: PlacePriceItem[];
 };
 
@@ -26,8 +25,6 @@ type PriceReportFeedback = {
 
 export function PlacePriceReportForm({
   placeId,
-  showHeader = true,
-  surface = "panel",
   suggestedItems,
 }: PlacePriceReportFormProps) {
   const [label, setLabel] = useState("");
@@ -40,7 +37,8 @@ export function PlacePriceReportForm({
   const [turnstileToken, setTurnstileToken] = useState("");
   const [isPending, startTransition] = useTransition();
 
-  const handleSubmit = () => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     startTransition(async () => {
       setFeedback(null);
       try {
@@ -77,39 +75,34 @@ export function PlacePriceReportForm({
       }
     });
   };
-  const rootClassName =
-    surface === "plain" ? "grid gap-4" : "altteulmap-panel p-4 sm:p-5";
-  const suggestedItemsClassName = showHeader ? "mt-4 flex flex-wrap gap-2" : "flex flex-wrap gap-2";
-  const formClassName =
-    showHeader || suggestedItems.length > 0 ? "mt-4 grid gap-4" : "grid gap-4";
 
   return (
-    <section
-      data-testid="place-price-report-form"
-      className={rootClassName}
-    >
-      {showHeader ? (
-        <div>
-          <p className="altteulmap-section-kicker text-xs">가격 정보 추가</p>
-          <h4 className="mt-1 text-base font-semibold text-stone-900">새 가격 추가</h4>
-          <p className="mt-1 text-sm text-stone-500">
-            지금 보이는 대표 가격과 다르면, 확인한 항목 1개만 먼저 남겨주세요.
-          </p>
-        </div>
-      ) : null}
+    <section data-testid="place-price-report-form">
+      <h2 className="text-base font-bold text-[var(--altteul-text-strong)]">
+        지금 가격 알려주기
+      </h2>
+      <p className="mb-3 mt-1 break-keep text-sm leading-6 text-[var(--altteul-text-secondary)]">
+        가격표에 있는 품목을 고르거나 새 품목을 적어 주세요. 로그인하지 않아도
+        됩니다.
+      </p>
 
       {suggestedItems.length > 0 ? (
-        <div className={suggestedItemsClassName}>
+        <div className="mb-4 flex flex-wrap gap-2">
           {suggestedItems.map((item) => (
             <button
               key={item.id}
               type="button"
+              aria-pressed={label === item.label}
               onClick={() => {
                 setLabel(item.label);
                 setUnitLabel(item.unitLabel ?? "");
               }}
               disabled={isPending}
-              className="altteulmap-button whitespace-nowrap border border-stone-300 bg-[var(--altteul-bg-subtle)]/75 px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
+              className={`min-h-11 max-w-full border px-3 text-sm disabled:cursor-not-allowed disabled:opacity-60 ${
+                label === item.label
+                  ? "border-[var(--altteul-primary)] bg-[var(--altteul-primary-soft)] font-bold text-[var(--altteul-primary-text)]"
+                  : "border-[var(--altteul-surface-border-strong)] text-[var(--altteul-text-strong)] hover:border-[var(--altteul-primary)]"
+              }`}
             >
               {item.label}
             </button>
@@ -117,75 +110,82 @@ export function PlacePriceReportForm({
         </div>
       ) : null}
 
-      <div className={formClassName}>
-        <div className="grid gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-          <label className="grid min-w-0 gap-2 text-sm text-stone-700">
-            가격 항목명
-            <input
-              value={label}
-              onChange={(event) => setLabel(event.target.value)}
-              disabled={isPending}
-              data-testid="price-report-label"
-              className="altteulmap-input px-4 py-3.5 text-sm text-stone-900 disabled:cursor-not-allowed disabled:opacity-60"
-              placeholder="예: 기본 김밥"
-            />
-          </label>
-          <label className="grid min-w-0 gap-2 text-sm text-stone-700">
-            가격(원)
-            <input
-              type="number"
-              inputMode="numeric"
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-              disabled={isPending}
-              data-testid="price-report-amount"
-              className="altteulmap-input px-4 py-3.5 text-sm text-stone-900 disabled:cursor-not-allowed disabled:opacity-60"
-              placeholder="3500"
-            />
-          </label>
+      <form onSubmit={handleSubmit} className="grid gap-4">
+        <div className="grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
+          <FormField label="품목">
+            {(control) => (
+              <input
+                {...control}
+                value={label}
+                onChange={(event) => setLabel(event.target.value)}
+                disabled={isPending}
+                data-testid="price-report-label"
+                placeholder="예: 야채김밥"
+              />
+            )}
+          </FormField>
+          <FormField label="가격(원)">
+            {(control) => (
+              <input
+                {...control}
+                type="number"
+                inputMode="numeric"
+                value={amount}
+                onChange={(event) => setAmount(event.target.value)}
+                disabled={isPending}
+                data-testid="price-report-amount"
+                placeholder="예: 3500"
+              />
+            )}
+          </FormField>
+          <FormField label="단위" isOptional>
+            {(control) => (
+              <input
+                {...control}
+                value={unitLabel}
+                onChange={(event) => setUnitLabel(event.target.value)}
+                disabled={isPending}
+                data-testid="price-report-unit"
+                placeholder="예: 1줄"
+              />
+            )}
+          </FormField>
         </div>
-
-        <div className="grid gap-4 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-          <label className="grid min-w-0 gap-2 text-sm text-stone-700">
-            단위
-            <input
-              value={unitLabel}
-              onChange={(event) => setUnitLabel(event.target.value)}
-              disabled={isPending}
-              data-testid="price-report-unit"
-              className="altteulmap-input px-4 py-3.5 text-sm text-stone-900 disabled:cursor-not-allowed disabled:opacity-60"
-              placeholder="예: 1줄, 1인분"
-            />
-          </label>
-
-          <label className="grid min-w-0 gap-2 text-sm text-stone-700">
-            메모
+        <FormField label="어떻게 확인했나요" isOptional>
+          {(control) => (
             <textarea
+              {...control}
               value={comment}
               onChange={(event) => setComment(event.target.value)}
-              rows={4}
+              rows={2}
               disabled={isPending}
               data-testid="price-report-comment"
-              className="altteulmap-input min-h-28 resize-y px-4 py-3.5 text-sm text-stone-900 disabled:cursor-not-allowed disabled:opacity-60"
-              placeholder="예: 현장 메뉴판 확인, 2026-04-17 점심"
+              placeholder="예: 오늘 점심에 메뉴판을 봤습니다"
             />
-          </label>
-        </div>
-
-        <div className="flex flex-col gap-3 border-t border-stone-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-stone-500">
-            등록한 가격은 확인 후 대표 가격에 반영됩니다.
+          )}
+        </FormField>
+        <PublicWriteTurnstile
+          disabled={isPending}
+          onRequiredChange={setIsTurnstileRequired}
+          onTokenChange={setTurnstileToken}
+          resetSignal={turnstileResetSignal}
+          testId="price-report-turnstile"
+        />
+        {feedback?.tone === "error" ? (
+          <FormError testId="price-report-message">{feedback.text}</FormError>
+        ) : null}
+        {feedback?.tone === "success" ? (
+          <p
+            role="status"
+            data-testid="price-report-message"
+            className="bg-[var(--altteul-primary-soft)] px-3.5 py-3 text-sm leading-6 text-[var(--altteul-text-strong)]"
+          >
+            {feedback.text}
           </p>
-          <PublicWriteTurnstile
-            disabled={isPending}
-            onRequiredChange={setIsTurnstileRequired}
-            onTokenChange={setTurnstileToken}
-            resetSignal={turnstileResetSignal}
-            testId="price-report-turnstile"
-          />
+        ) : null}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <button
-            type="button"
-            onClick={handleSubmit}
+            type="submit"
             disabled={
               isPending ||
               label.trim().length === 0 ||
@@ -193,25 +193,15 @@ export function PlacePriceReportForm({
               (isTurnstileRequired && !turnstileToken)
             }
             data-testid="price-report-submit"
-            className="altteulmap-accent-solid altteulmap-button inline-flex w-full items-center justify-center whitespace-nowrap px-4 py-3 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+            className="altteulmap-button altteulmap-accent-solid min-h-12 px-6 text-base font-bold disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isPending ? "등록 중..." : "가격 정보 등록하기"}
+            {isPending ? "보내는 중" : "가격 보내기"}
           </button>
+          <p className="text-sm text-[var(--altteul-text-secondary)]">
+            운영자가 확인한 뒤 가격표에 반영합니다.
+          </p>
         </div>
-      </div>
-
-      {feedback ? (
-        <div
-          data-testid="price-report-message"
-          className={`mt-4 rounded-[1rem] border px-4 py-3 text-sm ${
-            feedback.tone === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-              : "border-rose-200 bg-rose-50 text-rose-700"
-          }`}
-        >
-          {feedback.text}
-        </div>
-      ) : null}
+      </form>
     </section>
   );
 }

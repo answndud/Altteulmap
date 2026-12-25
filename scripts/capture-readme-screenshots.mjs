@@ -102,9 +102,9 @@ async function captureAdminDashboard(browser) {
   const page = await context.newPage();
 
   await page.goto(new URL("/login", publicUrl).toString(), { waitUntil: "domcontentloaded" });
-  await page.getByPlaceholder("이메일 주소").fill(adminEmail);
-  await page.getByPlaceholder("비밀번호").fill(adminPassword);
-  await page.getByRole("button", { name: "로그인", exact: true }).click();
+  await page.getByTestId("login-email").fill(adminEmail);
+  await page.getByTestId("login-password").fill(adminPassword);
+  await page.getByTestId("login-submit").click();
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
 
   await page.goto(new URL("/admin", publicUrl).toString(), { waitUntil: "domcontentloaded" });

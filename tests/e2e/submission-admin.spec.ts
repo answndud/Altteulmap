@@ -157,7 +157,6 @@ test("장소를 등록하고 운영자가 승인하면 홈 검색에 노출된�
     ).toHaveCount(0);
 
     await adminPage.goto("/");
-    await adminPage.getByTestId("search-scope-global").check({ force: true });
     await adminPage.getByTestId("place-search-input").fill(uniqueName);
     await adminPage.getByTestId("place-search-submit").click();
 

@@ -6,8 +6,6 @@ type PlaceShareButtonProps = {
   path: string;
   text?: string;
   title: string;
-  className?: string;
-  messageClassName?: string;
   messageTestId?: string;
   testId?: string;
 };
@@ -37,8 +35,6 @@ export function PlaceShareButton({
   path,
   text,
   title,
-  className,
-  messageClassName,
   messageTestId = "place-share-message",
   testId = "place-share-button",
 }: PlaceShareButtonProps) {
@@ -78,17 +74,14 @@ export function PlaceShareButton({
         type="button"
         onClick={handleShare}
         data-testid={testId}
-        className={
-          className ??
-          "altteulmap-button inline-flex items-center gap-2 whitespace-nowrap border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition hover:bg-white"
-        }
+        className="flex min-h-11 items-center gap-1.5 whitespace-nowrap border border-[var(--altteul-surface-border-strong)] bg-[var(--altteul-bg-surface)] px-3 text-sm font-semibold hover:border-[var(--altteul-primary)]"
       >
         <ShareIcon />
         <span>공유</span>
       </button>
       {message ? (
         <p
-          className={messageClassName ?? "pl-1 text-xs text-stone-500"}
+          className="text-sm text-[var(--altteul-text-secondary)]"
           data-testid={messageTestId}
         >
           {message}

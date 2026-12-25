@@ -342,25 +342,25 @@ async function smokeAdminUi(firstPlace, adminJar) {
     await page.getByText("알뜰맵").first().waitFor({ timeout: 5_000 });
     await page.goto(`${baseUrl}/admin`, { waitUntil: "networkidle" });
     await page
-      .getByRole("heading", { name: "운영 대시보드" })
+      .getByRole("heading", { name: "운영 현황" })
       .waitFor({ timeout: 5_000 });
     await page.goto(`${baseUrl}/admin/places`, { waitUntil: "networkidle" });
     await page
-      .getByRole("heading", { name: "신규 장소 승인 큐" })
+      .getByRole("heading", { name: "승인할 장소" })
       .waitFor({ timeout: 5_000 });
     await page.goto(`${baseUrl}/admin/prices`, { waitUntil: "networkidle" });
     await page
-      .getByRole("heading", { name: "가격 제보 검토 큐" })
+      .getByRole("heading", { name: "검토할 가격" })
       .waitFor({ timeout: 5_000 });
     await page.goto(`${baseUrl}/admin/reports`, { waitUntil: "networkidle" });
     await page
-      .getByRole("heading", { name: "신고 검토 큐" })
+      .getByRole("heading", { name: "신고 검토" })
       .waitFor({ timeout: 5_000 });
     await page.goto(`${baseUrl}/admin/prices/places/${firstPlace.id}`, {
       waitUntil: "networkidle",
     });
     await page
-      .getByRole("heading", { name: "장소 가격 관리" })
+      .getByRole("heading", { name: /가격표$/ })
       .waitFor({ timeout: 5_000 });
     await page
       .getByRole("button", { name: "저장" })

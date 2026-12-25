@@ -44,7 +44,6 @@ export function PlaceLocationMap({ place }: { place: PlacePreviewRecord }) {
           mapMarkers={markers}
           initialBounds={bounds}
           activePlaceId={place.id}
-          selectedCategoryLabel={null}
         />
       </Suspense>
     </section>

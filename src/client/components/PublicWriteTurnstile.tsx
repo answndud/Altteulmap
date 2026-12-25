@@ -16,6 +16,7 @@ type TurnstileApi = {
       "error-callback"(): void;
       "expired-callback"(): void;
       sitekey: string;
+      size?: "compact" | "normal";
       theme?: "auto";
     },
   ): TurnstileWidgetId;
@@ -34,6 +35,8 @@ type PublicWriteTurnstileProps = {
   resetSignal?: number;
   testId?: string;
 };
+
+const TURNSTILE_NORMAL_WIDTH = 300;
 
 let publicConfigPromise: Promise<PublicConfigResponse> | null = null;
 let turnstileScriptPromise: Promise<void> | null = null;
@@ -135,6 +138,8 @@ export function PublicWriteTurnstile({
         widgetIdRef.current = turnstile.render(containerRef.current, {
           sitekey: siteKey,
           theme: "auto",
+          // 기본 위젯은 폭 300px이 필요하다. 그보다 좁은 칸에서는 잘리지 않게 작은 모양을 쓴다.
+          size: containerRef.current.clientWidth < TURNSTILE_NORMAL_WIDTH ? "compact" : "normal",
           callback: (token) => {
             onTokenChange(token);
             setStatus("ready");
@@ -194,11 +199,11 @@ export function PublicWriteTurnstile({
     <div className="grid gap-2" data-testid={testId}>
       <div ref={containerRef} className={disabled ? "pointer-events-none opacity-60" : ""} />
       {status === "error" ? (
-        <p className="text-xs text-rose-700">
+        <p className="text-sm leading-6 text-[var(--altteul-danger-text)]">
           보안 확인을 불러오지 못했습니다. 네트워크 상태를 확인한 뒤 다시 시도해주세요.
         </p>
       ) : (
-        <p className="text-xs text-[var(--altteul-text-tertiary)]">
+        <p className="text-sm text-[var(--altteul-text-secondary)]">
           자동 제출 방지를 위해 보안 확인을 완료해주세요.
         </p>
       )}

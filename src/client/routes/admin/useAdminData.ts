@@ -10,7 +10,10 @@ export function useAdminData<T>(load: () => Promise<T>) {
     let active = true;
 
     async function run() {
-      setState({ status: "loading" });
+      // 처리한 뒤 다시 불러올 때는 보던 목록을 그대로 둔다. 화면이 비었다가 다시 그려지지 않는다.
+      setState((current) =>
+        current.status === "ready" ? current : { status: "loading" },
+      );
 
       try {
         const user = await loadAdminSession();

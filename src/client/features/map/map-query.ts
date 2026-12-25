@@ -1,18 +1,24 @@
 import type { MapViewport } from "@/features/map/naver-map-sdk";
 import type {
   PlaceBounds,
-  PlaceSearchScope,
+  PlaceSort,
 } from "@/features/places/types";
 
-const SEOUL_BOOTSTRAP_BOUNDS: PlaceBounds = {
-  minLat: 37.4133,
-  maxLat: 37.7151,
-  minLng: 126.7341,
-  maxLng: 127.2693,
+/** 첫 화면은 묶음 숫자가 아니라 가게별 가격이 바로 읽히는 종로·중구 일대다. */
+const BOOTSTRAP_BOUNDS: PlaceBounds = {
+  minLat: 37.553,
+  maxLat: 37.585,
+  minLng: 126.96,
+  maxLng: 127.012,
 };
-const SEOUL_BOOTSTRAP_ZOOM = 11;
+const BOOTSTRAP_ZOOM = 14;
 export const VIEWPORT_FETCH_DEBOUNCE_MS = 320;
 export const CLUSTER_FOCUS_VIEWPORT_LOCK_MS = 360;
+
+/** 주소에 따로 적지 않으면 보통 가격보다 싼 순이다. */
+export function getMapSort(searchParams: URLSearchParams): PlaceSort {
+  return searchParams.get("sort") === "price" ? "price" : "value";
+}
 
 export function buildMapApiPath(
   searchParams: URLSearchParams,
@@ -33,6 +39,14 @@ export function buildMapApiPath(
   if (category) {
     apiParams.set("category", category);
   }
+
+  const item = searchParams.get("item");
+
+  if (item) {
+    apiParams.set("item", item);
+  }
+
+  apiParams.set("sort", getMapSort(searchParams));
 
   if (query) {
     apiParams.set("query", query);
@@ -62,10 +76,10 @@ export function buildMapApiPath(
 
 function isBootstrapBounds(bounds: PlaceBounds) {
   return (
-    bounds.minLat === SEOUL_BOOTSTRAP_BOUNDS.minLat &&
-    bounds.maxLat === SEOUL_BOOTSTRAP_BOUNDS.maxLat &&
-    bounds.minLng === SEOUL_BOOTSTRAP_BOUNDS.minLng &&
-    bounds.maxLng === SEOUL_BOOTSTRAP_BOUNDS.maxLng
+    bounds.minLat === BOOTSTRAP_BOUNDS.minLat &&
+    bounds.maxLat === BOOTSTRAP_BOUNDS.maxLat &&
+    bounds.minLng === BOOTSTRAP_BOUNDS.minLng &&
+    bounds.maxLng === BOOTSTRAP_BOUNDS.maxLng
   );
 }
 
@@ -94,30 +108,39 @@ function snapViewportBounds(bounds: PlaceBounds, zoom: number): PlaceBounds {
 
 export function createBootstrapViewport(): MapViewport {
   return {
-    bounds: SEOUL_BOOTSTRAP_BOUNDS,
+    bounds: BOOTSTRAP_BOUNDS,
     center: {
-      lat: (SEOUL_BOOTSTRAP_BOUNDS.minLat + SEOUL_BOOTSTRAP_BOUNDS.maxLat) / 2,
-      lng: (SEOUL_BOOTSTRAP_BOUNDS.minLng + SEOUL_BOOTSTRAP_BOUNDS.maxLng) / 2,
+      lat: (BOOTSTRAP_BOUNDS.minLat + BOOTSTRAP_BOUNDS.maxLat) / 2,
+      lng: (BOOTSTRAP_BOUNDS.minLng + BOOTSTRAP_BOUNDS.maxLng) / 2,
     },
-    zoom: SEOUL_BOOTSTRAP_ZOOM,
+    zoom: BOOTSTRAP_ZOOM,
   };
 }
 
 export function createMapHref(params: {
   category?: string | null;
+  item?: string | null;
   query?: string | null;
-  scope?: PlaceSearchScope;
+  sort?: PlaceSort;
 }) {
   const search = new URLSearchParams();
   const query = params.query?.trim();
 
   if (query) {
     search.set("q", query);
-    search.set("scope", params.scope ?? "global");
+    search.set("scope", "global");
   }
 
   if (params.category) {
     search.set("category", params.category);
+  }
+
+  if (params.item) {
+    search.set("item", params.item);
+  }
+
+  if (params.sort === "price") {
+    search.set("sort", "price");
   }
 
   const queryString = search.toString();

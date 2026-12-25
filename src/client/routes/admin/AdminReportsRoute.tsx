@@ -2,9 +2,16 @@ import { useCallback, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { fetchJson } from "@/client/routes/admin/api";
-import { AdminAccessGate } from "@/client/routes/admin/AdminAccessGate";
 import { AdminFrame } from "@/client/routes/admin/AdminFrame";
-import { AdminAiReviewPanel, DataBadge, EmptyPanel } from "@/client/routes/admin/AdminShared";
+import {
+  ADMIN_PRIMARY_BUTTON_CLASS_NAME,
+  ADMIN_SECONDARY_BUTTON_CLASS_NAME,
+  AdminActionMessage,
+  AdminAiReviewPanel,
+  AdminQueue,
+  AdminQueueItem,
+  EmptyPanel,
+} from "@/client/routes/admin/AdminShared";
 import { reportReasonMap, reportStatusMap } from "@/client/routes/admin/labels";
 import { useAdminData } from "@/client/routes/admin/useAdminData";
 import type { AdminActionResult, AdminListResponse, AdminReport } from "@/client/routes/admin/types";
@@ -24,44 +31,36 @@ export function AdminReportsRoute() {
 
   return (
     <AdminFrame
-      showNav={state.status === "ready"}
-      title="신고 검토 큐"
-      description="공개 신고를 상태별로 좁혀 보고 처리 상태를 변경합니다."
+      state={state}
+      title="신고 검토"
+      description="신고를 확인하고 상태를 고르면 바로 저장됩니다."
     >
-      <AdminAccessGate state={state}>
-        {(data) => {
-          const filteredItems =
-            statusFilter === "all"
-              ? data.items
-              : data.items.filter((item) => item.status === statusFilter);
+      {(data) => {
+        const filteredItems =
+          statusFilter === "all"
+            ? data.items
+            : data.items.filter((item) => item.status === statusFilter);
 
-          return (
-            <div className="grid gap-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <DataBadge source={data.source} mock={data.mock} />
-                <span className="altteulmap-badge border-[var(--altteul-surface-border)] bg-[var(--altteul-bg-surface)] text-[var(--altteul-text-secondary)]">
-                  {filteredItems.length} / {data.count}건
-                </span>
-              </div>
-              <ReportFilterBar items={data.items} active={statusFilter} />
-              <div className="grid gap-4" data-testid="admin-report-list">
-                {filteredItems.length > 0 ? (
-                  filteredItems.map((report) => (
-                    <ReportCard
-                      key={report.id}
-                      report={report}
-                      disabled={data.mock}
-                      onChanged={() => setVersion((value) => value + 1)}
-                    />
-                  ))
-                ) : (
-                  <EmptyPanel message="해당 상태의 신고가 없습니다." />
-                )}
-              </div>
-            </div>
-          );
-        }}
-      </AdminAccessGate>
+        return (
+          <div className="grid gap-6">
+            <ReportFilterBar items={data.items} active={statusFilter} />
+            <AdminQueue testId="admin-report-list">
+              {filteredItems.length > 0 ? (
+                filteredItems.map((report) => (
+                  <ReportItem
+                    key={report.id}
+                    report={report}
+                    disabled={data.mock}
+                    onChanged={() => setVersion((value) => value + 1)}
+                  />
+                ))
+              ) : (
+                <EmptyPanel message="이 상태의 신고가 없습니다." />
+              )}
+            </AdminQueue>
+          </div>
+        );
+      }}
     </AdminFrame>
   );
 }
@@ -92,7 +91,7 @@ function ReportFilterBar({
   ];
 
   return (
-    <div className="altteulmap-segmented flex flex-wrap gap-2">
+    <nav aria-label="신고 상태" className="altteulmap-scroll-row !gap-5">
       {filters.map((filter) => {
         const selected = active === filter.value;
         const href =
@@ -106,24 +105,25 @@ function ReportFilterBar({
             to={href}
             data-testid={`admin-report-filter-${filter.value}`}
             data-active={selected ? "true" : "false"}
-            className={`altteulmap-chip inline-flex items-center gap-2 border px-4 py-2 text-sm ${
+            aria-current={selected ? "page" : undefined}
+            className={`flex min-h-11 items-center gap-1.5 whitespace-nowrap border-b-[3px] text-sm hover:text-[var(--altteul-primary-text)] ${
               selected
-                ? "border-[rgba(151,70,29,0.38)] bg-[rgba(181,90,43,0.12)] text-[var(--altteul-accent-text)]"
-                : "border-[var(--altteul-surface-border-strong)] bg-[var(--altteul-bg-surface)] text-[var(--altteul-text-secondary)]"
+                ? "border-[var(--altteul-primary)] font-bold text-[var(--altteul-primary-text)]"
+                : "border-transparent text-[var(--altteul-text-primary)]"
             }`}
           >
             {filter.label}
-            <span className="rounded-full bg-[var(--altteul-bg-surface)]/80 px-2 py-0.5 text-xs">
+            <span className="tabular-nums">
               {counts[filter.value as keyof typeof counts]}
             </span>
           </Link>
         );
       })}
-    </div>
+    </nav>
   );
 }
 
-function ReportCard({
+function ReportItem({
   report,
   disabled,
   onChanged,
@@ -136,7 +136,7 @@ function ReportCard({
   const [message, setMessage] = useState<string | null>(null);
 
   async function submit(nextStatus: AdminReport["status"]) {
-    setMessage("처리 중입니다.");
+    setMessage("처리하고 있습니다.");
 
     try {
       const result = await fetchJson<AdminActionResult<AdminReport>>(
@@ -156,71 +156,60 @@ function ReportCard({
   }
 
   return (
-    <article data-testid="admin-report-card" className="altteulmap-panel p-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold text-[var(--altteul-accent-text)]">
-            {report.id}
-          </p>
-          <h2 className="mt-2 text-2xl font-semibold text-[var(--altteul-text-strong)]">
-            {report.placeName}
-          </h2>
-          <p className="mt-2 text-sm text-[var(--altteul-text-tertiary)]">
-            {reportReasonMap[report.reasonType]} · 접수 {report.createdAt}
-          </p>
-        </div>
-        <span
-          data-testid="admin-report-status-badge"
-          className="rounded-full bg-[var(--altteul-bg-muted)] px-3 py-1 text-xs font-semibold text-[var(--altteul-text-secondary)]"
-        >
-          {reportStatusMap[status]}
-        </span>
-      </div>
-      <p className="mt-4 text-sm leading-6 text-[var(--altteul-text-secondary)]">{report.detail}</p>
-      <div className="mt-4">
-        <AdminAiReviewPanel
-          fallback="신고 사유와 상세 내용을 확인한 뒤 운영자가 상태를 확정합니다."
-          suggestion={report.moderationSuggestion}
-        />
-      </div>
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        {Object.entries(reportStatusMap).map(([value, label]) => {
-          const nextStatus = value as AdminReport["status"];
-
-          return (
-            <button
-              key={value}
-              type="button"
-              disabled={disabled}
-              data-testid={`admin-report-status-${value}`}
-              onClick={() => void submit(nextStatus)}
-              className={`altteulmap-button px-4 py-2 text-sm disabled:opacity-50 ${
-                status === nextStatus
-                  ? "altteulmap-accent-solid"
-                  : "border border-[var(--altteul-surface-border-strong)] bg-[var(--altteul-bg-surface)] text-[var(--altteul-text-secondary)]"
-              }`}
+    <AdminQueueItem
+      testId="admin-report-card"
+      title={report.placeName}
+      meta={`${reportReasonMap[report.reasonType]}, ${report.createdAt} 접수`}
+      actions={
+        <>
+          <p className="text-sm">
+            지금 상태{" "}
+            <strong
+              data-testid="admin-report-status-badge"
+              className="ml-1 text-[var(--altteul-text-strong)]"
             >
-              {label}
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => void submit(status)}
-          className="altteulmap-button altteulmap-accent-solid px-4 py-2 text-sm disabled:opacity-50"
-        >
-          상태 변경
-        </button>
-        <Link
-          to={`/place/${report.placeId}`}
-          className="altteulmap-button border border-[var(--altteul-surface-border-strong)] bg-[var(--altteul-bg-surface)] px-4 py-2 text-sm text-[var(--altteul-text-secondary)]"
-        >
-          장소 보기
-        </Link>
-        {message ? <p className="w-full text-sm text-[var(--altteul-text-secondary)]">{message}</p> : null}
-      </div>
-    </article>
+              {reportStatusMap[status]}
+            </strong>
+          </p>
+          <div role="group" aria-label="상태 바꾸기" className="grid grid-cols-2 gap-2">
+            {Object.entries(reportStatusMap).map(([value, label]) => {
+              const nextStatus = value as AdminReport["status"];
+              const isCurrent = status === nextStatus;
+
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  disabled={disabled}
+                  aria-pressed={isCurrent}
+                  data-testid={`admin-report-status-${value}`}
+                  onClick={() => void submit(nextStatus)}
+                  className={
+                    isCurrent
+                      ? ADMIN_PRIMARY_BUTTON_CLASS_NAME
+                      : ADMIN_SECONDARY_BUTTON_CLASS_NAME
+                  }
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          <Link
+            to={`/place/${report.placeId}`}
+            className="flex min-h-11 items-center justify-self-start text-sm underline underline-offset-2"
+          >
+            가게 보기
+          </Link>
+          <AdminActionMessage>{message}</AdminActionMessage>
+        </>
+      }
+    >
+      <p className="whitespace-pre-line text-base leading-7">{report.detail}</p>
+      <AdminAiReviewPanel
+        fallback="신고 이유와 내용을 직접 확인한 뒤 상태를 골라 주세요."
+        suggestion={report.moderationSuggestion}
+      />
+    </AdminQueueItem>
   );
 }
-

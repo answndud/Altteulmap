@@ -1,49 +1,39 @@
+import { getCategoryBySlug } from "@/features/categories/catalog";
 import type { getLoadedNaverMapSdk } from "@/features/map/naver-map-sdk";
+import {
+  classifyPriceLabel,
+  getPriceDifference,
+} from "@/features/places/price-catalog";
 import type { PlacePreviewRecord } from "@/features/places/types";
 
-type PlaceMarkerPriceInput = Pick<
+type PlaceMarkerSource = Pick<
   PlacePreviewRecord,
-  "representativePriceAmount" | "verificationStatus"
+  "categorySlug" | "representativePriceAmount" | "representativePriceLabel"
 >;
 
-type PlaceMarkerTone = {
-  background: string;
-  border: string;
+export type PlaceMarkerTag = {
   text: string;
-  tailBackground: string;
-  tailBorder: string;
+  width: number;
+  /** 보통 가격보다 싸다. */
+  isCheap: boolean;
 };
 
-const VERIFIED_PRICE_TONE: PlaceMarkerTone = {
-  background: "rgba(255, 253, 249, 0.98)",
-  border: "rgba(37, 99, 235, 0.52)",
-  text: "#162033",
-  tailBackground: "rgba(255, 253, 249, 0.98)",
-  tailBorder: "rgba(37, 99, 235, 0.52)",
+type PlaceMarkerState = {
+  tag: PlaceMarkerTag;
+  isActive: boolean;
+  isDot: boolean;
 };
 
-const UNVERIFIED_PRICE_TONE: PlaceMarkerTone = {
-  background: "rgba(255, 253, 249, 0.98)",
-  border: "rgba(181, 90, 43, 0.5)",
-  text: "#2a1d15",
-  tailBackground: "rgba(255, 253, 249, 0.98)",
-  tailBorder: "rgba(181, 90, 43, 0.5)",
-};
-
-const ACTIVE_PRICE_TONE: PlaceMarkerTone = {
-  background: "#1f5fbf",
-  border: "rgba(24, 70, 145, 0.72)",
-  text: "#fffdf9",
-  tailBackground: "#1f5fbf",
-  tailBorder: "rgba(24, 70, 145, 0.72)",
-};
+export const PLACE_MARKER_HEIGHT = 32;
+export const PLACE_MARKER_TAIL_HEIGHT = 7;
+const PLACE_DOT_HIT_SIZE = 24;
+const MAX_ITEM_NAME_LENGTH = 5;
+const HANGUL_WIDTH = 12.5;
+const LATIN_WIDTH = 7.8;
+const TAG_PADDING = 20;
 
 export function formatMarkerCount(count: number) {
-  return new Intl.NumberFormat("ko-KR").format(count);
-}
-
-function formatMarkerPrice(amount: number) {
-  return `${new Intl.NumberFormat("ko-KR").format(amount)}원`;
+  return count.toLocaleString("ko-KR");
 }
 
 function escapeHtml(value: string) {
@@ -55,92 +45,76 @@ function escapeHtml(value: string) {
     .replaceAll("'", "&#39;");
 }
 
-export function getPlaceMarkerVisual(
-  place: PlaceMarkerPriceInput,
-  isActive: boolean,
-) {
-  const label = formatMarkerPrice(place.representativePriceAmount);
-  const tone = isActive
-    ? ACTIVE_PRICE_TONE
-    : place.verificationStatus === "verified"
-      ? VERIFIED_PRICE_TONE
-      : UNVERIFIED_PRICE_TONE;
-  const labelWidth = label.length * (isActive ? 9.3 : 8.9) + 24;
-  const width = Math.ceil(Math.max(isActive ? 78 : 72, labelWidth));
-  const height = isActive ? 34 : 31;
-  const tailSize = isActive ? 9 : 8;
+function getItemName(place: PlaceMarkerSource) {
+  const label = place.representativePriceLabel;
+  const itemName = classifyPriceLabel(label)?.item.name;
+
+  if (itemName) {
+    return itemName;
+  }
+
+  return label.length <= MAX_ITEM_NAME_LENGTH
+    ? label
+    : (getCategoryBySlug(place.categorySlug)?.name ?? label);
+}
+
+function estimateTextWidth(text: string) {
+  return [...text].reduce(
+    (width, character) =>
+      width + (/[가-힣]/u.test(character) ? HANGUL_WIDTH : LATIN_WIDTH),
+    0,
+  );
+}
+
+/** 지도에 붙는 가격표. 품목을 고른 화면에서는 모두 같은 품목이므로 가격만 적는다. */
+export function getPlaceMarkerTag(
+  place: PlaceMarkerSource,
+  showItemName: boolean,
+): PlaceMarkerTag {
+  const amount = place.representativePriceAmount;
+  const price = amount > 0 ? amount.toLocaleString("ko-KR") : "가격 모름";
+  const text = showItemName ? `${getItemName(place)} ${price}` : price;
+  const difference = getPriceDifference(place.representativePriceLabel, amount);
 
   return {
-    label,
-    canvasWidth: width + 16,
-    canvasHeight: height + tailSize + 11,
-    width,
-    height,
-    tailSize,
-    fontSize: isActive ? 14 : 13,
-    fontWeight: isActive ? 800 : 750,
-    background: tone.background,
-    border: tone.border,
-    text: tone.text,
-    tailBackground: tone.tailBackground,
-    tailBorder: tone.tailBorder,
-    shadow: isActive
-      ? "0 0 0 3px rgba(255, 253, 249, 0.94), 0 12px 26px rgba(15, 23, 42, 0.24)"
-      : "0 0 0 2px rgba(255, 253, 249, 0.9), 0 8px 18px rgba(15, 23, 42, 0.17)",
+    text,
+    width: Math.ceil(estimateTextWidth(text) + TAG_PADDING),
+    isCheap: difference !== null && difference < 0,
   };
 }
 
-export function getClusterMarkerVisual(placeCount: number) {
-  if (placeCount >= 100) {
-    return {
-      hitSize: 52,
-      badgeSize: 38,
-      fontSize: 12,
-      ringInset: 2.5,
-    };
-  }
-
-  if (placeCount >= 20) {
-    return {
-      hitSize: 46,
-      badgeSize: 34,
-      fontSize: 11,
-      ringInset: 2.5,
-    };
-  }
-
-  return {
-    hitSize: 40,
-    badgeSize: 30,
-    fontSize: 10,
-    ringInset: 2,
-  };
+export function getPlaceMarkerClassName({
+  isActive,
+  isDot,
+  tag,
+}: PlaceMarkerState) {
+  return [
+    isDot ? "altteulmap-place-dot" : "altteulmap-place-tag",
+    isActive ? "is-active" : tag.isCheap ? "is-cheap" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
-function createPlaceMarkerIconHtml(
-  place: PlaceMarkerPriceInput,
-  isActive: boolean,
-) {
-  const safeLabel = escapeHtml(formatMarkerPrice(place.representativePriceAmount));
-  const toneClass = isActive
-    ? "altteulmap-marker-icon--active"
-    : place.verificationStatus === "verified"
-      ? "altteulmap-marker-icon--verified"
-      : "altteulmap-marker-icon--unverified";
-
-  return `
-    <div class="altteulmap-marker-icon ${toneClass}">
-      <span class="altteulmap-marker-icon__tail"></span>
-      <span class="altteulmap-marker-icon__label">
-        ${safeLabel}
-      </span>
-    </div>
-  `;
+/** 가격표는 꼬리 끝이, 점은 한가운데가 가게 위치에 놓인다. */
+export function getPlaceMarkerBox({ isDot, tag }: PlaceMarkerState) {
+  return isDot
+    ? {
+        width: PLACE_DOT_HIT_SIZE,
+        height: PLACE_DOT_HIT_SIZE,
+        anchorX: PLACE_DOT_HIT_SIZE / 2,
+        anchorY: PLACE_DOT_HIT_SIZE / 2,
+      }
+    : {
+        width: tag.width,
+        height: PLACE_MARKER_HEIGHT,
+        anchorX: tag.width / 2,
+        anchorY: PLACE_MARKER_HEIGHT + PLACE_MARKER_TAIL_HEIGHT,
+      };
 }
 
 export function createMapMarkerIcon(
-  place: PlaceMarkerPriceInput,
-  isActive: boolean,
+  marker: PlaceMarkerState,
   naver: ReturnType<typeof getLoadedNaverMapSdk>,
   offset = { x: 0, y: 0 },
 ) {
@@ -151,41 +125,29 @@ export function createMapMarkerIcon(
     return undefined;
   }
 
-  const visual = getPlaceMarkerVisual(place, isActive);
+  const box = getPlaceMarkerBox(marker);
 
   return {
-    content: createPlaceMarkerIconHtml(place, isActive),
-    size: new Size(visual.canvasWidth, visual.canvasHeight),
-    anchor: new Point(
-      visual.canvasWidth / 2 - offset.x,
-      visual.canvasHeight - offset.y,
-    ),
+    content: `<div class="${getPlaceMarkerClassName(marker)}">${
+      marker.isDot ? "" : escapeHtml(marker.tag.text)
+    }</div>`,
+    size: new Size(box.width, box.height),
+    anchor: new Point(box.anchorX - offset.x, box.anchorY - offset.y),
   };
+}
+
+/** 크기를 바꾸면 styles.css의 `.altteulmap-cluster-marker--<크기>`도 함께 바꾼다. */
+export function getClusterMarkerSize(placeCount: number) {
+  if (placeCount >= 100) {
+    return 52;
+  }
+
+  return placeCount >= 20 ? 46 : 40;
 }
 
 /** 묶음 마커 아래에 보이는 최저가 문구. 예: 6,000원~ */
 export function formatClusterMinPrice(amount: number | undefined) {
   return amount && amount > 0 ? `${amount.toLocaleString("ko-KR")}원~` : null;
-}
-
-function createClusterIconHtml(placeCount: number, minPriceAmount?: number) {
-  const priceLabel = formatClusterMinPrice(minPriceAmount);
-
-  const sizeClass =
-    placeCount >= 100
-      ? "altteulmap-cluster-marker--lg"
-      : placeCount >= 20
-        ? "altteulmap-cluster-marker--md"
-        : "altteulmap-cluster-marker--sm";
-
-  return `
-    <div class="altteulmap-cluster-marker ${sizeClass}">
-      <span class="altteulmap-cluster-marker__badge">
-        ${formatMarkerCount(placeCount)}
-      </span>
-      ${priceLabel ? `<span class="altteulmap-cluster-marker__price">${priceLabel}</span>` : ""}
-    </div>
-  `;
 }
 
 export function createClusterMarkerIcon(
@@ -200,11 +162,17 @@ export function createClusterMarkerIcon(
     return undefined;
   }
 
-  const visual = getClusterMarkerVisual(placeCount);
+  const size = getClusterMarkerSize(placeCount);
+  const priceLabel = formatClusterMinPrice(minPriceAmount);
 
   return {
-    content: createClusterIconHtml(placeCount, minPriceAmount),
-    size: new Size(visual.hitSize, visual.hitSize),
-    anchor: new Point(visual.hitSize / 2, visual.hitSize / 2),
+    content: `
+      <div class="altteulmap-cluster-marker altteulmap-cluster-marker--${size}">
+        <span>${formatMarkerCount(placeCount)}</span>
+        ${priceLabel ? `<span class="altteulmap-cluster-marker__price">${priceLabel}</span>` : ""}
+      </div>
+    `,
+    size: new Size(size, size),
+    anchor: new Point(size / 2, size / 2),
   };
 }

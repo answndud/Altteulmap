@@ -1,17 +1,75 @@
+import type { ReactNode } from "react";
+
 import { moderationActionMap } from "@/client/routes/admin/labels";
 import type { ModerationSuggestion } from "@/client/routes/admin/types";
 
-export function DataBadge({ source, mock }: { source: string; mock: boolean }) {
+export const ADMIN_PRIMARY_BUTTON_CLASS_NAME =
+  "altteulmap-button altteulmap-accent-solid inline-flex min-h-11 items-center justify-center px-5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60";
+
+export const ADMIN_SECONDARY_BUTTON_CLASS_NAME =
+  "altteulmap-button inline-flex min-h-11 items-center justify-center px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60";
+
+/** 처리할 일을 선으로만 나눈 목록. */
+export function AdminQueue({
+  children,
+  testId,
+}: {
+  children: ReactNode;
+  testId?: string;
+}) {
   return (
-    <span
-      className={`altteulmap-badge ${
-        mock
-          ? "border-[rgba(181,90,43,0.18)] bg-[rgba(181,90,43,0.12)] text-[var(--altteul-accent-text)]"
-          : "border-[var(--altteul-primary-border)] bg-[var(--altteul-primary-soft)] text-[var(--altteul-primary-text)]"
-      }`}
+    <div
+      data-testid={testId}
+      className="border-b border-[var(--altteul-surface-border-strong)]"
     >
-      데이터: {source === "database" ? "실데이터" : "목업"}
-    </span>
+      {children}
+    </div>
+  );
+}
+
+/** 왼쪽은 판단할 내용, 오른쪽은 할 일. */
+export function AdminQueueItem({
+  actions,
+  children,
+  meta,
+  testId,
+  title,
+}: {
+  actions: ReactNode;
+  children: ReactNode;
+  meta: ReactNode;
+  testId?: string;
+  title: string;
+}) {
+  return (
+    <article
+      data-testid={testId}
+      className="grid gap-x-14 gap-y-5 border-t border-[var(--altteul-surface-border-strong)] py-7 lg:grid-cols-[minmax(0,1fr)_20rem]"
+    >
+      <div className="grid min-w-0 content-start gap-4">
+        <div>
+          <h2 className="break-keep text-xl font-bold leading-7 text-[var(--altteul-text-strong)]">
+            {title}
+          </h2>
+          <p className="mt-0.5 text-sm leading-6 text-[var(--altteul-text-secondary)]">
+            {meta}
+          </p>
+        </div>
+        {children}
+      </div>
+      <div className="grid content-start gap-4">{actions}</div>
+    </article>
+  );
+}
+
+export function AdminActionMessage({ children }: { children: string | null }) {
+  return (
+    <p
+      role="status"
+      className="text-sm leading-6 text-[var(--altteul-text-strong)] empty:hidden"
+    >
+      {children}
+    </p>
   );
 }
 
@@ -22,31 +80,34 @@ export function AdminAiReviewPanel({
   fallback: string;
   suggestion?: ModerationSuggestion;
 }) {
+  const hasFlags = Boolean(suggestion && suggestion.flags.length > 0);
+  const notes = suggestion
+    ? (hasFlags ? suggestion.flags : suggestion.checks).slice(0, 2)
+    : [];
+
   return (
     <div
       data-testid="admin-ai-review-panel"
-      className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900"
+      className="bg-[var(--altteul-bg-subtle)] px-4 py-3 text-sm leading-6 text-[var(--altteul-text-primary)]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-amber-800">AI 1차 검수</p>
-        {suggestion ? (
-          <span className="rounded-full bg-[var(--altteul-bg-surface)]/85 px-2 py-0.5 text-xs font-semibold text-amber-900">
-            {moderationActionMap[suggestion.suggestedAction]} ·{" "}
-            {suggestion.confidence}%
-          </span>
-        ) : null}
-      </div>
-      <p className="mt-1">{suggestion?.summary ?? fallback}</p>
-      {suggestion && (suggestion.flags.length > 0 || suggestion.checks.length > 0) ? (
-        <div className="mt-2 grid gap-1 text-xs">
-          {suggestion.flags.length > 0
-            ? suggestion.flags.slice(0, 2).map((flag) => (
-                <p key={`flag-${flag}`}>주의: {flag}</p>
-              ))
-            : suggestion.checks.slice(0, 2).map((check) => (
-                <p key={`check-${check}`}>확인: {check}</p>
-              ))}
-        </div>
+      <p className="font-semibold text-[var(--altteul-text-strong)]">
+        AI 1차 검수
+        <span className="ml-2.5 font-normal">
+          {suggestion
+            ? `${moderationActionMap[suggestion.suggestedAction]} (확신 ${suggestion.confidence}%)`
+            : "결과 없음"}
+        </span>
+      </p>
+      <p>{suggestion?.summary ?? fallback}</p>
+      {notes.length > 0 ? (
+        <ul className={hasFlags ? "text-[var(--altteul-danger-text)]" : ""}>
+          {notes.map((note) => (
+            <li key={note}>
+              {hasFlags ? "주의: " : "확인: "}
+              {note}
+            </li>
+          ))}
+        </ul>
       ) : null}
     </div>
   );
@@ -54,8 +115,8 @@ export function AdminAiReviewPanel({
 
 export function EmptyPanel({ message }: { message: string }) {
   return (
-    <div className="rounded-[1.75rem] border border-dashed border-[var(--altteul-surface-border-strong)] bg-[var(--altteul-bg-subtle)] p-8 text-sm leading-6 text-[var(--altteul-text-secondary)]">
+    <p className="border-t border-[var(--altteul-surface-border-strong)] py-7 text-base text-[var(--altteul-text-secondary)]">
       {message}
-    </div>
+    </p>
   );
 }

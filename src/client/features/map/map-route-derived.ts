@@ -3,51 +3,30 @@ import type {
   PlacePreviewRecord,
 } from "@/features/places/types";
 
+/**
+ * 지도에 그릴 마커. 고른 장소는 목록 범위 밖이거나 묶음 마커 안에 있어도 항상 따로 그려,
+ * 상세를 보는 동안 지도에서 위치를 잃지 않게 한다.
+ */
 export function deriveMapMarkers(
   mapMarkers: PlaceMapMarkerRecord[],
   optimisticClusterPlaces: PlacePreviewRecord[] | null,
-): PlaceMapMarkerRecord[] {
-  if (optimisticClusterPlaces?.length) {
-    return optimisticClusterPlaces.map((place) => ({
-      ...place,
-      kind: "place",
-    }));
-  }
-
-  return mapMarkers;
-}
-
-export function mergeSelectedPlaceIntoList(
-  places: PlacePreviewRecord[],
   selectedPlace: PlacePreviewRecord | null,
-) {
-  if (!selectedPlace) {
-    return places;
+): PlaceMapMarkerRecord[] {
+  const markers = optimisticClusterPlaces?.length
+    ? optimisticClusterPlaces.map((place) => ({
+        ...place,
+        kind: "place" as const,
+      }))
+    : mapMarkers;
+
+  if (
+    !selectedPlace ||
+    markers.some(
+      (marker) => marker.kind === "place" && marker.id === selectedPlace.id,
+    )
+  ) {
+    return markers;
   }
 
-  return places.map((place) =>
-    place.id === selectedPlace.id ? selectedPlace : place,
-  );
-}
-
-export function deriveTrendingPlaces(
-  places: PlacePreviewRecord[],
-  query: string,
-) {
-  if (query) {
-    return [];
-  }
-
-  return [...places]
-    .sort((left, right) => {
-      if (right.likeCount !== left.likeCount) {
-        return right.likeCount - left.likeCount;
-      }
-
-      return (
-        new Date(right.lastPriceUpdatedAt).getTime() -
-        new Date(left.lastPriceUpdatedAt).getTime()
-      );
-    })
-    .slice(0, 6);
+  return [...markers, { ...selectedPlace, kind: "place" }];
 }

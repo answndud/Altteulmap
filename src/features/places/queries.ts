@@ -1,5 +1,10 @@
 import { getCategoryBySlug } from "@/features/categories/catalog";
 import { mockPlaces } from "@/features/places/catalog-data";
+import {
+  comparePlacesByPrice,
+  comparePlacesByValue,
+  findCheapestGroupItem,
+} from "@/features/places/price-catalog";
 import type {
   PlaceQueryBounds,
   PlaceRecord,
@@ -8,13 +13,17 @@ import type {
 
 type PlaceQuery = {
   category?: string | null;
+  item?: string | null;
   sort?: PlaceSort;
   bounds?: PlaceQueryBounds | null;
   query?: string | null;
 };
 
 function sortPlaceRecords<
-  TPlace extends Pick<PlaceRecord, "representativePriceAmount" | "lastPriceUpdatedAt">,
+  TPlace extends Pick<
+    PlaceRecord,
+    "representativePriceAmount" | "representativePriceLabel" | "lastPriceUpdatedAt"
+  >,
 >(items: TPlace[], sort: PlaceSort) {
   return [...items].sort((left, right) => {
     if (sort === "recent") {
@@ -24,7 +33,9 @@ function sortPlaceRecords<
       );
     }
 
-    return left.representativePriceAmount - right.representativePriceAmount;
+    return sort === "value"
+      ? comparePlacesByValue(left, right)
+      : comparePlacesByPrice(left, right);
   });
 }
 
@@ -54,6 +65,7 @@ function matchesPlaceQuery(place: PlaceRecord, query: string) {
 
 export function getFilteredPlaces({
   category,
+  item,
   sort = "price",
   bounds,
   query,
@@ -74,7 +86,23 @@ export function getFilteredPlaces({
     return categoryMatches && boundsMatch && queryMatches;
   });
 
-  return sortPlaceRecords(filtered, sort);
+  const priced = item
+    ? filtered.flatMap((place) => {
+        const matched = findCheapestGroupItem(place.priceItems, item);
+
+        return matched
+          ? [
+              {
+                ...place,
+                representativePriceAmount: matched.amount,
+                representativePriceLabel: matched.label,
+              },
+            ]
+          : [];
+      })
+    : filtered;
+
+  return sortPlaceRecords(priced, sort);
 }
 
 export function getPlaceById(id: string) {

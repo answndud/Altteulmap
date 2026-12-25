@@ -17,6 +17,8 @@ type StoredEntry = { status: number; headers: Headers; body: string };
 
 class FakeEdgeCache {
   entries = new Map<string, StoredEntry>();
+  /** 저장을 붙잡아 "갱신이 진행 중"인 상태를 만든다. */
+  putGate: Promise<void> = Promise.resolve();
 
   async match(request: Request) {
     const entry = this.entries.get(request.url);
@@ -27,6 +29,7 @@ class FakeEdgeCache {
   }
 
   async put(request: Request, response: Response) {
+    await this.putGate;
     this.entries.set(request.url, {
       status: response.status,
       headers: new Headers(response.headers),
@@ -119,12 +122,18 @@ test("갱신이 진행 중이면 같은 URL의 stale 요청이 갱신을 중복 
   await fetchMap();
   cache.ageBy(mapUrl, 100_000);
 
+  let finishRefresh = () => {};
+  cache.putGate = new Promise((resolve) => {
+    finishRefresh = resolve;
+  });
+
   const first = await fetchMap();
   const second = await fetchMap();
 
   assert.equal(first.headers.get("x-altteulmap-map-cache"), "edge-stale");
   assert.equal(second.headers.get("x-altteulmap-map-cache"), "edge-stale");
   assert.equal(pending.length, 1);
+  finishRefresh();
   await Promise.all(pending);
 });
 

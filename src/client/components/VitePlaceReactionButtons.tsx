@@ -24,6 +24,11 @@ type ReactionState = {
   viewerReaction: PlaceReactionType | null;
 };
 
+const ACTIVE_CLASS_NAME =
+  "border-[var(--altteul-primary)] bg-[var(--altteul-primary-soft)] text-[var(--altteul-primary-text)]";
+const IDLE_CLASS_NAME =
+  "border-[var(--altteul-surface-border-strong)] bg-[var(--altteul-bg-surface)] hover:border-[var(--altteul-primary)]";
+
 function getNextReaction(
   currentReaction: PlaceReactionType | null,
   targetReaction: PlaceReactionType,
@@ -151,27 +156,23 @@ export function VitePlaceReactionButtons({
 
   return (
     <div className="grid gap-2">
-      <div className="inline-flex w-fit flex-wrap gap-1 rounded-[1rem] border border-[var(--altteul-surface-border)] bg-[var(--altteul-bg-surface)]/88 p-1 shadow-sm">
+      <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => submitReaction("like")}
           disabled={isPending}
           aria-label="좋아요"
           data-testid="reaction-like-button"
-          className={`inline-flex min-w-[6.5rem] items-center justify-center gap-2 whitespace-nowrap rounded-[0.82rem] px-3 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
+          className={`flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap border px-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${
             isLiked
-              ? "bg-[var(--altteul-accent-soft)] text-[var(--altteul-accent-text)] shadow-sm"
-              : "text-[var(--altteul-text-secondary)] hover:bg-[var(--altteul-bg-subtle)]/85"
+              ? ACTIVE_CLASS_NAME
+              : IDLE_CLASS_NAME
           }`}
         >
-          <span
-            className={isLiked ? "text-[var(--altteul-accent-text)]" : "text-[var(--altteul-text-tertiary)]"}
-          >
-            <ThumbUpIcon active={isLiked} />
-          </span>
+          <ThumbUpIcon active={isLiked} />
           <span>좋아요</span>
           <span
-            className="min-w-5 text-center text-sm"
+            className="tabular-nums"
             data-testid="reaction-like-count"
           >
             {reactionState.likeCount}
@@ -183,22 +184,20 @@ export function VitePlaceReactionButtons({
           disabled={isPending}
           aria-label="아쉬워요"
           data-testid="reaction-dislike-button"
-          className={`inline-flex min-w-[6.5rem] items-center justify-center gap-2 whitespace-nowrap rounded-[0.82rem] px-3 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
+          className={`flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap border px-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${
             isDisliked
-              ? "bg-[var(--altteul-text-strong)] text-white shadow-sm"
-              : "text-[var(--altteul-text-secondary)] hover:bg-[var(--altteul-bg-subtle)]/85"
+              ? ACTIVE_CLASS_NAME
+              : IDLE_CLASS_NAME
           }`}
         >
-          <span className={isDisliked ? "text-white" : "text-[var(--altteul-text-tertiary)]"}>
-            <ThumbDownIcon active={isDisliked} />
-          </span>
+          <ThumbDownIcon active={isDisliked} />
           <span>아쉬워요</span>
-          <span className="min-w-5 text-center text-sm">
+          <span className="tabular-nums">
             {reactionState.dislikeCount}
           </span>
         </button>
       </div>
-      {message ? <p className="pl-1 text-xs text-[var(--altteul-text-tertiary)]">{message}</p> : null}
+      {message ? <p className="text-sm text-[var(--altteul-text-secondary)]">{message}</p> : null}
     </div>
   );
 }
