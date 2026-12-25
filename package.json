@@ -14,7 +14,7 @@
     "precf:build": "node scripts/check-node-version.mjs",
     "cf:build:vite": "npm run build && node scripts/sync-vite-worker-alias.mjs",
     "start": "vite preview --config vite.config.mts --host 127.0.0.1 --port ${PORT:-4173}",
-    "preview": "npm run build && wrangler dev --config dist/altteulmap/wrangler.json",
+    "preview": "npm run build && npm run start",
     "preview:vite": "npm run preview",
     "deploy": "npm run build && wrangler deploy --config dist/altteulmap/wrangler.json",
     "predeploy": "node scripts/check-node-version.mjs",
