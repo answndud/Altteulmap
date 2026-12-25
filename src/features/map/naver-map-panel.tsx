@@ -162,11 +162,18 @@ function NaverMapPanelContent({
   // 목록에서 장소를 고르면 지도가 해당 위치로 이동해 강조된 마커와 같은 화면에 놓인다.
   const activePlaceLatitude = activePlace?.latitude;
   const activePlaceLongitude = activePlace?.longitude;
+  // 선택할 때 한 번만 옮긴다. 재조회로 장소가 목록에서 빠졌다 돌아와도 지도를 다시 끌어오지 않는다.
+  const centeredPlaceIdRef = useRef<string | null>(null);
   useEffect(() => {
+    if (!activePlaceId) {
+      centeredPlaceIdRef.current = null;
+    }
+
     if (
       status !== "ready" ||
       activePlaceLatitude === undefined ||
-      activePlaceLongitude === undefined
+      activePlaceLongitude === undefined ||
+      centeredPlaceIdRef.current === activePlaceId
     ) {
       return;
     }
@@ -174,11 +181,12 @@ function NaverMapPanelContent({
     const maps = getLoadedNaverMapSdk()?.maps;
 
     if (maps?.LatLng) {
+      centeredPlaceIdRef.current = activePlaceId ?? null;
       mapInstanceRef.current?.panTo?.(
         new maps.LatLng(activePlaceLatitude, activePlaceLongitude),
       );
     }
-  }, [activePlace?.id, activePlaceLatitude, activePlaceLongitude, status]);
+  }, [activePlaceId, activePlaceLatitude, activePlaceLongitude, status]);
 
   const selectPlace = useCallback(
     (place: PlacePreviewRecord) => {

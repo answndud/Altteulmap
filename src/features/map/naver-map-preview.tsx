@@ -93,14 +93,9 @@ export function PreviewMap({
         }
       : dataBounds;
   const centerTilePoint = getTilePoint(localFallbackCenter, localFallbackZoom);
-  const markerCanvasWidth =
-    shouldShowLocalTiles && enableLocalWheelZoom
-      ? Math.max(1, localFallbackViewportSize.width)
-      : 100;
-  const markerCanvasHeight =
-    shouldShowLocalTiles && enableLocalWheelZoom
-      ? Math.max(1, localFallbackViewportSize.height)
-      : 100;
+  // 마커 크기가 px이므로 캔버스도 실제 px이어야 늘어나지 않는다.
+  const markerCanvasWidth = Math.max(1, localFallbackViewportSize.width);
+  const markerCanvasHeight = Math.max(1, localFallbackViewportSize.height);
   const markerDisplayItems: PreviewMarkerDisplayItem[] = markers
     .map((marker) => {
       const markerTilePoint = getTilePoint(
@@ -114,12 +109,14 @@ export function PreviewMap({
         shouldShowLocalTiles && enableLocalWheelZoom
           ? localFallbackViewportSize.height / 2 +
             (markerTilePoint.y - centerTilePoint.y) * LOCAL_FALLBACK_TILE_SIZE
-          : ((bounds.maxLat - marker.latitude) / latRange) * 70 + 10;
+          : (((bounds.maxLat - marker.latitude) / latRange) * 0.7 + 0.1) *
+            markerCanvasHeight;
       const left =
         shouldShowLocalTiles && enableLocalWheelZoom
           ? localFallbackViewportSize.width / 2 +
             (markerTilePoint.x - centerTilePoint.x) * LOCAL_FALLBACK_TILE_SIZE
-          : ((marker.longitude - bounds.minLng) / lngRange) * 72 + 8;
+          : (((marker.longitude - bounds.minLng) / lngRange) * 0.72 + 0.08) *
+            markerCanvasWidth;
 
       return {
         marker,

@@ -53,6 +53,7 @@ function MapDesktopResultsRailBase({
     <aside className="hidden content-start gap-3 overflow-auto rounded-[0.875rem] border border-[var(--altteul-surface-border)] bg-[var(--altteul-bg-surface)] p-3 shadow-[var(--altteul-shadow-overlay)] xl:absolute xl:right-3 xl:top-3 xl:z-20 xl:grid xl:grid-cols-[minmax(0,1fr)] xl:max-h-[calc(100%-1.5rem)] xl:w-[26rem] 2xl:w-[30rem]">
       {selectedPlace && isDesktopLayout ? (
         <PlaceDetailSheet
+          key={selectedPlace.id}
           bookmarked={bookmarkedPlaceIds.has(selectedPlace.id)}
           loginHref={loginHref}
           place={selectedPlace}
