@@ -356,13 +356,11 @@ async function runOptionalCredentialsSmoke() {
     throw new Error("signout did not clear the session cookie");
   }
 
-  const signedOutCookieHeader = mergeCookieHeader(cookieHeader, signoutCookies);
+  // 쿠키를 지운 요청은 항상 빈 세션이다. 서버가 폐기했는지 보려면 로그아웃 전 쿠키를 다시 보낸다.
   const signedOutSessionResponse = await request("/api/auth/session", {
-    headers: signedOutCookieHeader
-      ? {
-          Cookie: signedOutCookieHeader,
-        }
-      : {},
+    headers: {
+      Cookie: cookieHeader,
+    },
   });
 
   if (!signedOutSessionResponse.ok) {

@@ -1,3 +1,5 @@
+import { normalizeSameOriginPath } from "@/lib/callback-url";
+
 export function getOrigin(request: Request, siteUrl?: string) {
   if (siteUrl) {
     try {
@@ -14,29 +16,5 @@ export function normalizeCallbackUrl(
   value: string | null | undefined,
   origin?: string,
 ) {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) {
-    if (!origin) {
-      return "/";
-    }
-
-    try {
-      const url = new URL(value ?? "", origin);
-
-      if (url.origin !== origin) {
-        return "/";
-      }
-
-      return normalizeCallbackUrl(`${url.pathname}${url.search}${url.hash}`);
-    } catch {
-      return "/";
-    }
-  }
-
-  const pathname = value.split(/[?#]/, 1)[0];
-
-  if (pathname === "/login" || pathname === "/signup") {
-    return "/";
-  }
-
-  return value;
+  return normalizeSameOriginPath(value, { origin });
 }

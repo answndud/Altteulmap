@@ -1,4 +1,5 @@
 import type { PlacePreviewRecord } from "@/features/places/types";
+import { formatPriceText, MISSING_PRICE_TEXT } from "@/features/places/price";
 
 type PlaceShareSource = "detail" | "detail_sheet" | "list" | "trending";
 
@@ -11,10 +12,6 @@ type PlaceShareSummary = Pick<
   | "representativePriceAmount"
   | "representativePriceLabel"
 >;
-
-function formatKrw(amount: number) {
-  return new Intl.NumberFormat("ko-KR").format(amount);
-}
 
 function createPlaceSharePath(
   placeId: string,
@@ -29,11 +26,16 @@ function createPlaceSharePath(
 }
 
 function createPlaceShareTitle(place: PlaceShareSummary) {
-  return `${place.name} · ${place.district} · ${formatKrw(place.representativePriceAmount)}원`;
+  return `${place.name} · ${place.district} · ${formatPriceText(place.representativePriceAmount)}`;
 }
 
 function createPlaceShareText(place: PlaceShareSummary) {
-  return `${place.representativePriceLabel} ${formatKrw(place.representativePriceAmount)}원 · ${place.address}`;
+  const price =
+    place.representativePriceAmount === null
+      ? MISSING_PRICE_TEXT
+      : `${place.representativePriceLabel} ${formatPriceText(place.representativePriceAmount)}`;
+
+  return `${price} · ${place.address}`;
 }
 
 export function createPlaceSharePayload(

@@ -8,8 +8,35 @@ export function createRequestId(request: Request) {
   return cloudflareRay || randomUUID();
 }
 
-export function getErrorMessage(error: unknown) {
-  return error instanceof Error ? error.message : String(error);
+/**
+ * 로그에 남겨도 되는 오류 요약. DB 오류의 message·detail·query·params에는 사용자 입력과
+ * 비밀번호 해시가 담길 수 있으므로, 서버가 응답한 오류는 식별자 필드만 남긴다.
+ */
+export function describeErrorForLog(error: unknown) {
+  if (!(error instanceof Error)) {
+    return { errorName: typeof error };
+  }
+
+  // drizzle은 원래 오류를 cause에 담아 감싼다.
+  let cause = error as Error & Record<string, unknown>;
+
+  for (let depth = 0; depth < 5 && cause.cause instanceof Error; depth += 1) {
+    cause = cause.cause as typeof cause;
+  }
+
+  const text = (value: unknown) => (typeof value === "string" ? value : undefined);
+  // severity는 PostgreSQL 서버가 보낸 오류에, params는 drizzle 래퍼에 있다.
+  const hasUserValues = Boolean(cause.severity) || "params" in cause;
+
+  return {
+    errorName: cause.name,
+    code: text(cause.code),
+    severity: text(cause.severity),
+    constraint: text(cause.constraint_name),
+    table: text(cause.table_name),
+    routine: text(cause.routine),
+    message: hasUserValues ? undefined : cause.message,
+  };
 }
 
 export function logWorkerError(error: unknown, request: Request, requestId: string) {
@@ -22,8 +49,7 @@ export function logWorkerError(error: unknown, request: Request, requestId: stri
       requestId,
       method: request.method,
       path: url.pathname,
-      message: getErrorMessage(error),
-      errorName: error instanceof Error ? error.name : typeof error,
+      ...describeErrorForLog(error),
     }),
   );
 }

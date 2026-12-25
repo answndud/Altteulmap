@@ -1,4 +1,4 @@
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { getRateLimitFeedbackMessage } from "@/lib/rate-limit-feedback";
 import type { PlaceReactionType } from "@/features/places/types";
@@ -84,6 +84,20 @@ export function VitePlaceReactionButtons({
   const [message, setMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const reactionRequestInFlightRef = useRef(false);
+  const hasSavedReactionRef = useRef(false);
+
+  // 늦게 온 상세 응답을 반영하되, 사용자가 방금 저장한 반응은 덮어쓰지 않는다.
+  useEffect(() => {
+    if (hasSavedReactionRef.current) {
+      return;
+    }
+
+    setReactionState({
+      dislikeCount: initialDislikeCount,
+      likeCount: initialLikeCount,
+      viewerReaction: initialViewerReaction,
+    });
+  }, [initialDislikeCount, initialLikeCount, initialViewerReaction]);
 
   const submitReaction = (targetReaction: PlaceReactionType) => {
     if (reactionRequestInFlightRef.current) {
@@ -126,6 +140,7 @@ export function VitePlaceReactionButtons({
             viewerReaction: result.reaction,
           };
 
+          hasSavedReactionRef.current = true;
           setReactionState(nextState);
           onUpdate?.(nextState);
         }
@@ -157,6 +172,7 @@ export function VitePlaceReactionButtons({
           onClick={() => submitReaction("like")}
           disabled={isPending}
           aria-label="좋아요"
+          aria-pressed={isLiked}
           data-testid="reaction-like-button"
           className={`inline-flex min-w-[6.5rem] items-center justify-center gap-2 whitespace-nowrap rounded-[0.82rem] px-3 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
             isLiked
@@ -182,6 +198,7 @@ export function VitePlaceReactionButtons({
           onClick={() => submitReaction("dislike")}
           disabled={isPending}
           aria-label="아쉬워요"
+          aria-pressed={isDisliked}
           data-testid="reaction-dislike-button"
           className={`inline-flex min-w-[6.5rem] items-center justify-center gap-2 whitespace-nowrap rounded-[0.82rem] px-3 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
             isDisliked

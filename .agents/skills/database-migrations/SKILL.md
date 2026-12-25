@@ -26,7 +26,7 @@ Altteulmap는 `Drizzle + PostgreSQL`을 사용한다. schema 변경은 항상 mi
 2. `npm run db:generate`
 3. 생성된 `drizzle/*.sql` 검토
 4. 로컬 DB 반영: `npm run db:push`
-5. 필요 시 시드 재적용: `npm run db:seed`
+5. 필요 시 시드 재적용: `npm run db:local:seed`
 6. 결과를 `PROGRESS.md`에 기록
 
 ## 점검 체크리스트

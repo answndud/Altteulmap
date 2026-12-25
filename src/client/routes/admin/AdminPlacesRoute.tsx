@@ -7,9 +7,11 @@ import { AdminAiReviewPanel, DataBadge, EmptyPanel } from "@/client/routes/admin
 import { formatKrw } from "@/client/routes/admin/labels";
 import { useAdminData } from "@/client/routes/admin/useAdminData";
 import type { AdminActionResult, AdminListResponse, PendingPlace } from "@/client/routes/admin/types";
+import { formatPriceText } from "@/features/places/price";
 
 export function AdminPlacesRoute() {
   const [version, setVersion] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
   const loadPlaces = useCallback(
     () => {
       void version;
@@ -28,6 +30,9 @@ export function AdminPlacesRoute() {
       <AdminAccessGate state={state}>
         {(data) => (
           <div className="grid gap-4">
+              {notice ? (
+                <p role="status" className="text-sm text-[var(--altteul-text-secondary)]">{notice}</p>
+              ) : null}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <DataBadge source={data.source} mock={data.mock} />
               <span className="altteulmap-badge border-[var(--altteul-surface-border)] bg-[var(--altteul-bg-surface)] text-[var(--altteul-text-secondary)]">
@@ -41,7 +46,10 @@ export function AdminPlacesRoute() {
                     key={place.id}
                     place={place}
                     disabled={data.mock}
-                    onChanged={() => setVersion((value) => value + 1)}
+                    onChanged={(message) => {
+                        setNotice(message);
+                        setVersion((value) => value + 1);
+                      }}
                   />
                 ))}
               </div>
@@ -62,7 +70,7 @@ function PendingPlaceCard({
 }: {
   place: PendingPlace;
   disabled: boolean;
-  onChanged: () => void;
+  onChanged: (message: string) => void;
 }) {
   const [latitude, setLatitude] = useState(
     typeof place.latitude === "number" ? String(place.latitude) : "",
@@ -78,7 +86,7 @@ function PendingPlaceCard({
     try {
       const body =
         decision === "approve"
-          ? { decision, latitude: Number(latitude), longitude: Number(longitude) }
+          ? { decision, latitude, longitude }
           : { decision };
       const result = await fetchJson<AdminActionResult<PendingPlace>>(
         `/api/admin/places/${place.id}`,
@@ -89,7 +97,7 @@ function PendingPlaceCard({
       );
 
       setStatus(result.message);
-      onChanged();
+      onChanged(result.message);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "처리하지 못했습니다.");
     }
@@ -113,10 +121,10 @@ function PendingPlaceCard({
         <div className="altteulmap-panel-muted px-4 py-3 text-right">
           <p className="text-xs text-[var(--altteul-text-tertiary)]">대표 가격</p>
           <p className="altteulmap-price-number mt-2 text-base">
-            {formatKrw(place.representativePriceAmount)}원
+            {formatPriceText(place.representativePriceAmount)}
           </p>
           <p className="text-sm text-[var(--altteul-text-tertiary)]">
-            {place.representativePriceLabel}
+            {place.representativePriceAmount === null ? null : place.representativePriceLabel}
           </p>
         </div>
       </div>

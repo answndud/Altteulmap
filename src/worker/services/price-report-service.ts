@@ -25,7 +25,7 @@ export type NewPriceReport = {
 export type PriceReportStore = {
   readonly source: "database" | "mock";
   findActivePlace(slug: string): Promise<PriceReportPlace | null>;
-  /** submissionKey가 이미 있으면 새로 만들지 않고 기존 제보의 id를 돌려준다(멱등). */
+  /** 같은 submissionKey의 검토 대기 제보가 있으면 그 id를 돌려준다(멱등). 처리된 제보만 있으면 새로 만든다. */
   createIfAbsent(report: NewPriceReport): Promise<{ id: string }>;
 };
 

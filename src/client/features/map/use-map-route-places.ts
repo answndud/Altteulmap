@@ -3,7 +3,6 @@ import {
   useEffect,
   useRef,
   useState,
-  useTransition,
 } from "react";
 
 import type { MapViewport } from "@/features/map/naver-map-sdk";
@@ -32,6 +31,7 @@ type MapPlacesResponse = {
     searchScope: PlaceSearchScope;
   };
   items: PlacePreviewRecord[];
+  trendingPlaces?: PlacePreviewRecord[];
   mapMarkers: PlaceMapMarkerRecord[];
   markerMode: PlaceMapMarkerMode;
   mapMarkerCount: number;
@@ -82,13 +82,16 @@ export function useMapRoutePlaces({
     PlacePreviewRecord[] | null
   >(null);
   const [viewport, setViewport] = useState<MapViewport | null>(null);
+  // 검색 조건이 바뀌어도 보던 화면을 유지한다.
+  const viewportRef = useRef<MapViewport | null>(null);
   const lastViewportRequestPathRef = useRef<string | null>(null);
   const requestSequenceRef = useRef(0);
   const activeRequestControllerRef = useRef<AbortController | null>(null);
   const shouldIgnoreFirstViewportSyncRef = useRef(false);
   const clusterFocusViewportLockUntilRef = useRef(0);
+  // 검색 조건 변경 요청이 지도 이동 요청에 밀려 취소돼도 선택 해제는 한 번 적용한다.
+  const pendingSelectionResetRef = useRef(false);
   const [isManualRefreshPending, setIsManualRefreshPending] = useState(false);
-  const [, startViewportRefresh] = useTransition();
 
   useEffect(() => {
     return () => {
@@ -97,18 +100,28 @@ export function useMapRoutePlaces({
   }, []);
 
   useEffect(() => {
+    viewportRef.current = viewport;
+  }, [viewport]);
+
+  useEffect(() => {
     activeRequestControllerRef.current?.abort();
 
     const controller = new AbortController();
     const requestSequence = ++requestSequenceRef.current;
     setIsManualRefreshPending(false);
     const initialViewport =
-      searchScope === "viewport" ? createBootstrapViewport() : null;
+      searchScope === "viewport"
+        ? (viewportRef.current ?? createBootstrapViewport())
+        : null;
     const initialApiPath = buildMapApiPath(searchParams, initialViewport);
 
     shouldIgnoreFirstViewportSyncRef.current = searchScope === "viewport";
     lastViewportRequestPathRef.current = initialApiPath;
-    setViewport(initialViewport);
+    pendingSelectionResetRef.current = true;
+    // 전체 지역 검색 중에도 마지막으로 본 화면은 남겨 둔다.
+    if (initialViewport) {
+      setViewport(initialViewport);
+    }
     setState((current) => ({
       status: "loading",
       data: current.data,
@@ -123,6 +136,7 @@ export function useMapRoutePlaces({
         }
 
         activeRequestControllerRef.current = null;
+        pendingSelectionResetRef.current = false;
         onResetSelectedPlace();
         setOptimisticClusterPlaces(null);
         setState({ status: "success", data, error: null });
@@ -176,7 +190,7 @@ export function useMapRoutePlaces({
       error: null,
     }));
 
-    startViewportRefresh(async () => {
+    void (async () => {
       try {
         const data = await loadPlaces(apiPath, controller.signal);
         if (requestSequenceRef.current !== requestSequence) {
@@ -207,7 +221,7 @@ export function useMapRoutePlaces({
           setIsManualRefreshPending(false);
         }
       }
-    });
+    })();
   }, [onResetSelectedPlace, searchParams, searchScope, viewport]);
 
   useEffect(() => {
@@ -221,7 +235,12 @@ export function useMapRoutePlaces({
       return;
     }
 
-    activeRequestControllerRef.current?.abort();
+    if (activeRequestControllerRef.current) {
+      activeRequestControllerRef.current.abort();
+      activeRequestControllerRef.current = null;
+      // 중단한 요청의 결과는 화면에 없으므로 같은 영역으로 돌아오면 다시 보낸다.
+      lastViewportRequestPathRef.current = null;
+    }
     const fetchTimeoutId = window.setTimeout(() => {
       const controller = new AbortController();
       const requestSequence = ++requestSequenceRef.current;
@@ -234,7 +253,7 @@ export function useMapRoutePlaces({
         error: null,
       }));
 
-      startViewportRefresh(async () => {
+      void (async () => {
         try {
           const data = await loadPlaces(apiPath, controller.signal);
           if (requestSequenceRef.current !== requestSequence) {
@@ -243,7 +262,10 @@ export function useMapRoutePlaces({
 
           activeRequestControllerRef.current = null;
           setState({ status: "success", data, error: null });
-          onResetSelectedPlace();
+          if (pendingSelectionResetRef.current) {
+            pendingSelectionResetRef.current = false;
+            onResetSelectedPlace();
+          }
           setOptimisticClusterPlaces(null);
         } catch (error) {
           if (
@@ -261,7 +283,7 @@ export function useMapRoutePlaces({
             error: toMapLoadError(error),
           }));
         }
-      });
+      })();
     }, VIEWPORT_FETCH_DEBOUNCE_MS);
 
     return () => {
@@ -314,7 +336,7 @@ export function useMapRoutePlaces({
         error: null,
       }));
 
-      startViewportRefresh(async () => {
+      void (async () => {
         try {
           const data = await loadPlaces(apiPath, controller.signal);
           if (requestSequenceRef.current !== requestSequence) {
@@ -342,7 +364,7 @@ export function useMapRoutePlaces({
             error: toMapLoadError(error),
           }));
         }
-      });
+      })();
     },
     [onResetSelectedPlace, searchParams],
   );
@@ -362,6 +384,9 @@ export function useMapRoutePlaces({
           data: {
             ...current.data,
             items: current.data.items.map((place) =>
+              place.id === placeId ? updatePlace(place) : place,
+            ),
+            trendingPlaces: current.data.trendingPlaces?.map((place) =>
               place.id === placeId ? updatePlace(place) : place,
             ),
           },

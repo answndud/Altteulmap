@@ -3,6 +3,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import postgres from "postgres";
 
 import * as schema from "@/db/schema";
+import { describeErrorForLog } from "@/worker/http/errors";
 
 export type WorkerDatabaseBindings = {
   DATABASE_URL?: string;
@@ -281,7 +282,7 @@ async function closeDatabaseState(state: DatabaseState | undefined) {
   }
 
   await state.client.end({ timeout: 1 }).catch((error: unknown) => {
-    console.warn("Failed to close stale worker database connection.", error);
+    console.warn("Failed to close stale worker database connection.", describeErrorForLog(error));
   });
 }
 
@@ -387,7 +388,7 @@ export async function withWorkerDatabaseReadTimeout<T>(
 
     void operation.catch((error) => {
       if (timedOut) {
-        console.error(`${label} rejected after the read timeout elapsed.`, error);
+        console.error(`${label} rejected after the read timeout elapsed.`, describeErrorForLog(error));
       }
     });
 

@@ -89,3 +89,8 @@ export function mapCategorySlug(categoryName: string) {
       return "other-service";
   }
 }
+
+// 원본 목록은 전화번호가 없으면 "-"를 준다.
+export function pickPhone(...candidates: string[]) {
+  return candidates.find((value) => value && value !== "-") ?? "";
+}

@@ -17,6 +17,17 @@ export type AdminListResponse<T> = {
   mock: boolean;
 };
 
+export type AdminReportStatusCounts = Record<AdminReport["status"], number>;
+
+export type AdminReportListResponse = AdminListResponse<AdminReport> & {
+  returnedCount: number;
+  truncated: boolean;
+  page: number;
+  limit: number;
+  /** 필터와 무관한 상태별 전체 건수. */
+  statusCounts: AdminReportStatusCounts;
+};
+
 export type AdminActionResult<T> = {
   ok: boolean;
   message: string;
@@ -40,7 +51,7 @@ export type PendingPlace = {
   address: string;
   district: string;
   note: string;
-  representativePriceAmount: number;
+  representativePriceAmount: number | null;
   representativePriceLabel: string;
   createdAt: string;
   latitude?: number;
@@ -102,7 +113,7 @@ export type AdminPlacePriceDetail = {
     id: string;
     name: string;
     district: string;
-    representativePriceAmount: number;
+    representativePriceAmount: number | null;
     representativePriceLabel: string;
     verificationStatus: "verified" | "unverified";
     priceItems: AdminPriceItem[];

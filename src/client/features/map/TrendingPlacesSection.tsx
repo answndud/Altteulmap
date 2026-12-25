@@ -4,10 +4,10 @@ import { createPlaceSharePayload } from "@/features/places/share";
 import type { PlacePreviewRecord } from "@/features/places/types";
 
 import {
-  formatKrw,
   getVerificationBadgeClassName,
   getVerificationLabel,
 } from "./map-format";
+import { formatPriceText } from "@/features/places/price";
 
 function getTrendingReason(place: PlacePreviewRecord) {
   if (place.likeCount > 0) {
@@ -73,10 +73,13 @@ export function TrendingPlacesSection({
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-[var(--altteul-primary-text)]">
-                      대표 가격 · {place.representativePriceLabel}
+                      대표 가격
+                      {place.representativePriceAmount === null
+                        ? null
+                        : ` · ${place.representativePriceLabel}`}
                     </p>
                     <p className="altteulmap-price-number mt-1 text-2xl">
-                      {formatKrw(place.representativePriceAmount)}원
+                      {formatPriceText(place.representativePriceAmount)}
                     </p>
                   </div>
                   <span className="altteulmap-badge altteulmap-badge-info shrink-0 whitespace-nowrap px-2.5 py-1 text-xs font-medium">

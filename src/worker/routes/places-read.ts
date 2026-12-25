@@ -14,6 +14,7 @@ import {
   getEdgeCacheFreshness,
   type EdgeCacheFreshness,
 } from "@/worker/http/edge-cache-freshness";
+import { describeErrorForLog } from "@/worker/http/errors";
 
 type PlacesReadBindings = {
   ASSETS: AssetFetcher;
@@ -214,7 +215,9 @@ async function getPlaceViewerFromRequest(
   request: Request,
   env: PlacesReadBindings,
 ): Promise<WorkerPlaceViewer> {
-  const session = await getSessionFromRequest(request, env);
+  const session = await getSessionFromRequest(request, env, {
+    anonymousWhenUnavailable: true,
+  });
 
   if (session) {
     return {
@@ -249,6 +252,7 @@ function buildMapResponseBody(
 ) {
   return {
     items: result.items,
+    trendingPlaces: result.trendingPlaces,
     mapMarkers: result.mapMarkers,
     markerMode: result.markerMode,
     count: result.count,
@@ -397,7 +401,7 @@ export function registerPlacesReadRoutes(
                     MAP_EDGE_STALE_SECONDS,
                   );
                 } catch (error) {
-                  console.warn("Failed to refresh the stale map edge cache.", error);
+                  console.warn("Failed to refresh the stale map edge cache.", describeErrorForLog(error));
                 } finally {
                   mapEdgeRefreshInFlight.delete(refreshKey);
                 }
@@ -453,6 +457,20 @@ export function registerPlacesReadRoutes(
   });
 
   app.get("/api/places/:id", async (c) => {
+    // PostgreSQL 문자열은 NUL을 담을 수 없으므로 DB에 가기 전에 거절한다.
+    if (c.req.param("id").includes("\0")) {
+      return c.json(
+        {
+          error: {
+            code: "INVALID_PLACE_ID",
+            message: "장소 주소에 사용할 수 없는 문자가 있습니다.",
+          },
+        },
+        400,
+        dependencies.noStoreHeaders,
+      );
+    }
+
     const isEdgeCacheable = isAnonymousDetailEdgeCacheable(c.req.raw);
 
     if (isEdgeCacheable) {

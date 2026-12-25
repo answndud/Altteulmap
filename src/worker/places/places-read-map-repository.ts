@@ -18,6 +18,7 @@ import {
   getCachedMapPreviewResult,
   setCachedMapPreviewResult,
 } from "@/features/places/map-preview-cache";
+import { deriveTrendingPlaces } from "@/features/places/trending";
 import type {
   PlaceMapClusterMarkerRecord,
   PlaceQueryBounds,
@@ -63,6 +64,8 @@ import {
 } from "@/worker/places/places-snapshot-query";
 
 const MAP_QUERY_ROW_LIMIT = 2_000;
+// '빠른 비교' 추천 후보 수. 순서는 화면의 deriveTrendingPlaces와 같다(좋아요, 최근 갱신).
+const MAP_TRENDING_LIMIT = 6;
 
 const mapPlaceSelectFields = {
   internalId: places.id,
@@ -149,6 +152,7 @@ type ViewportRows =
       kind: "cluster";
       rows: DatabasePlaceRow[];
       cells: ViewportClusterCell[];
+      trendingRows: DatabasePlaceRow[];
       previewRows: Array<DatabasePlaceRow & { cellKey: string }>;
       total: number;
     };
@@ -159,6 +163,40 @@ function comparePreviewRows(left: DatabasePlaceRow, right: DatabasePlaceRow) {
     Number(left.longitude) - Number(right.longitude) ||
     left.internalId.localeCompare(right.internalId)
   );
+}
+
+const toTime = (value: Date | string | null) => (value ? new Date(value).getTime() : -Infinity);
+
+/** SQL의 trending 갈래와 같은 순서. */
+function compareTrendingRows(left: DatabasePlaceRow, right: DatabasePlaceRow) {
+  const leftTime = toTime(left.lastPriceUpdatedAt);
+  const rightTime = toTime(right.lastPriceUpdatedAt);
+
+  return (
+    right.likeCount - left.likeCount ||
+    (leftTime === rightTime ? 0 : rightTime - leftTime) ||
+    (left.internalId < right.internalId ? -1 : 1)
+  );
+}
+
+/** 전체를 정렬하지 않고 한 번만 훑는다. 4,500곳 정렬은 요청마다 CPU를 약 17ms 쓴다. */
+function pickTrendingRows(rows: DatabasePlaceRow[]) {
+  const picked: DatabasePlaceRow[] = [];
+
+  for (const row of rows) {
+    let index = picked.length;
+
+    while (index > 0 && compareTrendingRows(row, picked[index - 1]) < 0) {
+      index -= 1;
+    }
+
+    if (index < MAP_TRENDING_LIMIT) {
+      picked.splice(index, 0, row);
+      picked.length = Math.min(picked.length, MAP_TRENDING_LIMIT);
+    }
+  }
+
+  return picked;
 }
 
 /** 스냅샷에 담을 행. 지도 응답이 쓰는 공개 컬럼만 읽고, 상한을 넘었는지 알 수 있게 1행을 더 읽는다. */
@@ -215,7 +253,7 @@ async function loadDatabaseViewportRows(
     places.verified_price_item_count as "verifiedPriceItemCount",
     places.last_price_updated_at as "lastPriceUpdatedAt"`;
   const result = await db.execute<{
-    kind: "top" | "cell" | "preview";
+    kind: "top" | "cell" | "preview" | "trending";
     total: number;
     payload: Record<string, unknown>;
   }>(sql`
@@ -226,6 +264,14 @@ async function loadDatabaseViewportRows(
       from (
         select ${columns} from places where ${where} order by ${order} limit ${MAP_LIST_ITEM_LIMIT}
       ) t, n
+    union all
+    select 'trending', n.c, to_jsonb(r.*)
+      from (
+        select * from f
+        order by "likeCount" desc, "lastPriceUpdatedAt" desc nulls last, "internalId"
+        limit ${MAP_TRENDING_LIMIT}
+      ) r, n
+      where n.c > ${params.markerLimit}
     union all
     select 'preview', n.c, to_jsonb(p.*)
       from (
@@ -261,6 +307,9 @@ async function loadDatabaseViewportRows(
       total,
       rows: rows
         .filter((row) => row.kind === "top")
+        .map((row) => row.payload as unknown as DatabasePlaceRow),
+      trendingRows: rows
+        .filter((row) => row.kind === "trending")
         .map((row) => row.payload as unknown as DatabasePlaceRow),
       cells: rows
         .filter((row) => row.kind === "cell")
@@ -298,6 +347,7 @@ function toViewportRows(
     kind: "cluster",
     total,
     rows: matched.slice(0, MAP_LIST_ITEM_LIMIT),
+    trendingRows: pickTrendingRows(matched),
     cells,
     previewRows: previewRows.sort(comparePreviewRows),
   };
@@ -414,12 +464,14 @@ export async function listDatabaseMapPlaces(
     const count = loaded.total;
     let items: ReturnType<typeof toPlacePreviewRecords>;
     let mapMarkers: WorkerMapPlacesResult["mapMarkers"];
+    let trendingPlaces: WorkerMapPlacesResult["trendingPlaces"];
     const markerMode = loaded.kind === "cluster" ? "cluster" : "place";
 
     if (loaded.kind === "cluster") {
       // 목록은 정렬 기준 앞쪽 상위 N건(DB가 이미 정렬해 보냄), 마커는 격자 집계다.
       items = toPlacePreviewRecords(loaded.rows);
       mapMarkers = toClusterMarkers(loaded.cells, loaded.previewRows);
+      trendingPlaces = toPlacePreviewRecords(loaded.trendingRows);
     } else {
       const sorted = sortPlacePreviewRecords(
         toPlacePreviewRecords(loaded.rows.slice(0, MAP_QUERY_ROW_LIMIT)),
@@ -432,6 +484,7 @@ export async function listDatabaseMapPlaces(
 
     const result = {
       items,
+      trendingPlaces,
       mapMarkers,
       markerMode,
       bounds,
@@ -486,6 +539,11 @@ export async function listDatabaseMapPlaces(
 
   return {
     items: getCappedMapListItems(mapped),
+    // 검색 결과에는 추천을 보이지 않는다.
+    trendingPlaces:
+      !normalizedQuery && mapped.length > MAP_LIST_ITEM_LIMIT
+        ? deriveTrendingPlaces(mapped, "")
+        : undefined,
     mapMarkers,
     markerMode,
     bounds: resultBounds,

@@ -166,6 +166,7 @@ test("무작위 뷰포트, 확대 단계, 분류에서 SQL과 같은 결과를 �
   const categories = ["", "", "", "korean", "beauty", "laundry", "none"];
   const sources = new Set<string | null>();
   const modes = new Set<unknown>();
+  let withTrending = 0;
 
   for (let index = 0; index < 150; index += 1) {
     const zoom = 9 + Math.floor(random() * 9);
@@ -178,11 +179,14 @@ test("무작위 뷰포트, 확대 단계, 분류에서 SQL과 같은 결과를 �
       `&minLng=${lng - width / 2}&maxLng=${lng + width / 2}&zoom=${zoom}&category=${category}`;
 
     sources.add(await assertSameAsSql(query));
-    modes.add((await get(query, false)).body.markerMode);
+    const { body } = await get(query, false);
+    modes.add(body.markerMode);
+    withTrending += Array.isArray(body.trendingPlaces) && body.trendingPlaces.length > 0 ? 1 : 0;
   }
 
   assert.deepEqual([...sources], ["snapshot"]);
   assert.deepEqual(modes, new Set(["place", "cluster"]));
+  assert.ok(withTrending > 0, "추천 후보가 있는 응답도 비교해야 한다");
 });
 
 test("검색 결과가 SQL과 같고, 같다고 할 수 없는 검색어는 SQL을 쓴다", async () => {

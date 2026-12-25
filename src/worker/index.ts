@@ -18,6 +18,7 @@ import {
   applySecurityHeaders,
 } from "@/worker/http/security-headers";
 import { deleteExpiredSessions } from "@/worker/auth/session";
+import { deleteExpiredVisitActivity } from "@/worker/telemetry/telemetry-repository";
 import { deleteExpiredRateLimits } from "@/worker/abuse/rate-limit-repository";
 import { DomainError, normalizeErrorBody } from "@/worker/http/api-error";
 import { rejectCrossSiteMutation } from "@/worker/http/csrf";
@@ -246,8 +247,12 @@ function databaseUnavailableResponse(message: string) {
   });
 }
 
+const kstDateFormatter = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Seoul",
+});
+
 function formatDate(date: Date) {
-  return date.toISOString().slice(0, 10);
+  return kstDateFormatter.format(date);
 }
 
 registerHealthRoute(app, {
@@ -307,6 +312,7 @@ export default {
       runWorkerDatabaseRoute(env, async () => {
         const deletedRateLimits = await deleteExpiredRateLimits(env);
         const deletedSessions = await deleteExpiredSessions(env);
+        const deletedVisits = await deleteExpiredVisitActivity(env);
 
         console.log(
           JSON.stringify({
@@ -314,6 +320,7 @@ export default {
             event: "scheduled_cleanup",
             deletedRateLimits,
             deletedSessions,
+            deletedVisits,
           }),
         );
       }),

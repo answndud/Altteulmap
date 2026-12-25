@@ -73,14 +73,12 @@ export function MapRoute() {
     state,
   });
   const mapPanelProps = useMapRoutePanelProps({
-    activeCategory,
     isManualRefreshPending,
     mapMarkers,
     onClusterFocusViewport: handleClusterFocusViewport,
     onRefreshViewportPlaces: refreshViewportPlaces,
     onSelectPlace: selectPlace,
     onViewportChange: handleViewportChange,
-    query,
     searchScope,
     selectedCategoryLabel,
     selectedPlace,

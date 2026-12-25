@@ -11,6 +11,7 @@ import { PlaceShareButton } from "@/features/places/place-share-button";
 import { createPlaceSharePayload } from "@/features/places/share";
 import type { PlaceReactionType } from "@/features/places/types";
 import type { PlaceRecord } from "@/features/places/types";
+import { formatPriceText } from "@/features/places/price";
 
 type PlaceDetailResponse = {
   item: PlaceRecord;
@@ -226,10 +227,10 @@ export function PlaceDetailRoute() {
                 대표 가격
               </p>
               <p className="altteulmap-price-number mt-2 text-[2.5rem] sm:text-[2.5rem]">
-                {formatKrw(place.representativePriceAmount)}원
+                {formatPriceText(place.representativePriceAmount)}
               </p>
               <p className="mt-2 text-sm text-[var(--altteul-primary-text)]">
-                {place.representativePriceLabel}
+                {place.representativePriceAmount === null ? null : place.representativePriceLabel}
               </p>
               <div className="mt-4">
                 <VitePlaceReactionButtons
