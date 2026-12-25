@@ -64,6 +64,8 @@ const placePriceItemInputSchema = z.object({
     .or(z.literal("")),
 });
 
+export const MAX_SUBMISSION_PRICE_ITEMS = 30;
+
 const placeSubmissionBaseSchema = z.object({
   name: z
     .string()
@@ -95,7 +97,11 @@ const placeSubmissionBaseSchema = z.object({
     .or(z.literal("")),
   priceItems: z
     .array(placePriceItemInputSchema)
-    .min(1, "가격 항목을 최소 1개 이상 입력해주세요."),
+    .min(1, "가격 항목을 최소 1개 이상 입력해주세요.")
+    .max(
+      MAX_SUBMISSION_PRICE_ITEMS,
+      `가격 항목은 ${MAX_SUBMISSION_PRICE_ITEMS}개까지 입력할 수 있습니다.`,
+    ),
 });
 
 function refinePlaceSubmissionLabels(

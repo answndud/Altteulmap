@@ -16,6 +16,7 @@ import {
 import {
   type PlaceSubmissionFormInput,
   type PlaceSubmissionFormValues,
+  MAX_SUBMISSION_PRICE_ITEMS,
   placeSubmissionFormSchema,
 } from "@/features/submission/schema";
 import { getRateLimitFeedbackMessage } from "@/lib/rate-limit-feedback";
@@ -207,7 +208,9 @@ export function PlaceSubmitForm() {
                     unitLabel: "",
                   })
                 }
-                className="altteulmap-button inline-flex h-10 items-center justify-center whitespace-nowrap px-4 text-sm font-medium"
+                className="altteulmap-button inline-flex h-10 items-center justify-center whitespace-nowrap px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60"
+                data-testid="submit-add-price"
+                disabled={fields.length >= MAX_SUBMISSION_PRICE_ITEMS}
               >
                 다른 가격도 추가하기
               </button>
