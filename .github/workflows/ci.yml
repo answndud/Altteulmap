@@ -4,16 +4,25 @@ on:
   push:
     branches:
       - main
+    # 바뀐 파일이 모두 아래에 들면 건너뛴다. 배포물이 그대로라 다시 검사할 것이 없다.
+    # 테스트만 바꾼 것은 push 전에 로컬에서 돌리고, PR에서는 그대로 검사한다.
     paths-ignore:
+      - "**/*.md"
       - docs/**
-      - README.md
+      - deploy/**
+      - perf/**
+      - tests/**
+      - .gitignore
   pull_request:
     paths-ignore:
+      - "**/*.md"
       - docs/**
-      - README.md
+      - deploy/**
+      - perf/**
+      - .gitignore
   workflow_dispatch:
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "17 18 * * *"
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -21,10 +30,41 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
+  gate:
+    name: Gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tested: ${{ steps.tested.outputs.tested }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+
+      # PR을 합친 결과가 PR에서 통과한 코드와 똑같으면 다시 검사하지 않는다.
+      # 그 사이 main이 바뀌었거나 확인하지 못하면 검사한다.
+      - name: Check whether the PR already tested this tree
+        id: tested
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tested=false
+          if pr=$(git rev-parse --verify --quiet "HEAD^2") &&
+            [ "$(git rev-parse "HEAD^{tree}")" = "$(git rev-parse "$pr^{tree}")" ]; then
+            passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$pr&event=pull_request&status=success" --jq .total_count) || passed=0
+            if [ "$passed" -gt 0 ]; then tested=true; fi
+          fi
+          echo "tested=$tested" | tee -a "$GITHUB_OUTPUT"
+
   verify:
     name: Verify
+    needs: gate
+    if: needs.gate.outputs.tested != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -67,7 +107,8 @@ jobs:
 
   e2e-full:
     name: E2E Full
-    needs: [verify, integration]
+    needs: gate
+    if: needs.gate.outputs.tested != 'true' && github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     services:
@@ -139,7 +180,9 @@ jobs:
 
   integration:
     name: PostgreSQL Integration
-    needs: verify
+    needs: gate
+    # 정기 실행은 새 보안 권고(Verify)와 운영 상태(Remote Smoke)만 본다.
+    if: needs.gate.outputs.tested != 'true' && github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
