@@ -14,6 +14,7 @@ import {
   getEdgeCacheFreshness,
   type EdgeCacheFreshness,
 } from "@/worker/http/edge-cache-freshness";
+import { describeErrorForLog } from "@/worker/http/errors";
 
 type PlacesReadBindings = {
   ASSETS: AssetFetcher;
@@ -396,7 +397,7 @@ export function registerPlacesReadRoutes(
                     MAP_EDGE_STALE_SECONDS,
                   );
                 } catch (error) {
-                  console.warn("Failed to refresh the stale map edge cache.", error);
+                  console.warn("Failed to refresh the stale map edge cache.", describeErrorForLog(error));
                 } finally {
                   mapEdgeRefreshInFlight.delete(refreshKey);
                 }

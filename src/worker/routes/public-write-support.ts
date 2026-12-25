@@ -1,7 +1,7 @@
 import type { AssetFetcher } from "@/worker/http/bindings";
 import type { PlaceComment, PlaceReactionType } from "@/features/places/types";
 import type { RateLimitPolicyName } from "@/lib/rate-limit";
-import { getErrorMessage } from "@/worker/http/errors";
+import { describeErrorForLog } from "@/worker/http/errors";
 import { getPublicTurnstileSiteKey } from "@/worker/http/public-config";
 import {
   consumeWorkerRateLimit,
@@ -129,7 +129,7 @@ export async function verifyTurnstileForPublicWrite(
     }
   } catch (error) {
     console.error("Failed to verify Turnstile token.", {
-      message: getErrorMessage(error),
+      ...describeErrorForLog(error),
     });
   }
 

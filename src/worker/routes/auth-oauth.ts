@@ -9,6 +9,7 @@ import {
   issueSession,
 } from "@/worker/auth/session";
 import { appendCookie, getCookieValue } from "@/worker/http/cookies";
+import { describeErrorForLog } from "@/worker/http/errors";
 import { getOrigin, normalizeCallbackUrl } from "@/worker/http/urls";
 import {
   createOAuthState,
@@ -215,7 +216,7 @@ export function registerAuthOAuthRoutes(
 
       return response;
     } catch (callbackError) {
-      console.error(`Failed to complete ${enabledProvider} OAuth callback.`, callbackError);
+      console.error(`Failed to complete ${enabledProvider} OAuth callback.`, describeErrorForLog(callbackError));
       return redirectToLoginError(
         c.req.raw,
         c.env,
