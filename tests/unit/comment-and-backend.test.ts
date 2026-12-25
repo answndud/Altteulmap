@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { getFilteredPlaces } from "../../src/features/places/queries";
 import { DomainError } from "../../src/worker/http/api-error";
 import type { WorkerPublicWriteActor } from "../../src/worker/abuse/public-write-actor";
 import { selectBackend } from "../../src/worker/services/backend";
@@ -64,7 +65,7 @@ const visitor: WorkerPublicWriteActor = {
   key: "visitor-a",
 };
 
-test("mock 코멘트: 신원 없는 삭제는 FORBIDDEN, 작성자 visitor만 삭제할 수 있다", async () => {
+test("mock 코멘트: 없는 장소는 NOT_FOUND, 신원 없는 삭제는 FORBIDDEN", async () => {
   const service = getCommentService(mockEnv);
   const placeId = "mock-place-for-comment-test";
 
@@ -132,5 +133,8 @@ test("mock 북마크: 저장·해제·없는 장소(NOT_FOUND)를 서비스가 �
   const demo = { id: "mock-demo", email: "demo@altteulmap.local" };
 
   assert.equal((await service.list(demo)).items.length, 1);
-  await service.set(demo, "school-gimbap", false).catch(() => undefined);
+  const placeId = getFilteredPlaces()[0]!.id;
+  await service.set(demo, placeId, true);
+  await service.set(demo, placeId, false);
+  assert.equal((await service.list(demo)).items.length, 1);
 });

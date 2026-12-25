@@ -12,7 +12,6 @@ const isLocalMigration = process.env.ALLOW_LOCAL_MIGRATION === "1";
 
 if (!isLocalMigration) {
   loadEnvFilesWithShellPrecedence({
-    cwd: process.cwd(),
     filenames: [".env", ".env.local", ".env.production", ".env.production.local"],
   });
 }

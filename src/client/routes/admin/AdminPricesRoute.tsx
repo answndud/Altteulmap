@@ -5,9 +5,13 @@ import { fetchJson } from "@/client/routes/admin/api";
 import { AdminAccessGate } from "@/client/routes/admin/AdminAccessGate";
 import { AdminFrame } from "@/client/routes/admin/AdminFrame";
 import { AdminAiReviewPanel, DataBadge, EmptyPanel } from "@/client/routes/admin/AdminShared";
-import { formatKrw } from "@/client/routes/admin/labels";
 import { useAdminData } from "@/client/routes/admin/useAdminData";
-import type { AdminActionResult, AdminListResponse, PendingPriceReport } from "@/client/routes/admin/types";
+import type {
+  AdminActionResult,
+  AdminListResponse,
+  PendingPriceReport,
+} from "@/shared/admin-contracts";
+import { formatKrw } from "@/features/places/price";
 
 export function AdminPricesRoute() {
   const [version, setVersion] = useState(0);

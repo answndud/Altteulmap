@@ -5,7 +5,6 @@ import { eq, like, or } from "drizzle-orm";
 
 import { publicWriteRateLimits } from "../../src/db/schema";
 import {
-  closeWorkerDatabaseConnection,
   getWorkerDb,
   withWorkerDatabaseConnection,
 } from "../../src/worker/db";
@@ -46,7 +45,6 @@ after(async () => {
         ),
       );
   });
-  await closeWorkerDatabaseConnection();
 });
 
 test("쿠키 없이 새 visitor로 위장해도 같은 IP의 반복 요청은 429로 제한된다", async () => {

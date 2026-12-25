@@ -1,11 +1,9 @@
 import { config } from "dotenv";
-import { eq } from "drizzle-orm";
 
 import { hashPassword } from "../features/auth/password";
 import { categoryGroups } from "../features/categories/catalog";
 import { mockPlaces } from "../features/places/catalog-data";
 import { normalizePriceLabel } from "../features/places/normalization";
-import { mockReports } from "../features/reports/mock-data";
 
 // .env를 읽기 전에 확인한다. 로컬 시드 허용은 실행한 쪽의 환경 변수로만 받는다.
 const allowLocalSeed = process.env.ALLOW_LOCAL_SEED === "1";
@@ -157,15 +155,11 @@ async function main() {
     const categoryIdBySlug = new Map(
       categoryRows.map((category) => [category.slug, category.id]),
     );
-    const placeInternalIdBySlug = new Map<string, string>();
 
     for (const place of mockPlaces) {
       const placeId = crypto.randomUUID();
-      const isImportedGoodprice = place.id.startsWith("goodprice-");
-      const sourceProvider = isImportedGoodprice ? "goodprice" : "seed";
-      const sourceImportBatch = isImportedGoodprice
-        ? place.lastPriceUpdatedAt
-        : "local-seed";
+      const sourceProvider = "goodprice";
+      const sourceImportBatch = place.lastPriceUpdatedAt;
       const validPriceItems = place.priceItems.filter((item) => item.amount > 0);
       // 최신 가격과 같은 이력(이름·금액·날짜)은 아래에서 최신 가격으로 한 번만 넣는다.
       const priceKey = (label: string, amount: number, date: string) =>
@@ -178,7 +172,6 @@ async function main() {
           entry.amount > 0 &&
           !currentPriceKeys.has(priceKey(entry.label, entry.amount, entry.recordedAt)),
       );
-      placeInternalIdBySlug.set(place.id, placeId);
 
       await tx.insert(places).values({
         id: placeId,
@@ -207,15 +200,11 @@ async function main() {
         createdByUserId: demoUserId,
       });
 
-      const categoryId = categoryIdBySlug.get(place.categorySlug);
-
-      if (categoryId) {
-        await tx.insert(placeCategories).values({
-          placeId,
-          categoryId,
-          isPrimary: true,
-        });
-      }
+      await tx.insert(placeCategories).values({
+        placeId,
+        categoryId: categoryIdBySlug.get(place.categorySlug)!,
+        isPrimary: true,
+      });
 
       const priceItemRows = await tx
         .insert(priceItems)
@@ -287,52 +276,6 @@ async function main() {
           createdAt: toDate(item.reportedAt),
         })),
       ]);
-
-      if (place.comments.length > 0) {
-        await tx.insert(comments).values(
-          place.comments.map((comment) => ({
-            placeId,
-            userId: demoUserId,
-            body: comment.body,
-            status: "visible" as const,
-            createdAt: toDate(comment.createdAt),
-            updatedAt: toDate(comment.createdAt),
-          })),
-        );
-      }
-    }
-
-    for (const report of mockReports) {
-      const targetId = placeInternalIdBySlug.get(report.placeId);
-
-      if (!targetId) {
-        continue;
-      }
-
-      await tx.insert(contentReports).values({
-        reporterUserId: demoUserId,
-        targetType: "place",
-        targetId,
-        reasonType: report.reasonType,
-        detail: report.detail,
-        status: report.status,
-        createdAt: toDate(report.createdAt),
-      });
-    }
-
-    const [schoolGimbapPlace] = await tx
-      .select({
-        id: places.id,
-      })
-      .from(places)
-      .where(eq(places.slug, "school-gimbap"))
-      .limit(1);
-
-    if (schoolGimbapPlace) {
-      await tx.insert(bookmarks).values({
-        userId: demoUserId,
-        placeId: schoolGimbapPlace.id,
-      });
     }
   });
 

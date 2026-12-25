@@ -5,7 +5,6 @@ import postgres from "postgres";
 import { loadEnvFilesWithShellPrecedence } from "./lib/load-env-files.mjs";
 
 loadEnvFilesWithShellPrecedence({
-  cwd: process.cwd(),
   filenames: [".env", ".env.local", ".env.production", ".env.production.local"],
 });
 

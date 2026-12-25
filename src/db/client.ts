@@ -40,7 +40,6 @@ type DatabaseState = {
 
 const globalForDb = globalThis as {
   __altteulmapDbState?: DatabaseState;
-  __altteulmapDbUnavailableUntil?: number;
 };
 
 function createDbState(): DatabaseState {
@@ -52,23 +51,8 @@ function createDbState(): DatabaseState {
   };
 }
 
-function isDatabaseTemporarilyUnavailable() {
-  const unavailableUntil = globalForDb.__altteulmapDbUnavailableUntil ?? 0;
-
-  if (unavailableUntil <= 0) {
-    return false;
-  }
-
-  if (Date.now() >= unavailableUntil) {
-    globalForDb.__altteulmapDbUnavailableUntil = 0;
-    return false;
-  }
-
-  return true;
-}
-
 function isDatabaseEnabled() {
-  return !shouldUseMockData() && !isDatabaseTemporarilyUnavailable();
+  return !shouldUseMockData();
 }
 
 export function getDb() {

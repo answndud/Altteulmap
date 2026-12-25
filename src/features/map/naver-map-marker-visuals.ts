@@ -7,38 +7,6 @@ type PlaceMarkerPriceInput = Pick<
   "representativePriceAmount" | "verificationStatus"
 >;
 
-type PlaceMarkerTone = {
-  background: string;
-  border: string;
-  text: string;
-  tailBackground: string;
-  tailBorder: string;
-};
-
-const VERIFIED_PRICE_TONE: PlaceMarkerTone = {
-  background: "rgba(255, 253, 249, 0.98)",
-  border: "rgba(37, 99, 235, 0.52)",
-  text: "#162033",
-  tailBackground: "rgba(255, 253, 249, 0.98)",
-  tailBorder: "rgba(37, 99, 235, 0.52)",
-};
-
-const UNVERIFIED_PRICE_TONE: PlaceMarkerTone = {
-  background: "rgba(255, 253, 249, 0.98)",
-  border: "rgba(181, 90, 43, 0.5)",
-  text: "#2a1d15",
-  tailBackground: "rgba(255, 253, 249, 0.98)",
-  tailBorder: "rgba(181, 90, 43, 0.5)",
-};
-
-const ACTIVE_PRICE_TONE: PlaceMarkerTone = {
-  background: "#1f5fbf",
-  border: "rgba(24, 70, 145, 0.72)",
-  text: "#fffdf9",
-  tailBackground: "#1f5fbf",
-  tailBorder: "rgba(24, 70, 145, 0.72)",
-};
-
 export function formatMarkerCount(count: number) {
   return new Intl.NumberFormat("ko-KR").format(count);
 }
@@ -57,11 +25,6 @@ export function getPlaceMarkerVisual(
   isActive: boolean,
 ) {
   const label = formatPriceText(place.representativePriceAmount);
-  const tone = isActive
-    ? ACTIVE_PRICE_TONE
-    : place.verificationStatus === "verified"
-      ? VERIFIED_PRICE_TONE
-      : UNVERIFIED_PRICE_TONE;
   const labelWidth = label.length * (isActive ? 9.3 : 8.9) + 24;
   const width = Math.ceil(Math.max(isActive ? 78 : 72, labelWidth));
   const height = isActive ? 34 : 31;
@@ -74,16 +37,6 @@ export function getPlaceMarkerVisual(
     width,
     height,
     tailSize,
-    fontSize: isActive ? 14 : 13,
-    fontWeight: isActive ? 800 : 750,
-    background: tone.background,
-    border: tone.border,
-    text: tone.text,
-    tailBackground: tone.tailBackground,
-    tailBorder: tone.tailBorder,
-    shadow: isActive
-      ? "0 0 0 3px rgba(255, 253, 249, 0.94), 0 12px 26px rgba(15, 23, 42, 0.24)"
-      : "0 0 0 2px rgba(255, 253, 249, 0.9), 0 8px 18px rgba(15, 23, 42, 0.17)",
   };
 }
 

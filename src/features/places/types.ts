@@ -57,9 +57,6 @@ export type PlacePreviewRecord = {
   likeCount: number;
   dislikeCount: number;
   viewerReaction: PlaceReactionType | null;
-  priceItems?: PlacePriceItem[];
-  history?: PlaceHistoryEntry[];
-  comments?: PlaceComment[];
 };
 
 export type PlaceMapPlaceMarkerRecord = PlacePreviewRecord & {

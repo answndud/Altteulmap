@@ -6,7 +6,6 @@ import { like } from "drizzle-orm";
 import { comparePriceAmount } from "../../src/features/places/price";
 import { places } from "../../src/db/schema";
 import {
-  closeWorkerDatabaseConnection,
   getWorkerDb,
   withWorkerDatabaseConnection,
 } from "../../src/worker/db";
@@ -55,7 +54,6 @@ after(async () => {
   await withWorkerDatabaseConnection(workerEnv, async () => {
     await getWorkerDb(workerEnv).delete(places).where(like(places.slug, `${fixtureSlug}-%`));
   });
-  await closeWorkerDatabaseConnection();
 });
 
 test("클러스터 모드는 전체 행 대신 격자 집계를 쓰되 JS 클러스터링과 같은 결과를 낸다", async () => {
@@ -83,32 +81,14 @@ test("클러스터 모드는 전체 행 대신 격자 집계를 쓰되 JS 클러
             row.latitude >= wide.minLat && row.latitude <= wide.maxLat &&
             row.longitude >= wide.minLng && row.longitude <= wide.maxLng,
         )
-        .map((row) => ({
-          internalId: row.id,
-          slug: row.slug,
-          name: row.name,
-          businessName: row.businessName,
-          description: row.description,
-          note: row.note,
-          roadAddress: row.roadAddress,
-          district: row.district,
-          latitude: row.latitude,
-          longitude: row.longitude,
-          primaryCategorySlug: row.primaryCategorySlug,
-          representativePriceAmount: row.representativePriceAmount,
-          representativePriceLabel: row.representativePriceLabel,
-          likeCount: row.likeCount,
-          dislikeCount: row.dislikeCount,
-          verifiedPriceItemCount: row.verifiedPriceItemCount,
-          lastPriceUpdatedAt: row.lastPriceUpdatedAt,
-        })),
+        .map((row) => ({ ...row, internalId: row.id })),
     );
 
     assert.equal(result.count, inBounds.length);
     assert.equal(result.markerMode, getMapMarkerMode(inBounds.length, 11, null));
     assert.equal(result.markerMode, "cluster", "시드 데이터가 클러스터 모드가 될 만큼 있어야 한다");
 
-    const expected = getClusterOnlyMapMarkers(inBounds, wide, null, 11).filter(
+    const expected = getClusterOnlyMapMarkers(inBounds, null, 11).filter(
       (marker) => marker.kind === "cluster",
     );
     const actual = result.mapMarkers.filter((marker) => marker.kind === "cluster");

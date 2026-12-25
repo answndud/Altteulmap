@@ -12,11 +12,27 @@ Observable finish state:
 - route → service → repository 계층과 도메인 에러 타입이 있고, 도메인 규칙은 DB 없이 unit test된다.
 - `npm run verify`, `npm run test:integration`, `npm run test:e2e:full`, `npm audit --omit=dev --audit-level=high`가 통과한다.
 
-공통 integration 실행 명령(이하 `INTEGRATION`): `npm run test:integration:local`
-
 ## Active
 
-No active work
+### Phase 1. 감사에서 찾은 불필요한 코드 정리 (위험 중간)
+
+동작을 바꾸지 않는다. 각 항목은 지우기 전에 현재 코드에서 참조가 없는지 다시 확인하고, 근거가 달라진 항목은 건너뛴다. 위험이 높은 항목은 이 phase가 끝난 뒤 목록을 보고 범위를 정한다.
+
+1. **서버의 중복 로직과 도달할 수 없는 처리**
+   - Files: `src/worker/**`, `tests/**`
+   - Changes: route마다 되풀이되는 연결·오류 처리와 서로 베낀 조회 함수를 하나로 모으고, 일어날 수 없는 분기를 지운다.
+   - Verify: `npm run verify`, `npm run verify:quality`, `npm run test:integration`, `npm run test:e2e:full`
+   - Done: 검사가 모두 통과하고 공개 API 응답이 그대로다.
+2. **지도와 화면의 중복 상태와 쓰이지 않는 옵션**
+   - Files: `src/features/**`, `src/client/**`
+   - Changes: 되풀이되는 지도 effect와 화면 조각을 하나로 모으고, 넘기는 곳이 없는 옵션을 지운다.
+   - Verify: `npm run verify`, `npm run verify:quality`, `npm run test:e2e:full`
+   - Done: 검사가 모두 통과하고 주요 화면의 전후 스크린샷이 같다.
+3. **스크립트와 배포 도구의 중복**
+   - Files: `scripts/**`, `deploy/**`, `.github/**`
+   - Changes: 되풀이되는 준비 절차와 쓰이지 않는 옵션을 지운다.
+   - Verify: `npm run verify`, `npm run verify:quality`, `npm run db:check:drift`, `npm run test:integration`
+   - Done: 검사가 모두 통과하고 문서가 가리키는 명령이 모두 존재한다.
 
 ## Backlog
 - 가격 제보 승인 1건이 운영 왕복 지연에서 약 5초 걸리므로 승인 트랜잭션의 구문을 줄이기. `admin-price-review-repository.ts`의 조회와 갱신을 합치고, 왕복을 더한 로컬 프록시로 전후를 잰다

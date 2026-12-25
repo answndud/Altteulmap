@@ -1,30 +1,21 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
   "entry": [
-    "src/client/main.tsx",
-    "src/worker/index.ts",
     "scripts/**/*.{js,mjs,ts}",
     "tests/**/*.ts",
-    "eslint.config.js",
-    "postcss.config.mjs",
-    "vite.config.mts",
-    "playwright.config.ts",
-    "drizzle.config.ts"
+    "postcss.config.mjs"
   ],
   "project": [
     "src/**/*.{ts,tsx,mjs}",
     "scripts/**/*.{js,mjs,ts}",
     "tests/**/*.ts",
-    "*.config.{js,mjs,ts,mts}",
-    "eslint.config.js",
-    "postcss.config.mjs"
+    "*.config.{js,mjs,ts,mts}"
   ],
-  "ignore": [
-    ".agents/**",
-    "dist/**",
-    "test-results/**",
-    "playwright-report/**"
+  "ignoreDependencies": [
+    "@tailwindcss/postcss",
+    "tailwindcss"
   ],
-  "ignoreDependencies": ["@tailwindcss/postcss", "tailwindcss"],
-  "ignoreBinaries": ["lsof"]
+  "ignoreBinaries": [
+    "lsof"
+  ]
 }

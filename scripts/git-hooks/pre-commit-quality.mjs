@@ -1,5 +1,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 
+import { getStagedFiles } from "./staged-files.mjs";
+
 const codeFilePattern = /\.(?:ts|tsx|js|jsx|mjs|cjs)$/;
 const secretPatterns = [
   /sk-[a-zA-Z0-9]{20,}/,
@@ -7,22 +9,6 @@ const secretPatterns = [
   /AKIA[A-Z0-9]{16}/,
   /api[_-]?key\s*[=:]\s*['"][^'"]+['"]/i,
 ];
-
-function getStagedFiles() {
-  const output = execFileSync(
-    "git",
-    ["diff", "--cached", "--name-only", "--diff-filter=ACMR"],
-    {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    },
-  );
-
-  return output
-    .split("\n")
-    .map((entry) => entry.trim())
-    .filter(Boolean);
-}
 
 function getStagedFileContent(filePath) {
   return execFileSync("git", ["show", `:${filePath}`], {
@@ -57,7 +43,7 @@ for (const filePath of stagedFiles) {
     const lineNumber = index + 1;
     const trimmed = line.trim();
 
-    if (isCode && /^\s*debugger\b/.test(line) && !trimmed.startsWith("//")) {
+    if (isCode && /^\s*debugger\b/.test(line)) {
       console.error(
         `[pre-commit] debugger statement found: ${filePath}:${lineNumber}`,
       );

@@ -65,9 +65,8 @@ export function useMapRoutePanelProps({
       mapMarkers,
       placeCount: state.data?.count ?? 0,
       refreshAction:
-        searchScope === "global" || (searchScope === "viewport" && viewport)
+        searchScope === "global" || viewport
           ? {
-              isVisible: true,
               isLoading: isManualRefreshPending,
               onRefresh: onRefreshViewportPlaces,
             }

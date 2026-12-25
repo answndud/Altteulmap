@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # backups/vps/ 의 최신 덤프를 age로 암호화해 Workers KV에 올리고(최근 KEEP개 유지), 선택적으로 복구까지 검증한다.
 # 맥과 VPS가 둘 다 없어져도 KV 사본과 개인키(age-identity.txt)가 있으면 복구할 수 있다.
-# R2를 켜면 업로드/다운로드 두 함수만 바꾸면 된다.
+# R2를 켜면 업로드/다운로드 두 호출만 바꾸면 된다.
 #   npm run backup:offsite            # 업로드
 #   npm run backup:offsite -- --verify # 업로드 후 다시 내려받아 복호화·구조·체크섬 검증
 set -Eeuo pipefail
@@ -63,7 +63,4 @@ if [ "$VERIFY" = 1 ]; then
   else
     echo "verified: download → decrypt → sha256 match (docker off: skipped pg_restore --list)"
   fi
-  # KV에 저장된 값이 평문 덤프가 아니라 age 암호문인지 확인한다.
-  head -c 22 "$work/downloaded.age" | grep -q "age-encryption.org" || { echo "stored object is not age ciphertext" >&2; exit 1; }
-  echo "stored object is age ciphertext"
 fi

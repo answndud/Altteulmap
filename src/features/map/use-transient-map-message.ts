@@ -1,17 +1,13 @@
-"use client";
-
 import { useEffect } from "react";
 
 type UseTransientMapMessageOptions = {
   clearMessage: () => void;
   message: string | null;
-  timeoutMs?: number;
 };
 
 export function useTransientMapMessage({
   clearMessage,
   message,
-  timeoutMs = 2800,
 }: UseTransientMapMessageOptions) {
   useEffect(() => {
     if (!message) {
@@ -20,10 +16,10 @@ export function useTransientMapMessage({
 
     const timeoutId = window.setTimeout(() => {
       clearMessage();
-    }, timeoutMs);
+    }, 2800);
 
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [clearMessage, message, timeoutMs]);
+  }, [clearMessage, message]);
 }

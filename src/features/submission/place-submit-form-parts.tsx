@@ -1,4 +1,3 @@
-import { type ReactNode } from "react";
 import { type UseFormRegister } from "react-hook-form";
 
 import { FieldError, ResultMessage } from "@/components/form-feedback";
@@ -8,11 +7,8 @@ export type SubmitResult = {
   ok: boolean;
   message: string;
   retryAfterMs?: number;
-  source?: "mock" | "database";
   preview?: {
-    id: string;
     name: string;
-    categorySlug: string;
     roadAddress: string;
     district: string;
     priceItems: Array<{
@@ -21,7 +17,6 @@ export type SubmitResult = {
       unitLabel?: string;
     }>;
   };
-  mock?: boolean;
 };
 
 type PriceItemFieldsProps = {
@@ -38,15 +33,13 @@ type PriceItemFieldsProps = {
 type FormStepHeaderProps = {
   step: string;
   title: string;
-  description?: string;
-  action?: ReactNode;
+  description: string;
 };
 
 export function FormStepHeader({
   step,
   title,
   description,
-  action,
 }: FormStepHeaderProps) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -56,12 +49,9 @@ export function FormStepHeader({
         </span>
         <div className="grid gap-1">
           <h2 className="text-base font-semibold text-[var(--altteul-text-strong)]">{title}</h2>
-          {description ? (
-            <p className="text-sm leading-6 text-[var(--altteul-text-tertiary)]">{description}</p>
-          ) : null}
+          <p className="text-sm leading-6 text-[var(--altteul-text-tertiary)]">{description}</p>
         </div>
       </div>
-      {action}
     </div>
   );
 }

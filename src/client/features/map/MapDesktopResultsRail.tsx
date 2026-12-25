@@ -6,15 +6,9 @@ import type {
 } from "@/features/places/types";
 
 import { PlaceCard } from "./PlaceCard";
-import {
-  PlaceDetailSheet,
-  type PlaceReactionUpdate,
-} from "./PlaceDetailSheet";
-
-type MapDesktopResultsState =
-  | { status: "loading"; error: null }
-  | { status: "success"; error: null }
-  | { status: "error"; error: string };
+import { PlaceDetailSheet } from "./PlaceDetailSheet";
+import type { PlaceReactionUpdate } from "@/client/components/VitePlaceReactionButtons";
+import type { MapListState } from "./map-format";
 
 function MapDesktopResultsRailBase({
   bookmarkedPlaceIds,
@@ -26,7 +20,6 @@ function MapDesktopResultsRailBase({
   onCloseSelectedPlace,
   onReactionUpdate,
   onSelectPlace,
-  placesLength,
   searchScope,
   selectedPlace,
   state,
@@ -42,10 +35,9 @@ function MapDesktopResultsRailBase({
   onCloseSelectedPlace: () => void;
   onReactionUpdate: (update: PlaceReactionUpdate) => void;
   onSelectPlace: (place: PlacePreviewRecord) => void;
-  placesLength: number;
   searchScope: PlaceSearchScope;
   selectedPlace: PlacePreviewRecord | null;
-  state: MapDesktopResultsState;
+  state: MapListState;
   totalPlaceCount: number;
   visiblePlaceCount: number;
 }) {
@@ -93,22 +85,22 @@ function MapDesktopResultsRailBase({
           장소 목록을 불러오는 중입니다.
         </div>
       ) : null}
-      {state.status === "error" && placesLength === 0 ? (
+      {state.status === "error" && displayedPlaces.length === 0 ? (
         <div className="rounded-[0.85rem] border border-[var(--altteul-warning-border)] bg-[var(--altteul-warning-soft)] px-4 py-3 text-sm text-[var(--altteul-warning-text)]">
           {state.error}
         </div>
       ) : null}
-      {state.status === "error" && placesLength > 0 ? (
+      {state.status === "error" && displayedPlaces.length > 0 ? (
         <p className="px-1 text-xs text-[var(--altteul-text-tertiary)]">
           새 장소를 불러오지 못해 이전 목록을 표시하고 있습니다.
         </p>
       ) : null}
-      {state.status === "success" && placesLength === 0 ? (
+      {state.status === "success" && displayedPlaces.length === 0 ? (
         <div className="rounded-[0.85rem] border border-dashed border-[var(--altteul-surface-border-strong)] bg-[var(--altteul-bg-surface)] p-6 text-center text-sm leading-7 text-[var(--altteul-text-tertiary)]">
           조건에 맞는 장소가 없습니다.
         </div>
       ) : null}
-      {placesLength > 0 ? (
+      {displayedPlaces.length > 0 ? (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3 pr-1" data-testid="place-list">
           {displayedPlaces.map((place) => (
             <PlaceCard

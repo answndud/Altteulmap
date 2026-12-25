@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useState, type MutableRefObject } from "react";
 
 import {

@@ -1,10 +1,10 @@
 import { useCallback, useRef } from "react";
 
-import type { PlaceReactionUpdate } from "@/client/features/map/PlaceDetailSheet";
+import type { PlaceReactionUpdate } from "@/client/components/VitePlaceReactionButtons";
 import type { MobileSheetMode } from "@/client/features/map/MobilePlaceListSheet";
 import type { PlacePreviewRecord } from "@/features/places/types";
 
-type UpdatePlaceInResults = (
+export type UpdatePlaceInResults = (
   placeId: string,
   updatePlace: (place: PlacePreviewRecord) => PlacePreviewRecord,
 ) => void;

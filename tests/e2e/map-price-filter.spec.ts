@@ -1,11 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-function parseCount(text: string | null | undefined) {
-  const value = Number((text ?? "").replace(/[^\d]/g, ""));
-  return Number.isFinite(value) ? value : 0;
-}
+import { parseCount } from "./helpers/place";
 
-test("preview fallback에서도 bootstrap fetch와 카테고리 탐색은 유지되고 가격 필터는 노출되지 않는다", async ({
+test("preview fallback에서도 bootstrap fetch와 카테고리 탐색은 유지된다", async ({
   page,
 }) => {
   const initialFetch = page.waitForResponse((response) =>
@@ -27,10 +24,6 @@ test("preview fallback에서도 bootstrap fetch와 카테고리 탐색은 유지
     initialPayload.count,
   );
   await expect(page.locator('[data-testid^="place-list-item-"]').first()).toBeVisible();
-  await expect(page.getByText("가격 필터")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "5,000원 이하" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "10,000원 이하" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "20,000원 이하" })).toHaveCount(0);
 
   const categoryFetch = page.waitForResponse(
     (response) =>

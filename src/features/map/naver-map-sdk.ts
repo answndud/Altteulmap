@@ -113,10 +113,6 @@ export function getNaverMapKeyId() {
 }
 
 export function loadNaverMapSdk(keyId: string) {
-  if (typeof window === "undefined") {
-    return Promise.reject(new Error("NAVER Maps SDK can only load in the browser."));
-  }
-
   const sdkWindow = window as WindowWithNaver;
 
   if (sdkWindow.naver?.maps) {
@@ -200,10 +196,6 @@ export function loadNaverMapSdk(keyId: string) {
 }
 
 export function getLoadedNaverMapSdk() {
-  if (typeof window === "undefined") {
-    return null;
-  }
-
   return (window as WindowWithNaver).naver ?? null;
 }
 

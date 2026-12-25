@@ -129,7 +129,6 @@ export function getStableClusterCellSize(
 
 export function getClusterOnlyMapMarkers(
   items: PlacePreviewRecord[],
-  _bounds: PlaceBounds,
   query: string | null,
   zoom: number | null,
 ): PlaceMapMarkerRecord[] {

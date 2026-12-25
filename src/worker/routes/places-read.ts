@@ -7,8 +7,8 @@ import {
   getWorkerPlaceDetail,
   listWorkerMapPlaces,
   listWorkerPlaceComments,
-  type WorkerPlaceViewer,
 } from "@/worker/places/places-read-repository";
+import type { WorkerPlaceViewer } from "@/worker/places/places-read-types";
 import { getSessionFromRequest } from "@/worker/auth/session";
 import { withWorkerDatabaseConnection } from "@/worker/db";
 import { getVerifiedVisitorIdFromRequest } from "@/worker/abuse/public-write-actor";
@@ -17,15 +17,11 @@ import {
   type EdgeCacheFreshness,
 } from "@/worker/http/edge-cache-freshness";
 import { describeErrorForLog } from "@/worker/http/errors";
+import type { WorkerDatabaseBindings } from "@/worker/db";
 
-type PlacesReadBindings = {
+type PlacesReadBindings = WorkerDatabaseBindings & {
   ASSETS: AssetFetcher;
   AUTH_SECRET?: string;
-  DATABASE_URL?: string;
-  HYPERDRIVE?: {
-    connectionString?: string;
-  };
-  USE_MOCK_DATA?: string;
 };
 
 type PlacesReadVariables = {

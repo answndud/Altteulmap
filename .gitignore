@@ -2,23 +2,11 @@
 
 # dependencies
 /node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
 
 # testing
 /coverage
 /test-results
 /playwright-report
-
-# legacy Next/OpenNext generated output
-/.next/
-/.next-dev/
-/out/
 
 # production
 /build
@@ -44,9 +32,6 @@ yarn-error.log*
 .dev.vars*
 !.dev.vars.example
 
-# vercel
-.vercel
-
 # cloudflare
 .wrangler
 
@@ -64,4 +49,3 @@ yarn-error.log*
 
 # Claude Code용 로컬 지침(공유하지 않음)
 /CLAUDE.md
-TRACK.md

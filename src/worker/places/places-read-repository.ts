@@ -19,7 +19,6 @@ import type {
   PlaceQuery,
   WorkerPlaceViewer,
 } from "@/worker/places/places-read-types";
-export type { WorkerPlaceViewer } from "@/worker/places/places-read-types";
 
 export async function listWorkerMapPlaces(
   env: WorkerDatabaseBindings,

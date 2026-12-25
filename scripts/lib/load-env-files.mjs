@@ -85,8 +85,6 @@ export function loadEnvFilesWithShellPrecedence({
   filenames,
 }) {
   const shellEnvKeys = new Set(Object.keys(process.env));
-  const loadedFiles = [];
-
   for (const filename of filenames) {
     const fullPath = path.join(cwd, filename);
 
@@ -103,9 +101,5 @@ export function loadEnvFilesWithShellPrecedence({
 
       process.env[key] = value;
     }
-
-    loadedFiles.push(filename);
   }
-
-  return loadedFiles;
 }

@@ -16,7 +16,6 @@ import { getWorkerDb, type WorkerDatabaseBindings } from "@/worker/db";
 import type { WorkerPublicWriteActor } from "@/worker/abuse/public-write-actor";
 import { getPriceReportSubmissionKey } from "@/worker/places/price-report-identity";
 import {
-  type DataSource,
   type WorkerDbExecutor,
 } from "@/worker/places/places-write-support";
 
@@ -197,7 +196,7 @@ async function insertPlaceSubmission(
       ok: true,
       message: "장소 등록 요청이 접수되었습니다. 검토 후 공개 목록에 반영됩니다.",
       mock: false,
-      source: "database" as DataSource,
+      source: "database" as const,
       preview: {
         id: createdPlace.slug,
         name: input.name,

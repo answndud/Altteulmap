@@ -10,18 +10,14 @@ import {
 import { consumeWorkerPersistentRateLimit } from "@/worker/abuse/rate-limit-repository";
 import { withExistingOrNewWorkerDatabaseConnection } from "@/worker/db";
 import { fetchWithTimeout } from "@/worker/http/fetch";
+import type { WorkerDatabaseBindings } from "@/worker/db";
 
-export type PublicWriteBindings = {
+export type PublicWriteBindings = WorkerDatabaseBindings & {
   ASSETS: AssetFetcher;
   AUTH_SECRET?: string;
-  DATABASE_URL?: string;
-  HYPERDRIVE?: {
-    connectionString?: string;
-  };
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_BYPASS_TOKEN?: string;
   TURNSTILE_SECRET_KEY?: string;
-  USE_MOCK_DATA?: string;
 };
 
 export type PublicWriteVariables = {

@@ -7,7 +7,6 @@ import postgres from "postgres";
 import { loadEnvFilesWithShellPrecedence } from "./lib/load-env-files.mjs";
 
 loadEnvFilesWithShellPrecedence({
-  cwd: process.cwd(),
   filenames: [".env", ".env.production", ".env.local", ".env.production.local"],
 });
 
@@ -48,24 +47,22 @@ function decodeIfNeeded(value) {
 
 function parseDatabaseUrl(rawUrl) {
   const match = rawUrl.match(
-    /^(postgres(?:ql)?):\/\/([^:]+):(.+)@([^:/?#]+)(?::(\d+))?\/([^?#]+)(\?[^#]*)?$/,
+    /^postgres(?:ql)?:\/\/([^:]+):(.+)@([^:/?#]+)(?::(\d+))?\/([^?#]+)(?:\?[^#]*)?$/,
   );
 
   if (!match) {
     throw new Error("DATABASE_URL format could not be parsed");
   }
 
-  const [, scheme, rawUsername, rawPassword, host, rawPort, rawDatabase, search = ""] =
+  const [, rawUsername, rawPassword, host, rawPort, rawDatabase] =
     match;
 
   return {
-    scheme,
     username: decodeIfNeeded(rawUsername),
     password: decodeIfNeeded(rawPassword),
     host,
     port: rawPort ? Number(rawPort) : 5432,
     database: decodeIfNeeded(rawDatabase),
-    search,
   };
 }
 
@@ -79,24 +76,7 @@ function detectReservedCharacters(password) {
 }
 
 function formatMigrationCreatedAt(value) {
-  const timestamp =
-    typeof value === "number"
-      ? value
-      : typeof value === "bigint"
-        ? Number(value)
-        : Number.parseInt(String(value), 10);
-
-  if (!Number.isFinite(timestamp)) {
-    return String(value);
-  }
-
-  const date = new Date(timestamp);
-
-  if (Number.isNaN(date.getTime())) {
-    return String(value);
-  }
-
-  return date.toISOString();
+  return new Date(Number(value)).toISOString();
 }
 
 function buildClientOptions(connection) {
@@ -246,15 +226,7 @@ async function main() {
         and typname = any(${MODERATION_TYPES})
       order by typname asc
     `;
-    const moderationTableRowsForData = await sql`
-      select exists (
-        select 1
-        from information_schema.tables
-        where table_schema = 'public'
-          and table_name = 'moderation_suggestions'
-      ) as exists
-    `;
-    const invalidModerationRows = moderationTableRowsForData[0]?.exists
+    const invalidModerationRows = moderationTableRows[0]?.exists
       ? await sql`
           select count(*)::int as invalid_rows
           from moderation_suggestions
@@ -363,11 +335,7 @@ async function main() {
 
     printSection("Conclusion");
 
-    if (message.includes("Tenant or user not found")) {
-      printLine(
-        "current DATABASE_URL is stale or wrong. URL encoding is not the blocker; update the actual production credential source first.",
-      );
-    } else if (message.includes("ENOTFOUND")) {
+    if (message.includes("ENOTFOUND")) {
       printLine("database host could not be resolved. Check the host or network policy.");
     } else if (message.includes("password authentication failed")) {
       printLine("database user exists, but the password is wrong.");

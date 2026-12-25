@@ -11,12 +11,10 @@ import { PlaceShareButton } from "@/features/places/place-share-button";
 import { createPlaceSharePayload } from "@/features/places/share";
 import type { PlaceReactionType } from "@/features/places/types";
 import type { PlaceRecord } from "@/features/places/types";
-import { formatPriceText } from "@/features/places/price";
+import { formatKrw, formatPriceText } from "@/features/places/price";
 
 type PlaceDetailResponse = {
   item: PlaceRecord;
-  source: "database" | "mock";
-  mock: boolean;
 };
 
 type LoadState =
@@ -54,12 +52,8 @@ function InfoRow({
   );
 }
 
-function formatKrw(amount: number) {
-  return new Intl.NumberFormat("ko-KR").format(amount);
-}
-
 export function PlaceDetailRoute() {
-  const { id } = useParams();
+  const { id = "" } = useParams();
   const [state, setState] = useState<LoadState>({
     status: "loading",
     data: null,
@@ -67,10 +61,6 @@ export function PlaceDetailRoute() {
   });
 
   useEffect(() => {
-    if (!id) {
-      return;
-    }
-
     const controller = new AbortController();
 
     fetch(`/api/places/${encodeURIComponent(id)}`, {
@@ -119,22 +109,6 @@ export function PlaceDetailRoute() {
       controller.abort();
     };
   }, [id]);
-
-  if (!id) {
-    return (
-      <main className="bg-[var(--altteul-bg-canvas)] px-4 py-6 sm:px-6 sm:py-8">
-        <div className="altteulmap-panel mx-auto grid max-w-6xl gap-4 p-6">
-          <p className="text-sm text-[var(--altteul-text-tertiary)]">장소를 찾을 수 없습니다.</p>
-          <Link
-            to="/"
-            className="altteulmap-button w-fit px-4 py-2 text-sm font-medium"
-          >
-            지도로 돌아가기
-          </Link>
-        </div>
-      </main>
-    );
-  }
 
   if (state.status === "loading") {
     return (
@@ -335,8 +309,6 @@ export function PlaceDetailRoute() {
                   <PlacePriceReportForm
                     key={`${place.id}-price-form`}
                     placeId={place.id}
-                    showHeader={false}
-                    surface="plain"
                     suggestedItems={place.priceItems}
                   />
                 </div>
@@ -358,8 +330,6 @@ export function PlaceDetailRoute() {
                     placeId={place.id}
                     initialComments={place.comments}
                     initialNextCursor={place.commentsNextCursor}
-                    showHeader={false}
-                    surface="plain"
                   />
                 </div>
               </section>

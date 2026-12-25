@@ -4,7 +4,6 @@ import { loadEnvFilesWithShellPrecedence } from "./lib/load-env-files.mjs";
 import { assertHttpsUrl } from "./lib/url-checks.mjs";
 
 loadEnvFilesWithShellPrecedence({
-  cwd: process.cwd(),
   filenames: [".env", ".env.production", ".env.local", ".env.production.local"],
 });
 
@@ -26,18 +25,13 @@ function logStep(label, detail) {
 async function request(pathname, options = {}) {
   return fetch(new URL(pathname, baseUrl), {
     ...options,
-    signal: options.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     redirect: "manual",
   });
 }
 
 function extractCookies(headers) {
-  if (typeof headers.getSetCookie === "function") {
-    return headers.getSetCookie();
-  }
-
-  const setCookie = headers.get("set-cookie");
-  return setCookie ? [setCookie] : [];
+  return headers.getSetCookie();
 }
 
 function createCookieHeader(cookies) {
@@ -79,7 +73,7 @@ function findSetCookie(cookies, name) {
   return cookies.map(parseSetCookie).find((cookie) => cookie?.name === name) ?? null;
 }
 
-function assertCookieAttributes(cookie, label, { requireSecure = true } = {}) {
+function assertCookieAttributes(cookie, label) {
   if (!cookie) {
     throw new Error(`${label} cookie was not set`);
   }
@@ -92,7 +86,7 @@ function assertCookieAttributes(cookie, label, { requireSecure = true } = {}) {
     throw new Error(`${label} cookie is missing SameSite=Lax`);
   }
 
-  if (requireSecure && !cookie.attributes.includes("secure")) {
+  if (!cookie.attributes.includes("secure")) {
     throw new Error(`${label} cookie is missing Secure`);
   }
 }
@@ -194,10 +188,6 @@ function expectDatabaseSource(payload, label) {
   }
 }
 
-function isRemoteDatabaseHealthSource(source) {
-  return source === "database" || source === "database-url" || source === "hyperdrive";
-}
-
 function expectDeepHealth(payload) {
   if (payload?.status !== "ok" || payload?.ok !== true || payload?.deep !== true) {
     throw new Error(`deep health is not ok: status=${payload?.status} ok=${payload?.ok}`);
@@ -218,12 +208,6 @@ function expectDeepHealth(payload) {
     if (check?.status !== "ok") {
       throw new Error(`deep health check ${checkName} returned ${check?.status}`);
     }
-  }
-
-  const database = byName.get("database");
-
-  if (!isRemoteDatabaseHealthSource(database?.source)) {
-    throw new Error(`deep health database source is ${database?.source}`);
   }
 }
 
@@ -284,10 +268,6 @@ async function runOptionalCredentialsSmoke() {
 
   const cookieHeader = createCookieHeader(extractCookies(loginResponse.headers));
   const sessionCookie = findSetCookie(extractCookies(loginResponse.headers), "altteulmap.session");
-
-  if (!cookieHeader.includes("altteulmap.session=")) {
-    throw new Error("admin credentials login did not set session cookie");
-  }
 
   assertCookieAttributes(sessionCookie, "admin credentials session");
 

@@ -27,22 +27,3 @@ export function decideVerificationStatus(
     ? "verified"
     : "unverified";
 }
-
-/** 승인 시 SQL(admin-price-review-repository)의 count(distinct ...)가 같은 규칙을 따른다. 같은 사람이 여러 번 제보해도 1명으로 센다: 회원 > visitor > 제보 자체 순으로 식별한다. */
-function getDistinctReporterKey(report: {
-  id: string;
-  reporterUserId: string | null;
-  reporterVisitorId: string | null;
-}) {
-  return report.reporterUserId ?? report.reporterVisitorId ?? report.id;
-}
-
-export function countDistinctReporters(
-  reports: Array<{
-    id: string;
-    reporterUserId: string | null;
-    reporterVisitorId: string | null;
-  }>,
-) {
-  return new Set(reports.map(getDistinctReporterKey)).size;
-}

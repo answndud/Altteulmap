@@ -534,7 +534,7 @@ export async function listDatabaseMapPlaces(
     markerMode === "place"
       ? getPlaceOnlyMapMarkers(mapped, zoom, normalizedQuery)
       : resultBounds
-        ? getClusterOnlyMapMarkers(mapped, resultBounds, normalizedQuery, zoom)
+        ? getClusterOnlyMapMarkers(mapped, normalizedQuery, zoom)
         : [];
 
   return {

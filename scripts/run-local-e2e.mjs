@@ -11,54 +11,33 @@ import { runCommand } from "./lib/run-command.mjs";
 const cwd = process.cwd();
 const mode = process.argv[2] ?? "full";
 
-const commandsByMode = {
-  smoke: [
-    "npm run e2e:prepare",
-    "npm run build",
-    "npm run test:e2e:smoke:ci",
-  ],
-  full: [
-    "npm run e2e:prepare",
-    "npm run build",
-    "npm run test:e2e:full:ci",
-  ],
-  all: [
-    "npm run e2e:prepare",
-    "npm run build",
-    "npm run test:e2e:all:ci",
-  ],
+const testCommandsByMode = {
+  smoke: ["npm run test:e2e:smoke:ci"],
+  full: ["npm run test:e2e:full:ci"],
+  all: ["npm run test:e2e:all:ci"],
   headed: [
-    "npm run e2e:prepare",
-    "npm run build",
     "playwright test --headed tests/e2e/map.spec.ts tests/e2e/login.spec.ts tests/e2e/map-price-filter.spec.ts tests/e2e/signup.spec.ts tests/e2e/submission-admin.spec.ts",
     "playwright test --headed tests/e2e/bookmarks.spec.ts tests/e2e/comments.spec.ts tests/e2e/price-review.spec.ts tests/e2e/report-admin.spec.ts",
   ],
-  ui: [
-    "npm run e2e:prepare",
-    "USE_MOCK_DATA=true npm run build",
-    "playwright test --ui",
-  ],
-  performance: [
-    "npm run e2e:prepare",
-    "npm run build",
-    "playwright test tests/e2e/performance.spec.ts --project chromium",
-  ],
-  mock: [
-    "npm run e2e:prepare",
-    "npm run build",
-    "playwright test tests/e2e/accessibility.spec.ts --project chromium",
-  ],
+  ui: ["playwright test --ui"],
+  performance: ["playwright test tests/e2e/performance.spec.ts --project chromium"],
+  mock: ["playwright test tests/e2e/accessibility.spec.ts --project chromium"],
 };
 
-const commands = commandsByMode[mode];
+const testCommands = testCommandsByMode[mode];
 
-if (!commands) {
+if (!testCommands) {
   console.error(`Unsupported local E2E mode: ${mode}`);
   process.exit(1);
 }
 
+const commands = [
+  "npm run e2e:prepare",
+  mode === "ui" ? "USE_MOCK_DATA=true npm run build" : "npm run build",
+  ...testCommands,
+];
+
 loadEnvFilesWithShellPrecedence({
-  cwd,
   filenames: [".env", ".env.local"],
 });
 
@@ -75,7 +54,6 @@ env.SITE_URL = "http://127.0.0.1:3107";
 env.AUTH_DEMO_PASSWORD ??= "demo1234";
 env.AUTH_ADMIN_PASSWORD ??= "admin1234";
 
-const commandsToRun = [...commands];
 const generatedDevVarsPath = path.join(cwd, "dist/altteulmap/.dev.vars");
 const workerEnvKeys = [
   "DATABASE_URL",
@@ -91,7 +69,6 @@ const workerEnvKeys = [
   "NAVER_MAP_KEY_ID",
   "NAVER_MAP_CLIENT_ID",
   "TURNSTILE_SITE_KEY",
-  "NAVER_CLIENT_SECRET",
   "TURNSTILE_BYPASS_TOKEN",
   "TURNSTILE_SECRET_KEY",
 ];
@@ -116,7 +93,7 @@ if (mode !== "ui" && env.USE_MOCK_DATA !== "true") {
     // CI는 service container가 이미 5432를 점유하므로 docker compose를 띄우지 않는다.
     console.log("[e2e] source: CI PostgreSQL service");
   } else {
-    commandsToRun.splice(
+    commands.splice(
       1,
       0,
       "npm run db:local:setup",
@@ -128,8 +105,8 @@ if (mode !== "ui" && env.USE_MOCK_DATA !== "true") {
   console.log("[e2e] source: mock data");
 }
 
-for (const command of commandsToRun) {
-  runCommand(command, { cwd, env });
+for (const command of commands) {
+  runCommand(command, env);
 
   if (command.includes("npm run build")) {
     writeGeneratedDevVars();

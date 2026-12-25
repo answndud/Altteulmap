@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useTransition } from "react";
 
 import { PublicWriteTurnstile } from "@/client/components/PublicWriteTurnstile";
@@ -10,8 +8,6 @@ type PlaceCommentsSectionProps = {
   placeId: string;
   initialComments: PlaceComment[];
   initialNextCursor?: string | null;
-  showHeader?: boolean;
-  surface?: "panel" | "plain";
 };
 
 type CommentActionResponse = {
@@ -26,8 +22,6 @@ export function PlaceCommentsSection({
   placeId,
   initialComments,
   initialNextCursor = null,
-  showHeader = true,
-  surface = "panel",
 }: PlaceCommentsSectionProps) {
   const [comments, setComments] = useState(initialComments);
   const [body, setBody] = useState("");
@@ -127,29 +121,12 @@ export function PlaceCommentsSection({
       }
     });
   };
-  const rootClassName = surface === "plain" ? "grid gap-4" : "altteulmap-panel p-5";
-  const formWrapperClassName = showHeader
-    ? "mt-4 rounded-[1rem] border border-stone-200 bg-[var(--altteul-bg-subtle)]/65 p-4"
-    : "rounded-[1rem] border border-stone-200 bg-[var(--altteul-bg-subtle)]/65 p-4";
-
   return (
     <section
       data-testid="place-comments-section"
-      className={rootClassName}
+      className="grid gap-4"
     >
-      {showHeader ? (
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="altteulmap-section-kicker text-xs">코멘트</p>
-            <h4 className="mt-1 text-base font-semibold text-stone-900">사용자 메모</h4>
-          </div>
-          <span className="altteulmap-badge px-3 py-1 text-xs font-medium">
-            {comments.length}개
-          </span>
-        </div>
-      ) : null}
-
-      <div className={formWrapperClassName}>
+      <div className="rounded-[1rem] border border-stone-200 bg-[var(--altteul-bg-subtle)]/65 p-4">
         <div className="grid gap-3">
           <textarea
             value={body}

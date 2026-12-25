@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 
+import { categoryOptions } from "../../src/features/categories/catalog";
+
 const FOOD_CATEGORY_NAMES = new Set([
   "한식",
   "일식",
@@ -33,10 +35,6 @@ export function cleanText(value: string | undefined) {
     .trim();
 }
 
-export function normalizePriceLabel(label: string) {
-  return label.trim().replace(/\s+/g, " ").toLowerCase();
-}
-
 export function parsePrice(value: string) {
   const digits = value.replace(/[^\d]/g, "");
   return digits.length > 0 ? Number(digits) : Number.NaN;
@@ -60,34 +58,10 @@ export function isFoodCategory(categoryName: string) {
 }
 
 export function mapCategorySlug(categoryName: string) {
-  switch (categoryName) {
-    case "한식":
-      return "korean";
-    case "일식":
-      return "japanese";
-    case "양식":
-      return "western";
-    case "중식":
-      return "chinese";
-    case "베이커리":
-      return "bakery";
-    case "기타요식업":
-      return "other-food";
-    case "세탁업":
-      return "laundry";
-    case "목욕업":
-      return "bath";
-    case "숙박업":
-      return "lodging";
-    case "이용업":
-      return "barber";
-    case "미용업":
-      return "beauty";
-    case "기타비요식업":
-      return "other-service";
-    default:
-      return "other-service";
-  }
+  return (
+    categoryOptions.find((category) => category.name === categoryName)?.slug ??
+    "other-service"
+  );
 }
 
 // 원본 목록은 전화번호가 없으면 "-"를 준다.

@@ -38,8 +38,9 @@ import {
 } from "@/worker/routes/public-write-support";
 import { registerStaticRoutes } from "@/worker/routes/static";
 import { registerTelemetryRoutes } from "@/worker/routes/telemetry";
+import type { WorkerDatabaseBindings } from "@/worker/db";
 
-type CloudflareBindings = {
+type CloudflareBindings = WorkerDatabaseBindings & {
   ASSETS: AssetFetcher;
   AUTH_ADMIN_PASSWORD?: string;
   AUTH_DEMO_PASSWORD?: string;
@@ -48,17 +49,12 @@ type CloudflareBindings = {
   AUTH_KAKAO_CLIENT_SECRET?: string;
   AUTH_NAVER_CLIENT_ID?: string;
   AUTH_NAVER_CLIENT_SECRET?: string;
-  DATABASE_URL?: string;
-  HYPERDRIVE?: {
-    connectionString?: string;
-  };
   NAVER_MAP_CLIENT_ID?: string;
   NAVER_MAP_KEY_ID?: string;
   TURNSTILE_SITE_KEY?: string;
   SITE_URL?: string;
   TURNSTILE_BYPASS_TOKEN?: string;
   TURNSTILE_SECRET_KEY?: string;
-  USE_MOCK_DATA?: string;
 };
 type WorkerVariables = {
   requestId: string;
@@ -150,7 +146,6 @@ app.use("/api/*", async (c, next) => {
   }
 
   const headers = new Headers(c.res.headers);
-  headers.delete("content-length");
   c.res = new Response(JSON.stringify(normalized), {
     status: c.res.status,
     headers,

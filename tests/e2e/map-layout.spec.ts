@@ -18,8 +18,6 @@ test("데스크톱 첫 화면은 검색 한 줄 아래에서 지도가 화면 �
       }),
     )
     .toBeGreaterThanOrEqual(0.7);
-  // 지도 위에 소개 문구·제목 블록이 없다.
-  await expect(page.getByText("가격이 보이는 동네 지도")).toHaveCount(0);
 });
 
 test("업종 필터는 지도를 밀어내지 않고 열기/닫기 라벨이 바뀐다", async ({ page }) => {

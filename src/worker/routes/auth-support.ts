@@ -1,4 +1,5 @@
 import type { AssetFetcher } from "@/worker/http/bindings";
+import type { WorkerAuthBindings } from "@/worker/auth/auth-repository-support";
 import {
   applyRateLimitHeaders,
   AUTH_IP_LIMITS,
@@ -13,21 +14,10 @@ import {
   consumeWorkerPersistentRateLimit,
 } from "@/worker/abuse/rate-limit-repository";
 
-export type AuthBindings = {
+export type AuthBindings = WorkerAuthBindings & {
   ASSETS: AssetFetcher;
-  AUTH_ADMIN_PASSWORD?: string;
-  AUTH_DEMO_PASSWORD?: string;
   AUTH_SECRET?: string;
-  AUTH_KAKAO_CLIENT_ID?: string;
-  AUTH_KAKAO_CLIENT_SECRET?: string;
-  AUTH_NAVER_CLIENT_ID?: string;
-  AUTH_NAVER_CLIENT_SECRET?: string;
-  DATABASE_URL?: string;
-  HYPERDRIVE?: {
-    connectionString?: string;
-  };
   SITE_URL?: string;
-  USE_MOCK_DATA?: string;
 };
 
 export type AuthRouteDependencies<TBindings extends AuthBindings> = {
