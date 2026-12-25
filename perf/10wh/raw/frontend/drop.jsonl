@@ -1,12 +1,12 @@
 {"label":"before-pool20","port":"3409","u":"fe10@load.test","ms":2907,"shown":10,"st":{"200":11},"otherVisitorProbe":[200,200,200,200,200,200],"text":"저장한 장소  저장한 장소  현재 로그인한 계정 기준으로 저장한 장소입니다.  저장일 2026-12-25  뷰티헤어샵 49090  미용업  대전광역시 중구  대표"}
 {"label":"before-pool20","port":"3409","u":"fe25@load.test","ms":2912,"shown":20,"st":{"200":21,"500":5},"otherVisitorProbe":[200,200,200,200,200,200],"text":"저장한 장소  저장한 장소  현재 로그인한 계정 기준으로 저장한 장소입니다.  저장일 2026-12-25  또또분식 30846  한식  전북특별자치도 전주시  대"}
 {"label":"before-pool20","port":"3409","u":"u1@load.test","ms":2398,"shown":0,"st":{"200":1,"500":1,"502":99},"otherVisitorProbe":["x","x","x","x","x","x"],"text":"저장한 장소  저장한 장소  현재 로그인한 계정 기준으로 저장한 장소입니다.  아직 저장한 장소가 없어요  점심, 세탁, 프린트처럼 자주 확인하는 장소를 저장하면"}
-file:///tmp/claude-0/s/628887512362/scratchpad/fe/drop.mjs:5
+scratch/fe/drop.mjs:5
  const p=await c.newPage();await obs(p);const t=track(p);const pr=[];let stop=false;const t0=Date.now();await p.goto("/bookmarks",{waitUntil:"commit"});
                  ^
 
 TypeError: Cannot read properties of undefined (reading 'newPage')
-    at file:///tmp/claude-0/s/628887512362/scratchpad/fe/drop.mjs:5:18
+    at scratch/fe/drop.mjs:5:18
 
 Node.js v22.24.0
 {"label":"before-queue20","port":"3412","u":"fe25@load.test","ms":4468,"shown":25,"st":{"200":26},"otherVisitorProbe":[200,200,200,200,200,200],"text":"저장한 장소  저장한 장소  현재 로그인한 계정 기준으로 저장한 장소입니다.  저장일 2026-12-25  또또분식 30846  한식  전북특별자치도 전주시  대"}

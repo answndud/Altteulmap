@@ -16,15 +16,7 @@ Observable finish state:
 
 ## Active
 
-### Phase 1. 10배 성능 향상 탐색 (10WH)
-
-Finish state: 측정으로 확인된 개선마다 전후 수치가 있는 PR이 하나씩 있고, 개선 폭·위험도 순위와 측정 기록이 `docs/06-성능/결과/2026-12-25-10배-탐색/`에 남아 있다.
-
-순서대로 하나씩 별도 작업 트리와 브랜치에서 구현한다. 각 항목은 같은 조건의 전후 수치, 악조건 시험, 기록 문서 하나를 같은 PR에 넣는다.
-
-공통 Verify: `npm run verify`, `npm run verify:quality`, `npm run test:integration:local`, 관련 E2E. 공통 Done: 검증을 통과한 PR이 열려 있고 순위표에 반영됐다.
-
-1. 장소 상세 크기 제한과 동시 요청 합치기: `src/worker/places/places-read-detail-repository.ts`, `src/worker/routes/places-read.ts`.
+No active work
 
 ## Backlog
 - 가격 제보 승인 1건이 운영 왕복 지연에서 약 5초 걸리므로 승인 트랜잭션의 구문을 줄이기. `admin-price-review-repository.ts`의 조회와 갱신을 합치고, 왕복을 더한 로컬 프록시로 전후를 잰다
