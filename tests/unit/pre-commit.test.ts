@@ -30,6 +30,13 @@ describe("pre-commit secret check", () => {
     });
   }
 
+  it("reads staged files with non-ASCII names", () => {
+    const result = commitCheck({ "측정 결과.md": `value: ${fakeToken}\n` });
+
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /possible secret found: 측정 결과\.md/);
+  });
+
   it("ignores binary files and handles large text files", () => {
     const result = commitCheck({
       "image.bin": `\0${fakeToken}`,
