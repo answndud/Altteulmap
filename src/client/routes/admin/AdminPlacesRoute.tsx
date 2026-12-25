@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { fetchJson } from "@/client/routes/admin/api";
 import { AdminAccessGate } from "@/client/routes/admin/AdminAccessGate";
 import { AdminFrame } from "@/client/routes/admin/AdminFrame";
-import { AdminAiReviewPanel, DataBadge, EmptyPanel } from "@/client/routes/admin/AdminShared";
+import { DataBadge, EmptyPanel } from "@/client/routes/admin/AdminShared";
 import { useAdminData } from "@/client/routes/admin/useAdminData";
 import type { AdminActionResult, AdminListResponse, PendingPlace } from "@/shared/admin-contracts";
 import { formatKrw, formatPriceText } from "@/features/places/price";
@@ -148,7 +148,6 @@ function PendingPlaceCard({
               ))}
             </div>
           </div>
-          <AdminAiReviewPanel fallback="주소, 업종, 가격 입력값을 운영자가 최종 확인한 뒤 승인합니다." />
         </div>
         <div className="altteulmap-panel-muted grid gap-3 p-4">
           <label className="grid gap-1 text-sm text-[var(--altteul-text-secondary)]">
