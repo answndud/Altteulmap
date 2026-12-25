@@ -21,8 +21,8 @@ Observable finish state:
 각 slice는 실패하는 테스트를 먼저 추가하고, 서로 겹치지 않는 파일만 고친다.
 
 1. **서버 응답, 로그인, 관리자 화면** (branch `claude/fix-round2-server`)
-   - Files: `src/worker/auth/*`, `src/worker/index.ts`, `src/worker/routes/static.ts`, `src/worker/admin/*`, `src/worker/places/places-write-submissions-repository.ts`, `src/client/main.tsx`, `src/client/App.tsx`, `src/client/routes/LoginRoute.tsx`, `src/client/routes/SignupRoute.tsx`, `src/client/routes/admin/*`, `src/client/components/PublicWriteTurnstile.tsx`
-   - Changes: DB 장애를 로그아웃과 구분하고, 없는 API는 404로 답하며, sitemap을 DB에서 만들고, 네트워크 오류가 빈 화면이 되지 않게 하고, 관리자 신고 목록을 페이지로 나눈다.
+   - Files: `src/worker/auth/*`, `src/worker/index.ts`, `src/worker/routes/static.ts`, `src/worker/admin/*`, `src/worker/places/places-write-submissions-repository.ts`, `src/client/main.tsx`, `src/client/App.tsx`, `src/client/routes/LoginRoute.tsx`, `src/client/routes/SignupRoute.tsx`, `src/client/routes/admin/*`, `src/client/components/PublicWriteTurnstile.tsx`, `src/client/lib/*`
+   - Changes: DB 장애를 로그아웃과 구분하고, 없는 API는 404로 답하며, sitemap을 DB에서 만들고, 네트워크 오류가 빈 화면이 되지 않게 하고, 관리자 신고 목록을 페이지로 나눈다. 방문 기록 전송과 안내.
    - Verify: `npm run verify`, `INTEGRATION`, `npm run test:e2e:full`
    - Done: 각 항목의 회귀 테스트가 통과한다.
 2. **지도 화면** (branch `claude/fix-round2-map`)
