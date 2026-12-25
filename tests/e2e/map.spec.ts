@@ -683,3 +683,19 @@ test("B141: SDK 로드에 실패해도 미리보기 클러스터를 누르면 �
   await cluster.dispatchEvent("click");
   await request;
 });
+
+test("B135: 비로컬 호스트에서 SDK 지도가 마커를 그리고 클릭에 반응한다", async ({ page }) => {
+  await openFakeMap(page, "/?category=laundry");
+  await expect(page.getByTestId("map-panel-preview")).toHaveCount(0);
+  await expect.poll(async () => (await fakeMarkerTitles(page)).length).toBeGreaterThan(0);
+  const [name] = await fakeMarkerTitles(page);
+  await clickFakeMarker(page, "^[^0-9]");
+  await expect(page.getByTestId("place-detail-sheet").getByRole("heading").first()).toBeVisible();
+  expect(name).toBeTruthy();
+
+  await openFakeMap(page);
+  await expect.poll(async () => (await fakeMarkerTitles(page)).some((title) => title.endsWith("곳"))).toBe(true);
+  const request = page.waitForRequest((item) => isMapApi(item.url()));
+  await clickFakeMarker(page, "곳$");
+  expect(new URL((await request).url()).searchParams.get("minLat")).toBeTruthy();
+});
