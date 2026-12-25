@@ -98,7 +98,7 @@ function toPendingPlaceRecord(
     note:
       row.note ??
       "운영 검토 전 단계이거나 추가 메모가 아직 등록되지 않았습니다.",
-    representativePriceAmount: row.representativePriceAmount ?? 0,
+    representativePriceAmount: row.representativePriceAmount,
     representativePriceLabel: row.representativePriceLabel ?? "가격 정보 준비 중",
     createdAt: formatDate(row.createdAt),
     latitude: row.latitude ?? undefined,
