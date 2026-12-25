@@ -14,6 +14,13 @@ const SEOUL_BOOTSTRAP_ZOOM = 11;
 export const VIEWPORT_FETCH_DEBOUNCE_MS = 320;
 export const CLUSTER_FOCUS_VIEWPORT_LOCK_MS = 360;
 
+/** 검색어 없는 '전체 지역'은 없다. 화면 상태와 API 경로가 같은 판정을 쓴다. */
+export function getSearchScope(searchParams: URLSearchParams): PlaceSearchScope {
+  return searchParams.get("q")?.trim() && searchParams.get("scope") === "global"
+    ? "global"
+    : "viewport";
+}
+
 export function buildMapApiPath(
   searchParams: URLSearchParams,
   viewport?: MapViewport | null,
@@ -25,10 +32,9 @@ export function buildMapApiPath(
   const apiParams = new URLSearchParams();
   const category = searchParams.get("category");
   const query = searchParams.get("q")?.trim() || "";
-  const scope =
-    options?.forceViewportScope || searchParams.get("scope") !== "global"
-      ? "viewport"
-      : "global";
+  const scope = options?.forceViewportScope
+    ? "viewport"
+    : getSearchScope(searchParams);
 
   if (category) {
     apiParams.set("category", category);

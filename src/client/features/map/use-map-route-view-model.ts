@@ -6,7 +6,6 @@ import type {
   PlaceMapMarkerMode,
   PlaceMapMarkerRecord,
   PlacePreviewRecord,
-  PlaceSearchScope,
 } from "@/features/places/types";
 
 import {
@@ -14,6 +13,7 @@ import {
   deriveTrendingPlaces,
   mergeSelectedPlaceIntoList,
 } from "./map-route-derived";
+import { getSearchScope } from "./map-query";
 
 type MapPlacesResponse = {
   bounds: PlaceBounds | null;
@@ -73,8 +73,7 @@ export function useMapRouteViewModel({
 export function useMapRouteSearchModel(searchParams: URLSearchParams) {
   const query = searchParams.get("q")?.trim() || "";
   const activeCategory = searchParams.get("category");
-  const searchScope: PlaceSearchScope =
-    query && searchParams.get("scope") === "global" ? "global" : "viewport";
+  const searchScope = getSearchScope(searchParams);
   const selectedCategory = getCategoryBySlug(activeCategory);
   const selectedCategoryLabel = selectedCategory?.name ?? null;
 
