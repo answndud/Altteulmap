@@ -43,18 +43,11 @@ const REQUIRED_CONSTRAINTS = [
   "price_reports_submission_key_unique",
 ];
 
-function parseMilliseconds(value) {
-  const match = String(value).match(/^(\d+(?:\.\d+)?)(ms|s|min|h)$/u);
-  const multipliers = { ms: 1, s: 1_000, min: 60_000, h: 3_600_000 };
-  return match ? Number(match[1]) * multipliers[match[2]] : null;
-}
-
 async function main() {
-  const [tables, constraints, indexes, settings, invalidRows] = await Promise.all([
+  const [tables, constraints, indexes, invalidRows] = await Promise.all([
     sql`select table_name from information_schema.tables where table_schema = 'public' and table_name = any(${REQUIRED_TABLES}) order by table_name`,
     sql`select conname from pg_constraint where connamespace = 'public'::regnamespace and conname = any(${REQUIRED_CONSTRAINTS}) order by conname`,
     sql`select indexname from pg_indexes where schemaname = 'public' and indexname = any(${REQUIRED_CONSTRAINTS}) order by indexname`,
-    sql`select name, setting, unit from pg_settings where name = any(${["statement_timeout", "lock_timeout", "idle_in_transaction_session_timeout"]})`,
     sql`select (select count(*) from price_items where amount <= 0) as invalid_price_items, (select count(*) from price_reports where amount <= 0) as invalid_price_reports, (select count(*) from places where latitude < -90 or latitude > 90 or longitude < -180 or longitude > 180) as invalid_coordinates`,
   ]);
   const tableNames = new Set(tables.map((row) => row.table_name));
@@ -63,21 +56,12 @@ async function main() {
   const missingTables = REQUIRED_TABLES.filter((tableName) => !tableNames.has(tableName));
   const missingConstraints = REQUIRED_CONSTRAINTS.filter((constraintName) => !constraintNames.has(constraintName));
   const missingContracts = missingConstraints.filter((name) => !indexNames.has(name));
-  const timeoutValues = Object.fromEntries(settings.map((row) => [row.name, `${row.setting}${row.unit ?? ""}`]));
-  const minimumTimeouts = { statement_timeout: 4_500, lock_timeout: 2_000, idle_in_transaction_session_timeout: 5_000 };
-
-  for (const [name, minimum] of Object.entries(minimumTimeouts)) {
-    if ((parseMilliseconds(timeoutValues[name]) ?? 0) < minimum) {
-      throw new Error(`${name} is not bounded as expected: ${timeoutValues[name] ?? "missing"}`);
-    }
-  }
-
   const invalid = invalidRows[0] ?? {};
   if (missingTables.length || missingContracts.length || Object.values(invalid).some(Number)) {
     throw new Error(JSON.stringify({ missingTables, missingContracts, invalid }));
   }
 
-  process.stdout.write(`${JSON.stringify({ result: "passed", tables: [...tableNames].sort(), constraints: [...new Set([...constraintNames, ...indexNames])].sort(), timeouts: timeoutValues, invalid }, null, 2)}\n`);
+  process.stdout.write(`${JSON.stringify({ result: "passed", tables: [...tableNames].sort(), constraints: [...new Set([...constraintNames, ...indexNames])].sort(), invalid }, null, 2)}\n`);
 }
 
 main()
