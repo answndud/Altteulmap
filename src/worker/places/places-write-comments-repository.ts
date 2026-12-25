@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { comments } from "@/db/schema";
 import type { PlaceCommentInput } from "@/features/places/write-schema";
@@ -17,26 +17,17 @@ export async function createDatabasePlaceComment(
   input: PlaceCommentInput,
   actor: WorkerPublicWriteActor,
 ) {
-  const db = getWorkerDb(env);
-  const placeRow = await getActivePlaceIdentityBySlug(db, slug);
+  // 활성 장소가 있을 때만 저장한다. 먼 DB에서는 왕복이 곧 지연이라 조회와 저장을 한 문장으로 끝낸다.
+  const [createdComment] = await getWorkerDb(env).execute<{ id: string; created_at: string }>(sql`
+    insert into comments (place_id, user_id, visitor_id, body, status)
+    select id, ${actor.user?.id ?? null}::uuid, ${actor.visitorId}::varchar, ${input.body}::text, 'visible'
+    from places
+    where slug = ${slug} and status = 'active'
+    returning id, created_at`);
 
-  if (!placeRow) {
+  if (!createdComment) {
     throw new DomainError("NOT_FOUND", "장소를 찾지 못했습니다.");
   }
-
-  const [createdComment] = await db
-    .insert(comments)
-    .values({
-      placeId: placeRow.id,
-      userId: actor.user?.id ?? null,
-      visitorId: actor.visitorId,
-      body: input.body,
-      status: "visible",
-    })
-    .returning({
-      id: comments.id,
-      createdAt: comments.createdAt,
-    });
 
   return {
     ok: true,
@@ -49,7 +40,7 @@ export async function createDatabasePlaceComment(
         ? toAuthorLabel(actor.user.name, actor.user.email, "나")
         : "익명",
       body: input.body,
-      createdAt: formatDate(createdComment.createdAt),
+      createdAt: formatDate(new Date(createdComment.created_at)),
       canDelete: true,
     },
   };

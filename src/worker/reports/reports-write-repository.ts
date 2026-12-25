@@ -1,6 +1,5 @@
-import { eq } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 
-import { contentReports, places } from "@/db/schema";
 import type { ReportSubmissionInput } from "@/features/reports/schema";
 import { DomainError } from "@/worker/http/api-error";
 import { getWorkerDb, type WorkerDatabaseBindings } from "@/worker/db";
@@ -11,30 +10,17 @@ export async function createDatabaseReportSubmission(
   input: ReportSubmissionInput,
   actor: WorkerPublicWriteActor,
 ) {
-  const db = getWorkerDb(env);
-  const [placeRow] = await db
-    .select({ id: places.id })
-    .from(places)
-    .where(eq(places.slug, input.placeId))
-    .limit(1);
+  // 장소가 있을 때만 저장한다. 먼 DB에서는 왕복이 곧 지연이라 조회와 저장을 한 문장으로 끝낸다.
+  const [createdReport] = await getWorkerDb(env).execute<{ id: string }>(sql`
+    insert into content_reports (reporter_user_id, target_type, target_id, reason_type, detail, status)
+    select ${actor.user?.id ?? null}::uuid, 'place', id, ${input.reasonType}, ${input.detail}, 'open'
+    from places
+    where slug = ${input.placeId}
+    returning id`);
 
-  if (!placeRow) {
+  if (!createdReport) {
     throw new DomainError("NOT_FOUND", "신고할 장소를 찾지 못했습니다.");
   }
-
-  const [createdReport] = await db
-    .insert(contentReports)
-    .values({
-      reporterUserId: actor.user?.id ?? null,
-      targetType: "place",
-      targetId: placeRow.id,
-      reasonType: input.reasonType,
-      detail: input.detail,
-      status: "open",
-    })
-    .returning({
-      id: contentReports.id,
-    });
 
   return {
     ok: true,
