@@ -15,6 +15,7 @@ import type {
 
 export function AdminReportsRoute() {
   const [version, setVersion] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
   const [params] = useSearchParams();
   const statusFilter = params.get("status") ?? "all";
   const page = Math.max(1, Math.floor(Number(params.get("page")) || 1));
@@ -49,6 +50,9 @@ export function AdminReportsRoute() {
 
           return (
             <div className="grid gap-4">
+              {notice ? (
+                <p role="status" className="text-sm text-[var(--altteul-text-secondary)]">{notice}</p>
+              ) : null}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <DataBadge source={data.source} mock={data.mock} />
                 <span className="altteulmap-badge border-[var(--altteul-surface-border)] bg-[var(--altteul-bg-surface)] text-[var(--altteul-text-secondary)]">
@@ -63,7 +67,10 @@ export function AdminReportsRoute() {
                       key={report.id}
                       report={report}
                       disabled={data.mock}
-                      onChanged={() => setVersion((value) => value + 1)}
+                      onChanged={(message) => {
+                        setNotice(message);
+                        setVersion((value) => value + 1);
+                      }}
                     />
                   ))
                 ) : (
@@ -147,7 +154,7 @@ function ReportCard({
 }: {
   report: AdminReport;
   disabled: boolean;
-  onChanged: () => void;
+  onChanged: (message: string) => void;
 }) {
   const [status, setStatus] = useState<AdminReport["status"]>(report.status);
   const [message, setMessage] = useState<string | null>(null);
@@ -166,7 +173,7 @@ function ReportCard({
 
       setStatus(result.item?.status ?? nextStatus);
       setMessage(result.message);
-      onChanged();
+      onChanged(result.message);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "처리하지 못했습니다.");
     }
