@@ -9,23 +9,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
 
+import { readEnvFile } from "./lib/read-env-file.mjs";
+
 const root = process.cwd();
 const rounds = Number(process.env.ROUNDS ?? 6);
 const iterations = Number(process.env.ITERS ?? 8);
 const label = process.env.LABEL ?? "current";
 const baseUrl = "https://altteulmap-staging.altteul-lab.workers.dev";
-
-function readEnvFile(path) {
-  const values = {};
-
-  for (const line of readFileSync(path, "utf8").split("\n")) {
-    const match = line.match(/^([A-Z0-9_]+)=(.*)$/);
-
-    if (match) values[match[1]] = match[2].trim();
-  }
-
-  return values;
-}
 
 const env = readEnvFile(join(root, ".env.vps"));
 const key = (env.VPS_SSH_KEY_PATH ?? "").replace(/^~/, process.env.HOME ?? "");

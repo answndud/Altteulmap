@@ -7,6 +7,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 
+import { readEnvFile } from "./lib/read-env-file.mjs";
+
 const root = process.cwd();
 const sourceDir = process.env.STAGING_SOURCE_DIR ?? root;
 const PROD_HYPERDRIVE_ID = "665ef097dab04039a8e0ae03c6d07829";
@@ -15,18 +17,6 @@ const STAGING_URL = `https://${STAGING_NAME}.altteul-lab.workers.dev`;
 // Cloudflare가 공개한 Turnstile 테스트 키(항상 통과). 운영 키가 아니다.
 const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";
 const TURNSTILE_TEST_SECRET_KEY = "1x0000000000000000000000000000000AA";
-
-function readEnvFile(path) {
-  const values = {};
-
-  for (const line of readFileSync(path, "utf8").split("\n")) {
-    const match = line.match(/^([A-Z0-9_]+)=(.*)$/);
-
-    if (match) values[match[1]] = match[2].trim();
-  }
-
-  return values;
-}
 
 const env = readEnvFile(join(root, ".env.vps"));
 const hyperdriveId = env.STAGING_HYPERDRIVE_ID;
