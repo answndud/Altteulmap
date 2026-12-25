@@ -6,8 +6,8 @@ G 가          old p50=1483 p95=1491 KB=1162 gz=196 | new p50=1919 p95=1925 KB=6
 V 김밥 z11     old p50=941 p95=941 KB=37 gz=4 | new p50=959 p95=959 KB=32 gz=4 n=3 items 34->34 count 34/34 markersEqual=false top100same=false 
 == NOPREV
 z11          old p50=1073 p95=1073 KB=100 gz=18 | new p50=1008 p95=1009 KB=58 gz=11 n=3 items 100->100 count 500/500 markersEqual=false top100same=true
-Command did not complete within its 120s timeout and was moved to the background (ID: b9cappthu). Output is being written to: /tmp/claude-0/-home-user-Altteulmap/12f4a710-1b16-5bed-bb1c-38ed71c06a16/tasks/b9cappthu.output. You will be notified when it completes. If it is still running after 30m in the background, it will be stopped and you will be notified. It is running now: do not start a second copy while it runs. To check interim output, use Read on that file path.
-Session cwd remains /home/user/Altteulmap; directory changes made by the backgrounded command do not apply to subsequent commands.
+Command did not complete within its 120s timeout and was moved to the background (ID: b9cappthu). Output is being written to: scratch/b9cappthu.output. You will be notified when it completes. If it is still running after 30m in the background, it will be stopped and you will be notified. It is running now: do not start a second copy while it runs. To check interim output, use Read on that file path.
+Session cwd remains scratch/Altteulmap; directory changes made by the backgrounded command do not apply to subsequent commands.
 =====
 1
 == preview kept
