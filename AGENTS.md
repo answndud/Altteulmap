@@ -58,7 +58,7 @@
   - Playwright나 브라우저 흐름을 추가할 때는 `e2e-testing`을 참고한다.
   - 디자인/프론트엔드 UI 작업은 `.impeccable.md`를 먼저 확인하고, 필요하면 Impeccable skill(`impeccable`, `audit`, `critique`, `polish`, `typeset`, `layout`, `colorize`, `adapt` 등)을 사용한다.
   - Impeccable CLI 검사는 전역 설치 대신 `npm run design:detect` 또는 `npm run design:detect:json`으로 실행한다.
-  - TypeScript/Next.js 변경은 `typescript-reviewer` 기준으로 자체 점검한다.
+  - TypeScript 변경은 `typescript-reviewer` 기준으로 자체 점검한다.
   - DB 쿼리/인덱스/마이그레이션 변경은 `database-reviewer` 기준으로 자체 점검한다.
 
 ## 로컬 Hook 규칙

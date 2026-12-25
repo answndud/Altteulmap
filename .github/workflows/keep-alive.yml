@@ -1,6 +1,6 @@
 name: Keep Alive
 
-# 저장소 비활동으로 스케줄이 꺼지는 것과 무료 DB의 비활성 일시정지를 막는다.
+# 저장소 비활동으로 스케줄이 꺼지는 것을 막는다.
 # deep health가 DB까지 호출하고, 실패하면 이 workflow가 실패해 GitHub 알림이 온다.
 on:
   schedule:

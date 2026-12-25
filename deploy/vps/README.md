@@ -26,7 +26,7 @@ free -h && df -h && docker stats --no-stream
 ```bash
 ssh <vps>
 mkdir -p ~/altteulmap /opt/backups/altteulmap && cd ~/altteulmap   # 배포 계정은 /opt에 쓸 수 없으므로 홈에 둔다
-# 이 저장소의 deploy/vps/{postgres.yml,backup.sh,grant-app-role.sh}를 복사한다.
+# 이 저장소의 deploy/vps/{postgres.yml,backup.sh,grant-app-role.sh,altteulmap.env.example}를 복사한다.
 cp altteulmap.env.example altteulmap.env && chmod 600 altteulmap.env   # 값을 채운다
 docker compose --env-file altteulmap.env -f postgres.yml up -d postgres
 ```
@@ -125,7 +125,7 @@ Cloudflare 문서의 권장 방식(Access·service token 없이 VPC Service 사�
 
 VPS는 오스트리아에 있다. 같은 대륙(VPS에서 Worker 호출)에서는 지도 조회 0.43~0.63s, Worker 안의 `select 1`은 14ms였다. 엣지에서 먼 곳(미국 서부 경유로 보인 측정 머신)에서는 지도 조회와 상세가 약 1.9s였다(요청당 DB 왕복이 대륙을 건넌다). Worker를 `aws:eu-central-1`에 고정하면 DB 지연은 줄지만 호출자↔Worker 구간이 늘어 전체가 더 느려져(지도 약 5.6s) 고정하지 않고 `placement.mode: smart`만 켰다.
 
-한국 사용자가 목표(지도 p95 1초)를 못 맞추면 선택지는 ① 공개 GET 응답의 엣지 캐시(짧은 `s-maxage`), ② 가까운 리전의 Postgres로 Hyperdrive 대상만 교체(코드 변경 없음)다. 결과는 [ADR 0004](../../docs/adr/0004-request-scoped-db-connection.md)에 기록한다.
+공개 GET 응답의 엣지 캐시는 적용했다. 그래도 목표(한국 지도 p95 1초)를 못 맞추면 남은 선택지는 가까운 리전의 Postgres로 옮기는 것이다(코드 변경 없음). 결과는 [ADR 0004](../../docs/adr/0004-request-scoped-db-connection.md)에 기록한다.
 
 ## 6. staging (쓰기 지연 측정용)
 

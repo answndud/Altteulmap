@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # migration 적용 후 실행한다. Worker가 쓰는 최소 권한 role(altteulmap_app)을 만들고 DML만 허용한다.
-# 사용: ENV_FILE=/opt/altteulmap/altteulmap.env deploy/vps/grant-app-role.sh
+# 사용: ENV_FILE=$HOME/altteulmap/altteulmap.env deploy/vps/grant-app-role.sh
 # APP_ROLE로 role 이름을 바꿀 수 있다(기본 altteulmap_app, staging DB는 altteulmap_staging_app).
 # 호출자가 넘긴 값은 ENV_FILE보다 우선한다. 기본 role이 아니면 POSTGRES_DB와 APP_DB_PASSWORD를 반드시 넘긴다.
 set -Eeuo pipefail
