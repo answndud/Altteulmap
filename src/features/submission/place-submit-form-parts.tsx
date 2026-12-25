@@ -149,7 +149,7 @@ export function PlaceSubmitPreview({
           <div className="flex h-44 items-center justify-center bg-[var(--altteul-bg-subtle)]">
             <div className="w-fit">
               <div
-                className={`${getPlaceMarkerClassName({ isActive: false, isDot: false, tag })} !cursor-default px-2.5`}
+                className={`${getPlaceMarkerClassName({ isActive: false, isDot: false, tag })} !cursor-default`}
               >
                 {place.representativePriceAmount
                   ? tag.text

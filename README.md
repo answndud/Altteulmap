@@ -9,7 +9,7 @@
 ![Status](https://img.shields.io/badge/Status-Live-success)
 
 - 데모: [altteulmap.altteul-lab.workers.dev](https://altteulmap.altteul-lab.workers.dev) · 관리자: [/admin](https://altteulmap.altteul-lab.workers.dev/admin)
-- API: [/api/docs](https://altteulmap.altteul-lab.workers.dev/api/docs) · [OpenAPI 3.1](https://altteulmap.altteul-lab.workers.dev/api/openapi.json) · 문서: [ADR(설계 결정)](docs/adr/README.md) · [운영 지연 측정](docs/06-성능/결과/2026-11-24-한국-측정.md) · [운영 DB 구성](deploy/vps/README.md)
+- API: [/api/docs](https://altteulmap.altteul-lab.workers.dev/api/docs) · [OpenAPI 3.1](https://altteulmap.altteul-lab.workers.dev/api/openapi.json) · 문서: [운영 지연 측정](docs/06-성능/결과/2026-11-24-한국-측정.md) · [2026-12 성능 개선](docs/06-성능/결과/2026-12-25-10배-탐색/README.md) · [운영 DB 구성](deploy/vps/README.md)
 
 행정안전부 `착한가격업소` 공공데이터 1,000곳을 정제해 넣고, 누구나 장소·가격·신고를 제보하면 운영자가 검수해 반영합니다. 혼자 설계·개발·배포·운영하는 백엔드 중심 프로젝트이며, 실제 운영 DB를 직접 운영합니다.
 
@@ -34,15 +34,15 @@ flowchart LR
 
 ## 설계 결정
 
-| 문제 | 선택 | 근거 |
-| --- | --- | --- |
-| 서명 쿠키 세션은 로그아웃·강등 후에도 만료까지 유효 | DB 세션: 쿠키에는 랜덤 토큰, DB에는 SHA-256 해시만 저장, 7일 고정 만료 | [ADR 0001](docs/adr/0001-database-sessions.md) |
-| 익명 쓰기는 쿠키를 버리면 rate limit이 초기화됨 | Postgres 원자 upsert 카운터 + IP 버킷 + 로그인 계정 버킷 | [ADR 0002](docs/adr/0002-rate-limit-in-postgres.md) |
-| 운영자 동시 승인 시 상태·검증 판정 경합 | advisory lock + 조건부 `UPDATE ... RETURNING`, 제보 멱등 키 | [ADR 0003](docs/adr/0003-price-moderation-locking.md) |
-| Workers isolate는 연결을 공유할 수 없음 | 요청 컨텍스트당 연결 1개, timeout, circuit breaker | [ADR 0004](docs/adr/0004-request-scoped-db-connection.md) |
-| 관리자 대기열 페이지네이션 | offset(규모상 충분, 재평가 조건 명시) | [ADR 0005](docs/adr/0005-offset-pagination-for-admin-queue.md) |
-| Supabase를 그만 쓰고 DB를 직접 운영 | VPS Postgres + Tunnel + Workers VPC + Hyperdrive | [ADR 0006](docs/adr/0006-vps-postgres-via-tunnel-and-hyperdrive.md) |
-| 7개 컬럼 부분 문자열 검색 | `ILIKE` + pg_trgm GIN 부분 인덱스 | [ADR 0007](docs/adr/0007-trigram-index-for-search.md) |
+| 문제 | 선택 |
+| --- | --- |
+| 서명 쿠키 세션은 로그아웃·강등 후에도 만료까지 유효 | DB 세션: 쿠키에는 랜덤 토큰, DB에는 SHA-256 해시만 저장, 7일 고정 만료 |
+| 익명 쓰기는 쿠키를 버리면 rate limit이 초기화됨 | Postgres 원자 upsert 카운터 + IP 버킷 + 로그인 계정 버킷 |
+| 운영자 동시 승인 시 상태·검증 판정 경합 | advisory lock + 조건부 `UPDATE ... RETURNING`, 제보 멱등 키 |
+| Workers isolate는 연결을 공유할 수 없음 | 요청 컨텍스트당 연결 1개, timeout, circuit breaker(연속 3회 실패 시 1.5초) |
+| 관리자 대기열 페이지네이션 | offset(규모상 충분, 재평가 조건 명시) |
+| Supabase를 그만 쓰고 DB를 직접 운영 | VPS Postgres + Tunnel + Workers VPC + Hyperdrive |
+| 7개 컬럼 부분 문자열 검색 | `ILIKE` + pg_trgm GIN 부분 인덱스 |
 
 모든 실패 응답은 `{ ok:false, message, error:{ code, details? }, requestId }` 하나로 통일했고, OpenAPI 문서는 등록된 라우트를 그대로 읽어 만들며 요청 본문은 서버가 검증에 쓰는 zod 스키마에서 생성합니다. 문서에 빠진 라우트가 있으면 테스트가 실패합니다(`src/worker/http/openapi.ts`).
 
@@ -55,11 +55,27 @@ DB를 오스트리아 VPS로 옮기자 한국 기준 장소 상세가 1.6초가 
 | 장소 상세 | 1,632ms | 618ms | 쿼리 5개 → 상관 서브쿼리 JSON 집계 1개 |
 | 지도 zoom 15 | 1,144ms | 652ms | 건수+행 2개 → `count(*) over ()` 1개 |
 | 지도 zoom 11 (캐시 미스) | 1,727ms | 1,177ms | 행 500건 → SQL 클러스터 격자 집계, 응답 442KB → 139KB |
-| 지도 첫 화면 (캐시 적중·stale) | - | 약 200ms(브라우저) | 익명 GET 엣지 캐시: 지도 60초 신선 + 180초 stale-while-revalidate, 상세 20초 |
+| 지도 첫 화면 (캐시 적중·stale) | - | 약 200ms(브라우저) | 익명 GET 엣지 캐시: 지도 60초 신선 + 180초 stale-while-revalidate, 상세 20초(2026-12에 180초 stale 추가) |
 | 가격 제보 POST (staging, 운영과 같은 경로) | 2,064ms | 1,677ms | 요청 하나가 DB 연결 3개·구문 8개를 쓰던 것을 연결 1개·구문 4개로 |
 | 로그인 POST (staging) | 1,816ms | 1,385ms | 요청당 연결 재사용, 타입 조회 쿼리 제거 |
 
 zoom 11의 진짜 캐시 미스는 k6 운영 측정에서 p95 915ms(2 VU)지만 브라우저 측정에서는 1초에 걸립니다. stale-while-revalidate로 사용자가 미스를 겪는 비율은 36회 측정에서 약 22%에서 5.6%로 줄였습니다. 측정 환경·표본·남은 병목은 [운영 지연 측정](docs/06-성능/결과/2026-11-24-한국-측정.md)에 있습니다. [k6 부하 측정](docs/06-성능/결과/2026-11-24-부하-측정.md)에서는 요청 하나가 DB 연결을 3번 여는 문제를 찾아 연결 1개로 줄였고, 로컬에서 40 req/s 부하의 실패율이 81%에서 0%가 됐습니다. 운영과 같은 경로의 별도 staging(분리된 DB)에서 잰 한국 기준 쓰기·로그인 지연은 가격 제보 p50 1.96초 → 1.55초, 로그인 1.69초 → 1.29초입니다(운영 DB에는 쓰기를 보내지 않았습니다).
+
+### 동시 요청·큰 계정·응답 크기 (2026-12)
+
+동시 요청, 저장한 장소가 많은 계정, 끊긴 연결까지 넣어 다시 재고 다섯 가지를 고쳤습니다. 표의 수치는 **운영이 아니라 로컬에서 잰 값**이며, "모의 지연"은 DB 앞에 왕복 180ms를 더한 조건입니다.
+
+| 문제 | 개선 전 | 개선 후 | 한 일 | 측정 조건 |
+| --- | --- | --- | --- | --- |
+| [동시에 누른 좋아요 실패](docs/06-성능/결과/2026-12-25-10배-탐색/reactions.md) | 150건 중 138건 실패 | 0건 | 여러 왕복에 걸치던 행 잠금 → 저장과 개수 증감을 CTE 한 문장으로 | 한 장소에 50명 동시, 3회 합계, 모의 지연 |
+| [입력 오류에 열리는 DB 차단기](docs/06-성능/결과/2026-12-25-10배-탐색/db-breaker.md) | 503이 60초 지속 | 0초 | 오류 메시지 대신 오류 코드로 판정, 3회 연속 실패 시 1.5초만 차단 | 재현 1회 |
+| [저장한 장소의 N+1 요청](docs/06-성능/결과/2026-12-25-10배-탐색/bookmarks.md) | 첫 목록 24.1초 | 1.89초 | 북마크마다 요청 → 페이지당 1번, keyset 커서 | 북마크 100개, 브라우저, 모의 지연 |
+| [지도 이동·검색마다 DB 대기](docs/06-성능/결과/2026-12-25-10배-탐색/map-snapshot.md) | 서버 처리 p50 946ms | 1.3ms | 활성 장소를 Worker 메모리에 두고 응답, 5,000곳을 넘으면 SQL | 장소 1,000곳, 메모리에 있을 때, 모의 지연 |
+| [크기 제한이 없던 장소 상세](docs/06-성능/결과/2026-12-25-10배-탐색/place-detail.md) | 응답 6.7MB | 14KB | 이력 20건·코멘트 50건 상한, 익명 응답에 stale-while-revalidate | 이력·코멘트 각 2만 개인 합성 장소 |
+
+운영에서 잰 것은 지도뿐입니다. 배포 직후 전체 응답은 SQL 0.86초(1회), 메모리·사본 중앙값 0.33초(8회)였습니다. 대신 다른 사람의 변경이 검색에는 최대 60초, 지도에는 최대 240초 늦게 보일 수 있습니다. 일반 장소의 상세 응답은 빨라지지 않았습니다(921ms로 같음). 효과가 없어 적용하지 않은 시도와 측정 환경은 [탐색 기록](docs/06-성능/결과/2026-12-25-10배-탐색/README.md)에 있습니다.
+
+### 코드 감사
 
 전체 파일을 읽는 코드 감사로 찾은 버그의 원인과 전후 결과는 [심각 버그 수정](docs/06-성능/결과/2026-12-25-심각-버그-수정.md), [1차 버그 수정](docs/06-성능/결과/2026-12-25-1차-버그-수정.md), [2차 버그 수정](docs/06-성능/결과/2026-12-25-2차-버그-수정.md)에 있습니다. 쓰지 않는 코드를 근거를 확인하며 지운 과정은 [불필요한 코드 정리](docs/06-성능/결과/2026-12-25-불필요한-코드-정리.md)에 있습니다. 1차 수정에는 운영 왕복 지연을 넣어 다시 잰 동시 승인 시험이 있습니다.
 
@@ -67,9 +83,9 @@ zoom 11의 진짜 캐시 미스는 k6 운영 측정에서 p95 915ms(2 VU)지만 
 
 | 단계 | 내용 | 명령 |
 | --- | --- | --- |
-| unit 125개 | 순수 도메인 규칙, HTTP·rate limit 계약 | `npm run verify` (lint + typecheck + unit) |
-| integration 113개 | 실제 Postgres: 권한 경계, 실패 경로, 가격 제보 생명주기·동시 승인, rate limit 우회, SQL 클러스터 = JS 클러스터 | `npm run test:integration:local` |
-| E2E 67개 | Playwright 데스크톱 Chromium, 실제 DB와 mock 모드 | `npm run test:e2e:full` |
+| unit 132개 | 순수 도메인 규칙, HTTP·rate limit 계약 | `npm run verify` (lint + typecheck + unit) |
+| integration 118개 | 실제 Postgres: 권한 경계, 실패 경로, 가격 제보 생명주기·동시 승인, rate limit 우회, SQL 클러스터 = JS 클러스터 | `npm run test:integration:local` |
+| E2E 71개 | Playwright 데스크톱 Chromium, 실제 DB와 mock 모드 | `npm run test:e2e:full` |
 | 운영 smoke | 6시간마다 운영 URL에 관리자 로그인·세션 폐기까지 확인, 12시간마다 deep health | `npm run smoke:remote` |
 | 품질 게이트 | dead code, CSP inline style 목록, 문서 링크·경로 검사 | `npm run verify:quality` |
 

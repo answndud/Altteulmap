@@ -179,6 +179,8 @@ body {
   box-sizing: border-box;
   width: 100%;
   height: 32px;
+  /* 네이버 지도는 마커를 글자 폭으로 줄이므로 여백을 여기서 준다. 테두리까지 합쳐 TAG_PADDING(20px)과 같다. */
+  padding: 0 9px;
   border: 1px solid var(--altteul-marker-border);
   background: var(--altteul-bg-surface);
   color: var(--altteul-text-strong);
