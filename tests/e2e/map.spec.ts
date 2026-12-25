@@ -375,7 +375,11 @@ test("B80: 시트를 연 채 다른 장소를 고르면 그 장소의 좋아요�
 
   await page.getByTestId("search-scope-global").check({ force: true });
   await page.getByTestId("place-search-input").fill("김");
+  // 새 결과가 오면 선택이 해제되므로 검색 응답이 반영된 뒤에 고른다.
+  const searched = page.waitForResponse((item) => item.url().includes("query="));
   await page.getByTestId("place-search-submit").click();
+  await searched;
+  await expect(page.getByText("...곳")).toHaveCount(0);
 
   const sheet = page.getByTestId("place-detail-sheet");
   const like = sheet.getByTestId("reaction-like-button");
