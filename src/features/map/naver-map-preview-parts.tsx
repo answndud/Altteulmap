@@ -10,8 +10,8 @@ import {
   getPlaceMarkerClassName,
 } from "@/features/map/naver-map-marker-visuals";
 import {
-  getLocalFallbackTiles,
   LOCAL_FALLBACK_TILE_SIZE,
+  type TilePoint,
 } from "@/features/map/naver-map-local-tiles";
 import type { PlacePreviewRecord } from "@/features/places/types";
 
@@ -22,41 +22,37 @@ export type PreviewMarkerDisplayItem = {
   zIndex: number;
 };
 
-export function LocalFallbackTileLayer({
-  center,
-  zoom,
+/** 로컬에서는 네이버 지도를 쓸 수 없어 배경 지도 대신 격자를 그린다. 끌기와 확대가 보이도록 지도 좌표에 맞춰 움직인다. */
+export function LocalFallbackGrid({
+  centerTilePoint,
   viewportSize,
 }: {
-  center: { latitude: number; longitude: number };
-  zoom: number;
+  centerTilePoint: TilePoint;
   viewportSize: { width: number; height: number };
 }) {
-  const tiles = getLocalFallbackTiles(center, zoom);
-  const viewBoxWidth = Math.max(1, viewportSize.width);
-  const viewBoxHeight = Math.max(1, viewportSize.height);
+  const cell = LOCAL_FALLBACK_TILE_SIZE / 2;
 
   return (
-    <div className="absolute inset-0 overflow-hidden bg-[var(--altteul-bg-surface)]">
-      <svg
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full select-none"
-        preserveAspectRatio="none"
-        viewBox={`0 0 ${viewBoxWidth} ${viewBoxHeight}`}
+    <svg
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 h-full w-full"
+    >
+      <pattern
+        id="local-fallback-grid"
+        height={cell}
+        patternUnits="userSpaceOnUse"
+        width={cell}
+        x={viewportSize.width / 2 - (centerTilePoint.x % 1) * LOCAL_FALLBACK_TILE_SIZE}
+        y={viewportSize.height / 2 - (centerTilePoint.y % 1) * LOCAL_FALLBACK_TILE_SIZE}
       >
-        {tiles.map((tile) => (
-          <image
-            key={tile.key}
-            href={tile.url}
-            height={LOCAL_FALLBACK_TILE_SIZE}
-            preserveAspectRatio="none"
-            width={LOCAL_FALLBACK_TILE_SIZE}
-            x={tile.left}
-            y={tile.top}
-          />
-        ))}
-      </svg>
-      <div className="pointer-events-none absolute inset-0 bg-white/10" />
-    </div>
+        <path
+          className="stroke-[var(--altteul-surface-border-strong)]"
+          d={`M${cell} 0H0V${cell}`}
+          fill="none"
+        />
+      </pattern>
+      <rect fill="url(#local-fallback-grid)" height="100%" width="100%" />
+    </svg>
   );
 }
 

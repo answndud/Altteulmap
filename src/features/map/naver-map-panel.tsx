@@ -285,7 +285,7 @@ function NaverMapPanelContent({
 
   const statusMessage =
     shouldUseLocalTileFallback
-      ? "로컬 서버에서는 지도 타일 미리보기로 표시합니다."
+      ? "로컬 서버에서는 배경 지도 없이 장소만 표시합니다."
       : status === "missing-key"
       ? "지도 설정이 아직 준비되지 않아 임시 미리보기로 표시합니다."
       : status === "error"
