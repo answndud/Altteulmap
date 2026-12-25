@@ -112,6 +112,12 @@ export const apiOperationDocs: Record<string, ApiOperationDoc> = {
     notes: PUBLIC_WRITE_NOTE,
   },
   "GET /api/bookmarks": { summary: "내 북마크 목록", tag: "북마크", access: "user" },
+  "GET /api/bookmarks/places": {
+    summary: "내 북마크 목록 화면용 장소 페이지(keyset 페이지네이션)",
+    tag: "북마크",
+    access: "user",
+    notes: "query: limit(1~100, 기본 50), cursor(직전 응답의 nextCursor). 저장한 순서대로이며 비활성 장소는 빠진다.",
+  },
   "PUT /api/bookmarks/:id": {
     summary: "북마크 설정·해제",
     tag: "북마크",

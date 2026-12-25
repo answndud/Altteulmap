@@ -1,6 +1,9 @@
 import type { Hono } from "hono";
 
-import { bookmarkToggleSchema } from "@/features/bookmarks/schema";
+import {
+  bookmarkPageQuerySchema,
+  bookmarkToggleSchema,
+} from "@/features/bookmarks/schema";
 import { getSessionFromRequest } from "@/worker/auth/session";
 import { type WorkerDatabaseBindings } from "@/worker/db";
 import { DomainError } from "@/worker/http/api-error";
@@ -45,6 +48,35 @@ export function registerBookmarkRoutes(
         count: result.items.length,
         source: result.source,
         userLabel: user.name || user.email,
+        mock: result.mock,
+      },
+      200,
+      dependencies.noStoreHeaders,
+    );
+  });
+
+  app.get("/api/bookmarks/places", async (c) => {
+    const user = await requireUser(c.req.raw, c.env);
+    const parsed = bookmarkPageQuerySchema.safeParse(c.req.query());
+
+    if (!parsed.success) {
+      throw new DomainError(
+        "VALIDATION_FAILED",
+        "목록 조회 조건을 확인해 주세요.",
+        parsed.error.flatten(),
+      );
+    }
+
+    const result = await getBookmarkService(c.env).listPlaces(user, parsed.data);
+
+    return c.json(
+      {
+        items: result.items.map((item) => ({
+          bookmarkCreatedAt: dependencies.formatDate(item.createdAt),
+          place: item.place,
+        })),
+        nextCursor: result.nextCursor,
+        source: result.source,
         mock: result.mock,
       },
       200,
