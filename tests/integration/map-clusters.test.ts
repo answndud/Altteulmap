@@ -179,3 +179,18 @@ test("검색어나 영역이 없는 요청도 목록은 상한까지만 보내�
     }
   });
 });
+
+test("추천 후보는 가격순 상위 100곳 밖의 좋아요 많은 장소도 포함한다", async () => {
+  await withWorkerDatabaseConnection(workerEnv, async () => {
+    const result = await listDatabaseMapPlaces(workerEnv, {
+      bounds: crowded,
+      zoom: 11,
+      skipCache: true,
+    });
+
+    assert.equal(result.count, 102);
+    assert.ok(!result.items.some((item) => item.id === `${fixtureSlug}-101`));
+    assert.equal(result.trendingPlaces?.[0]?.id, `${fixtureSlug}-101`);
+    assert.equal(result.trendingPlaces?.length, 6);
+  });
+});

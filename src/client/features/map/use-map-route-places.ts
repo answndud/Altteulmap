@@ -31,6 +31,7 @@ type MapPlacesResponse = {
     searchScope: PlaceSearchScope;
   };
   items: PlacePreviewRecord[];
+  trendingPlaces?: PlacePreviewRecord[];
   mapMarkers: PlaceMapMarkerRecord[];
   markerMode: PlaceMapMarkerMode;
   mapMarkerCount: number;
@@ -383,6 +384,9 @@ export function useMapRoutePlaces({
           data: {
             ...current.data,
             items: current.data.items.map((place) =>
+              place.id === placeId ? updatePlace(place) : place,
+            ),
+            trendingPlaces: current.data.trendingPlaces?.map((place) =>
               place.id === placeId ? updatePlace(place) : place,
             ),
           },

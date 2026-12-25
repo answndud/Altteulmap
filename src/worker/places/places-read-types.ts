@@ -46,6 +46,8 @@ export type DatabasePlaceRow = {
 };
 
 export type WorkerMapPlacesResult = {
+  /** 목록이 잘렸을 때 전체에서 고른 추천 후보. 없으면 items에서 고른다. */
+  trendingPlaces?: PlacePreviewRecord[];
   items: PlacePreviewRecord[];
   mapMarkers: Array<PlaceMapPlaceMarkerRecord | PlaceMapClusterMarkerRecord>;
   markerMode: "place" | "cluster";

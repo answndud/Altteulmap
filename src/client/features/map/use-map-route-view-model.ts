@@ -19,6 +19,7 @@ type MapPlacesResponse = {
   bounds: PlaceBounds | null;
   count: number;
   items: PlacePreviewRecord[];
+  trendingPlaces?: PlacePreviewRecord[];
   mapMarkers: PlaceMapMarkerRecord[];
   markerMode: PlaceMapMarkerMode;
   returnedCount: number;
@@ -51,8 +52,11 @@ export function useMapRouteViewModel({
     return mergeSelectedPlaceIntoList(places, selectedPlace);
   }, [places, selectedPlace]);
   const trendingPlaces = useMemo(() => {
-    return deriveTrendingPlaces(displayedPlaces, query);
-  }, [displayedPlaces, query]);
+    return deriveTrendingPlaces(
+      state.data?.trendingPlaces ?? displayedPlaces,
+      query,
+    );
+  }, [displayedPlaces, query, state.data?.trendingPlaces]);
   const totalPlaceCount = state.data?.count ?? 0;
   const visiblePlaceCount =
     state.data?.returnedCount ?? 0;
