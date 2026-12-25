@@ -7,6 +7,7 @@ import type { PlaceComment } from "@/features/places/types";
 type PlaceCommentsSectionProps = {
   placeId: string;
   initialComments: PlaceComment[];
+  initialNextCursor?: string | null;
 };
 
 type CommentActionResponse = {
@@ -20,6 +21,7 @@ type CommentActionResponse = {
 export function PlaceCommentsSection({
   placeId,
   initialComments,
+  initialNextCursor = null,
 }: PlaceCommentsSectionProps) {
   const [comments, setComments] = useState(initialComments);
   const [body, setBody] = useState("");
@@ -28,6 +30,42 @@ export function PlaceCommentsSection({
   const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [isPending, startTransition] = useTransition();
+  const [nextCursor, setNextCursor] = useState(initialNextCursor);
+  const [more, setMore] = useState<{ loading: boolean; error: string | null }>({
+    loading: false,
+    error: null,
+  });
+
+  const loadMore = async () => {
+    if (!nextCursor || more.loading) {
+      return;
+    }
+
+    setMore({ loading: true, error: null });
+
+    try {
+      const response = await fetch(
+        `/api/places/${encodeURIComponent(placeId)}/comments?${new URLSearchParams({ cursor: nextCursor })}`,
+        { cache: "no-store" },
+      );
+
+      if (!response.ok) {
+        throw new Error();
+      }
+
+      const page = (await response.json()) as { items: PlaceComment[]; nextCursor: string | null };
+
+      setComments((currentComments) => {
+        const seen = new Set(currentComments.map((comment) => comment.id));
+
+        return [...currentComments, ...page.items.filter((comment) => !seen.has(comment.id))];
+      });
+      setNextCursor(page.nextCursor);
+      setMore({ loading: false, error: null });
+    } catch {
+      setMore({ loading: false, error: "다음 코멘트를 불러오지 못했습니다." });
+    }
+  };
 
   const handleSubmit = () => {
     startTransition(async () => {
@@ -163,11 +201,30 @@ export function PlaceCommentsSection({
             </div>
           ))}
         </div>
-      ) : (
+      ) : nextCursor ? null : (
         <div className="mt-4 rounded-[1rem] border border-dashed border-stone-300 bg-white px-4 py-5 text-sm text-stone-500">
           아직 등록된 코멘트가 없습니다.
         </div>
       )}
+
+      {nextCursor ? (
+        <div className="mt-4 flex flex-col items-center gap-3">
+          {more.error ? (
+            <p role="alert" className="w-full border border-[var(--altteul-warning-border)] bg-[var(--altteul-warning-soft)] p-4 text-sm text-[var(--altteul-warning-text)]">
+              {more.error}
+            </p>
+          ) : null}
+          <button
+            type="button"
+            onClick={loadMore}
+            disabled={more.loading}
+            data-testid="comments-more"
+            className="altteulmap-button px-5 py-3 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {more.loading ? "불러오는 중..." : more.error ? "다시 시도" : "더 보기"}
+          </button>
+        </div>
+      ) : null}
     </section>
   );
 }

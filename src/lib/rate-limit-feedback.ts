@@ -1,5 +1,3 @@
-"use client";
-
 type RateLimitFeedbackOptions = {
   response: Response;
   message?: string | null;
