@@ -1,0 +1,65 @@
+CREATE INDEX comments_place_status_idx ON public.comments USING btree (place_id, status)
+CREATE INDEX price_reports_place_label_amount_idx ON public.price_reports USING btree (place_id, normalized_label, amount)
+CREATE INDEX visit_activity_date_actor_idx ON public.visit_activity USING btree (visit_date, actor_key)
+insert into visit_activity(actor p50 ms 153.911
+insert into price_reports(place_ p50 ms 126.957
+insert into comments(place_id,vi p50 ms 82.799
+insert into content_reports(targ p50 ms 48.795
+update places set like_count=lik p50 ms 330.112
+update places set name=name||'x' p50 ms 393.359
+Timing is on.
+CREATE INDEX
+Time: 1555.779 ms (00:01.556)
+CREATE INDEX
+Time: 73.173 ms
+CREATE INDEX
+Time: 44.778 ms
+CREATE INDEX
+Time: 246.174 ms
+CREATE INDEX
+Time: 154.720 ms
+VACUUM
+Time: 256.731 ms
+VACUUM
+Time: 127.578 ms
+VACUUM
+Time: 65.817 ms
+VACUUM
+Time: 284.799 ms
+VACUUM
+Time: 161.636 ms
+     relname     | pg_size_pretty 
+-----------------+----------------
+ x_comments      | 8744 kB
+ x_creports      | 2448 kB
+ x_preports      | 19 MB
+ x_users_created | 4408 kB
+ x_visit_cov     | 111 MB
+(5 rows)
+
+Time: 0.727 ms
+stats.users                        p50=   27.79ms p95=   36.26 n=5 rows=1 buf=2469 idx=['SEQ:users'] disksortKB=[] jit=False
+stats.recent                       p50=    0.08ms p95=    0.09 n=5 rows=5 buf=7 idx=['x_users_created'] disksortKB=[] jit=False
+stats.sessions                     p50=   23.55ms p95=   25.79 n=5 rows=1 buf=4616 idx=['SEQ:auth_sessions'] disksortKB=[] jit=False
+stats.visits                       p50=  122.24ms p95=  179.32 n=5 rows=1 buf=3870 idx=['x_visit_cov'] disksortKB=[4680] jit=False
+stats.returning                    p50=   97.26ms p95=  106.66 n=5 rows=1 buf=3875 idx=['visit_activity_date_actor_idx'] disksortKB=[4592] jit=False
+stats.shares                       p50=    5.40ms p95=    6.76 n=5 rows=2 buf=3940 idx=['visit_activity_date_ref_idx'] disksortKB=[] jit=False
+stats.prices                       p50=    8.64ms p95=   18.55 n=5 rows=1 buf=6165 idx=['price_reports_created_at_idx'] disksortKB=[] jit=False
+NEW.stats.visits+returning merged  p50=  134.57ms p95=  138.72 n=5 rows=1 buf=3870 idx=['x_visit_cov'] disksortKB=[4912] jit=False
+reports.all                        p50=   54.82ms p95=   59.89 n=5 rows=16666 buf=7677 idx=['SEQ:content_reports', 'SEQ:places'] disksortKB=[] jit=False
+NEW.reports.p1                     p50=    0.44ms p95=    0.58 n=5 rows=50 buf=253 idx=['places_pkey', 'x_creports'] disksortKB=[] jit=False
+NEW.reports.p1 open                p50=    0.55ms p95=    0.74 n=5 rows=50 buf=404 idx=['places_pkey', 'x_creports'] disksortKB=[] jit=False
+NEW.reports.counts                 p50=    4.83ms p95=    5.21 n=5 rows=4 buf=667 idx=['SEQ:content_reports'] disksortKB=[] jit=False
+detail.hot.history                 p50=   48.82ms p95=   51.08 n=5 rows=1 buf=435 idx=['price_reports_place_label_amount_idx'] disksortKB=[] jit=False
+detail.hot.comments                p50=   97.94ms p95=  106.04 n=5 rows=1 buf=3054 idx=['SEQ:users', 'comments_place_status_idx'] disksortKB=[] jit=False
+NEW.detail.hot.history limit20     p50=    0.32ms p95=    0.35 n=5 rows=1 buf=24 idx=['x_preports'] disksortKB=[] jit=False
+NEW.detail.hot.comments limit50    p50=    0.65ms p95=    0.77 n=5 rows=1 buf=169 idx=['users_pkey', 'x_comments'] disksortKB=[] jit=False
+NEW.detail.hot.comments count      p50=    2.41ms p95=    2.74 n=5 rows=1 buf=21 idx=['comments_place_status_idx'] disksortKB=[] jit=False
+insert into visit_activity(actor p50 ms 193.185
+insert into price_reports(place_ p50 ms 117.064
+insert into comments(place_id,vi p50 ms 99.776
+insert into content_reports(targ p50 ms 40.389
+update places set like_count=lik p50 ms 275.157
+update places set name=name||'x' p50 ms 311.477
+
+[exited with code 0]

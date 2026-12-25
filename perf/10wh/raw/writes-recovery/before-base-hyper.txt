@@ -1,0 +1,18 @@
+{"k":"reaction_like_hot","dbn":"base_wr","mode":"hyper","n":8,"p50":2751.8,"p95":2756,"conns":1,"flights":18,"stmts":8}
+{"k":"reaction_like_normal","dbn":"base_wr","mode":"hyper","n":8,"p50":2746,"p95":2746.7,"conns":1,"flights":18,"stmts":8}
+{"k":"reaction_loggedin","dbn":"base_wr","mode":"hyper","n":8,"p50":3106.5,"p95":3115,"conns":1,"flights":20,"stmts":9}
+{"k":"comment_create","dbn":"base_wr","mode":"hyper","n":8,"p50":1812.2,"p95":2178.7,"conns":1,"flights":10,"stmts":3}
+{"k":"comment_delete","dbn":"base_wr","mode":"hyper","n":8,"p50":1287.5,"p95":1290.1,"conns":1,"flights":10,"stmts":3}
+{"k":"price_report","dbn":"base_wr","mode":"hyper","n":8,"p50":2749.7,"p95":2756.8,"conns":1,"flights":12,"stmts":4}
+{"k":"place_submit","dbn":"base_wr","mode":"hyper","n":8,"p50":3115.7,"p95":3139.3,"conns":1,"flights":20,"stmts":9}
+{"k":"content_report","dbn":"base_wr","mode":"hyper","n":8,"p50":1295.2,"p95":1310.8,"conns":1,"flights":10,"stmts":3}
+bookmark_toggle ERR Error: PUT/api/bookmarks/goodprice-1001503{"ok":false,"message":"장소 저장 처리에 실패했습니다.","error":{"code":"DATABASE_UNAVAILABLE","message":"장소 저장 처리에 실패했습니다."},"requestId":"2c8c9af9-2e00-4f80-8137-4a49dc2aff40"}
+{"k":"login","dbn":"base_wr","mode":"hyper","n":8,"p50":1329.4,"p95":1345,"conns":1,"flights":10,"stmts":3}
+{"k":"signup","dbn":"base_wr","mode":"hyper","n":8,"p50":2061.9,"p95":2135.6,"conns":1,"flights":14,"stmts":6}
+{"k":"logout","dbn":"base_wr","mode":"hyper","n":8,"p50":558.2,"p95":560.2,"conns":1,"flights":6,"stmts":1}
+{"k":"admin_price_approve_hot","dbn":"base_wr","mode":"hyper","n":8,"p50":6379.9,"p95":6393,"conns":1,"flights":38,"stmts":18}
+{"k":"admin_price_approve_new","dbn":"base_wr","mode":"hyper","n":8,"p50":6012.6,"p95":6015.5,"conns":1,"flights":36,"stmts":17}
+{"k":"admin_price_reject","dbn":"base_wr","mode":"hyper","n":8,"p50":2377.4,"p95":2385.4,"conns":1,"flights":16,"stmts":7}
+{"k":"admin_place_approve","dbn":"base_wr","mode":"hyper","n":8,"p50":4556,"p95":4570.3,"conns":1,"flights":28,"stmts":13}
+{"k":"admin_report_resolve","dbn":"base_wr","mode":"hyper","n":8,"p50":2014.1,"p95":2015.8,"conns":1,"flights":14,"stmts":6}
+{"k":"visit","dbn":"base_wr","mode":"hyper","n":8,"p50":558.4,"p95":559.5,"conns":1,"flights":6,"stmts":1}

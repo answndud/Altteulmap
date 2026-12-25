@@ -1,0 +1,9 @@
+base_wk 서울 200 count 502 items 502 markers 88 KB 787 gzipKB 97 dbKB/req 297 p50 1206.2 p95 1255.4
+base_wk 미용 200 count 126 items 126 markers 83 KB 213 gzipKB 25 dbKB/req 75 p50 995.1 p95 1000.3
+base_wk 김밥 200 count 55 items 55 markers 40 KB 94 gzipKB 12 dbKB/req 33 p50 977.7 p95 990.1
+huge_wk 서울 200 count 48814 items 2000 markers 179 KB 2939 gzipKB 367 dbKB/req 1205 p50 2576.6 p95 2654.7
+huge_wk 미용 200 count 12501 items 2000 markers 552 KB 3182 gzipKB 286 dbKB/req 1193 p50 2736.7 p95 2950
+base_wk 서울 200 count 502 items 100 markers 88 KB 482 gzipKB 60 dbKB/req 570 p50 1462.7 p95 1495.6
+base_wk 미용 200 count 126 items 100 markers 83 KB 193 gzipKB 22 dbKB/req 224 p50 1140.8 p95 1152.5
+base_wk 김밥 200 count 55 items 55 markers 40 KB 94 gzipKB 12 dbKB/req 108 p50 1034.2 p95 1043.2
+huge_wk 서울 200 count 48814 items 100 markers 259 KB 1060 gzipKB 90 dbKB/req 1267 p50 2497.2 p95 2561.1

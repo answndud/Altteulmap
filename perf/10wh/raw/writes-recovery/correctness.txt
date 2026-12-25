@@ -1,0 +1,2 @@
+ops 1000 errors 0 [{"like_count":4,"dislike_count":0,"l":4,"d":0}]
+limit=2 → [ false, false, true, true ]

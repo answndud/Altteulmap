@@ -1,0 +1,12 @@
+{"label":"before","flow":"bookmarks25 offline midway","api":{"200":27},"offline":"저장한 장소  저장한 장소  현재 로그인한 계정 기준으로 저장한 장소입니다.  저장일 2026-12-25  또또분식 30846  한식  전북특별자치도 전주시  대표 가격  2,779원  떡볶이  저장됨 상세 보기 지","after6sOnline":"저장한 장소  저장한 장소  현재 로그인한 계정 기준으로 저장한 장소입니다.  저장일 2026-12-25  또또분식 30846  한식  전북특별자치도 전주시  대표 가격  2,779원  떡볶이  저장됨 상세 보기 지","cards":25}
+{"label":"before","flow":"map pan offline","cardsWhileOffline":100,"msg":1,"reqsAfterOnline":["net::ERR_INTERNET_DISCONNECTED"],"staleMsgAfter5sOnline":1}
+{"label":"before","offlineAtMs":1000,"api":{"200":1,"net::ERR_INTERNET_DISCONNECTED":25},"cards":0,"text":"장소 Failed to fetch"}
+{"label":"before","offlineAtMs":1500,"api":{"200":26},"cards":25,"text":"장소  현재 로그인한 계정 기준으로 저장한 장소입니다.  저장일 2026-12-25  "}
+{"label":"before","offlineAtMs":2000,"api":{"200":26},"cards":25,"text":"장소  현재 로그인한 계정 기준으로 저장한 장소입니다.  저장일 2026-12-25  "}
+{"label":"before","offlineAtMs":2500,"api":{"200":26},"cards":25,"text":"장소  현재 로그인한 계정 기준으로 저장한 장소입니다.  저장일 2026-12-25  "}
+{"label":"before","offlineAtMs":3000,"api":{"200":26},"cards":25,"text":"장소  현재 로그인한 계정 기준으로 저장한 장소입니다.  저장일 2026-12-25  "}
+{"label":"after","offlineAtMs":1000,"api":{"200":1},"cards":25,"text":"장소  현재 로그인한 계정 기준으로 저장한 장소입니다.  저장일 2026-12-25  "}
+{"label":"after","offlineAtMs":1500,"api":{"200":1},"cards":25,"text":"장소  현재 로그인한 계정 기준으로 저장한 장소입니다.  저장일 2026-12-25  "}
+{"label":"after","offlineAtMs":2000,"api":{"200":1},"cards":25,"text":"장소  현재 로그인한 계정 기준으로 저장한 장소입니다.  저장일 2026-12-25  "}
+{"label":"after","offlineAtMs":2500,"api":{"200":1},"cards":25,"text":"장소  현재 로그인한 계정 기준으로 저장한 장소입니다.  저장일 2026-12-25  "}
+{"label":"after","offlineAtMs":3000,"api":{"200":1},"cards":25,"text":"장소  현재 로그인한 계정 기준으로 저장한 장소입니다.  저장일 2026-12-25  "}

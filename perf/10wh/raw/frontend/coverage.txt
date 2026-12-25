@@ -1,0 +1,14 @@
+/ index-BItwdEJK.js total 487897 used 139094 29%
+/ naver-map-panel-3qYf1fnS.js total 27883 used 12794 46%
+/ css 50401 used 40281
+/place/load-2 index-BItwdEJK.js total 487897 used 129738 27%
+/place/load-2 naver-map-panel-3qYf1fnS.js total 27883 used 11708 42%
+/place/load-2 css 50401 used 38597
+/login index-BItwdEJK.js total 487897 used 104889 21%
+/login css 50401 used 36439
+/submit index-BItwdEJK.js total 487897 used 111435 23%
+/submit css 50401 used 36439
+/bookmarks index-BItwdEJK.js total 487897 used 100552 21%
+/bookmarks css 50401 used 36345
+/admin index-BItwdEJK.js total 487897 used 103049 21%
+/admin css 50401 used 36630

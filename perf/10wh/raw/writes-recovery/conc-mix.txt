@@ -1,0 +1,17 @@
+## before
+{"kind":"mix","dbn":"base_wr","mode":"hyper","writers":10,"status":{"reaction:200":4,"comments:200":5,"reaction:500":1},"okPerSec":1.4,"p50":2777,"p95":6612,"victimCommentP50":1326,"victimCommentMax":1327}
+{"kind":"mix","dbn":"base_wr","mode":"hyper","writers":40,"status":{"reaction:500":16,"comments:200":20,"reaction:200":4},"okPerSec":3.6,"p50":2828,"p95":6070,"victimCommentP50":1384,"victimCommentMax":1393}
+## one statement, stock driver
+{"kind":"mix","dbn":"base_wr","mode":"hyper","writers":10,"status":{"reaction:200":5,"comments:200":5},"okPerSec":7.6,"p50":1313,"p95":1315,"victimCommentP50":1315,"victimCommentMax":1315}
+{"kind":"mix","dbn":"base_wr","mode":"hyper","writers":40,"status":{"reaction:200":20,"comments:200":20},"okPerSec":29.1,"p50":1357,"p95":1372,"victimCommentP50":1367,"victimCommentMax":1373}
+{"kind":"reaction","dbn":"huge_wr","mode":"hyper","writers":10,"status":{"reaction:200":10},"okPerSec":16.1,"p50":614,"p95":622}
+{"kind":"reaction","dbn":"huge_wr","mode":"hyper","writers":50,"status":{"reaction:200":50},"okPerSec":69.1,"p50":683,"p95":718}
+{"kind":"reaction","dbn":"huge_wr","mode":"hyper","writers":100,"status":{"reaction:200":100},"okPerSec":106.1,"p50":851,"p95":935}
+{"kind":"reaction","dbn":"base_wr","mode":"direct","writers":50,"status":{"reaction:200":50},"okPerSec":199,"p50":214,"p95":244}
+## clean rerun before
+{"k":"comment_create","dbn":"base_wr","mode":"hyper","n":8,"p50":1288.4,"p95":1289.5,"conns":1,"flights":10,"stmts":3}
+{"k":"price_report","dbn":"base_wr","mode":"hyper","n":8,"p50":1651.3,"p95":1653,"conns":1,"flights":12,"stmts":4}
+{"k":"bookmark_toggle","dbn":"base_wr","mode":"hyper","n":8,"p50":1285.1,"p95":1286,"conns":1,"flights":10,"stmts":3}
+## before, huge hot place, 10 and 50 writers
+{"kind":"reaction","dbn":"huge_wr","mode":"hyper","writers":10,"status":{"reaction:500":6,"reaction:200":4},"okPerSec":0.6,"p50":6009,"p95":6616}
+{"kind":"reaction","dbn":"huge_wr","mode":"hyper","writers":50,"status":{"reaction:500":46,"reaction:200":4},"okPerSec":0.6,"p50":6109,"p95":6125}

@@ -1,0 +1,10 @@
+{"label":"before","connCutAtMs":500,"api":{"net::ERR_CONNECTION_RESET":1},"cards":0,"text":"장소 Failed to fetch"}
+{"label":"before","connCutAtMs":1000,"api":{"net::ERR_CONNECTION_RESET":1},"cards":0,"text":"장소 Failed to fetch"}
+{"label":"before","connCutAtMs":1500,"api":{"200":1,"net::ERR_CONNECTION_RESET":10,"net::ERR_CONNECTION_CLOSED":15},"cards":0,"text":"장소 Failed to fetch"}
+{"label":"before","connCutAtMs":2000,"api":{"200":1,"net::ERR_CONNECTION_RESET":1,"net::ERR_CONNECTION_CLOSED":24},"cards":0,"text":"장소 Failed to fetch"}
+{"label":"before","connCutAtMs":2500,"api":{"200":1,"net::ERR_CONNECTION_RESET":7,"net::ERR_CONNECTION_CLOSED":18},"cards":0,"text":"장소 Failed to fetch"}
+{"label":"after","connCutAtMs":500,"api":{"net::ERR_CONNECTION_RESET":1},"cards":0,"text":"장소 Failed to fetch"}
+{"label":"after","connCutAtMs":1000,"api":{"net::ERR_CONNECTION_RESET":1},"cards":0,"text":"장소 Failed to fetch"}
+{"label":"after","connCutAtMs":1500,"api":{"200":1},"cards":25,"text":"장소  현재 로그인한 계정 기준으로 저장한 장소입니다.  저장일 2026-12-25  "}
+{"label":"after","connCutAtMs":2000,"api":{"200":1},"cards":25,"text":"장소  현재 로그인한 계정 기준으로 저장한 장소입니다.  저장일 2026-12-25  "}
+{"label":"after","connCutAtMs":2500,"api":{"200":1},"cards":25,"text":"장소  현재 로그인한 계정 기준으로 저장한 장소입니다.  저장일 2026-12-25  "}

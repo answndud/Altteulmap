@@ -1,0 +1,12 @@
+z11          old p50=249 p95=322 KB=115 gz=18 | new p50=89 p95=123 KB=115 gz=18 n=4 items 100->100 count 48576/48576 markersEqual=true top100same=true 
+z13          old p50=76 p95=103 KB=55 gz=10 | new p50=42 p95=49 KB=55 gz=10 n=4 items 100->100 count 12973/12973 markersEqual=true top100same=true 
+z15          old p50=26 p95=28 KB=56 gz=10 | new p50=25 p95=26 KB=56 gz=10 n=4 items 100->100 count 835/835 markersEqual=true top100same=true 
+z17          old p50=16 p95=19 KB=52 gz=9 | new p50=19 p95=22 KB=52 gz=9 n=4 items 47->47 count 47/47 markersEqual=true top100same=true 
+z7           old p50=427 p95=452 KB=392 gz=46 | new p50=136 p95=207 KB=392 gz=46 n=4 items 100->100 count 98020/98020 markersEqual=true top100same=true 
+z11 cat      old p50=159 p95=169 KB=87 gz=14 | new p50=61 p95=75 KB=87 gz=14 n=4 items 100->100 count 22587/22587 markersEqual=true top100same=true 
+G 김밥         old p50=679 p95=906 KB=2234 gz=243 | new p50=495 p95=727 KB=1789 gz=152 n=4 items 2000->100 count 5302/5302 markersEqual=false top100same=true 
+G 서울         old p50=613 p95=714 KB=2118 gz=359 | new p50=420 p95=641 KB=776 gz=87 n=4 items 2000->100 count 48814/48814 markersEqual=false top100same=true 
+G 가          old p50=682 p95=745 KB=2369 gz=406 | new p50=656 p95=932 KB=7323 gz=699 n=4 items 2000->100 count 98020/98020 markersEqual=false top100same=true 
+G 뷁뷁         old p50=153 p95=159 KB=0 gz=0 | new p50=157 p95=161 KB=0 gz=0 n=4 items 0->0 count 0/0 markersEqual=true top100same=true 
+G 미용실        old p50=642 p95=692 KB=2283 gz=238 | new p50=135 p95=190 KB=2994 gz=238 n=4 items 2000->100 count 6101/6101 markersEqual=false top100same=true 
+V 김밥 z11     old p50=140 p95=150 KB=1913 gz=190 | new p50=147 p95=176 KB=812 gz=75 n=4 items 2000->100 count 3202/3202 markersEqual=false top100same=true 
