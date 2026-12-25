@@ -2,9 +2,11 @@ import type { AssetFetcher } from "@/worker/http/bindings";
 import type { Hono } from "hono";
 
 import type { PlaceBounds, PlaceSearchScope } from "@/features/places/types";
+import { commentPageQuerySchema } from "@/features/places/comment-page-schema";
 import {
   getWorkerPlaceDetail,
   listWorkerMapPlaces,
+  listWorkerPlaceComments,
   type WorkerPlaceViewer,
 } from "@/worker/places/places-read-repository";
 import { getSessionFromRequest } from "@/worker/auth/session";
@@ -103,6 +105,11 @@ const EDGE_CACHED_AT_HEADER = "X-Altteulmap-Cached-At";
 const mapEdgeRefreshInFlight = new Set<string>();
 // 쿠키 없는 익명 상세만 캐시한다. 반응·코멘트 삭제 권한처럼 사용자별 값이 없어 모두에게 같은 응답이다.
 const DETAIL_EDGE_CACHE_SECONDS = 20;
+// 지도와 같은 SWR 창. 익명 상세는 가격·반응·코멘트 변경(삭제·비공개 포함)이 최대 200초 늦게 보일 수 있다.
+const DETAIL_EDGE_STALE_SECONDS = 180;
+// URL별 백그라운드 갱신 표시. waitUntil이 잘려 finally가 돌지 않아도 이 시간이 지나면 다시 갱신한다.
+const DETAIL_REFRESH_FLAG_MS = 10_000;
+const detailEdgeRefreshUntil = new Map<string, number>();
 
 function isAnonymousDetailEdgeCacheable(request: Request) {
   return !request.headers.get("cookie");
@@ -157,14 +164,6 @@ async function getEdgeCacheEntry(
     }),
     freshness,
   };
-}
-
-async function getEdgeCacheResponse(
-  request: Request,
-  noStoreHeaders: Record<string, string>,
-  statusHeader: string,
-) {
-  return (await getEdgeCacheEntry(request, noStoreHeaders, statusHeader))?.response ?? null;
 }
 
 async function putEdgeCache(
@@ -451,6 +450,131 @@ export function registerPlacesReadRoutes(
     return response;
   });
 
+  function buildDetailResponseBody(
+    place: NonNullable<Awaited<ReturnType<typeof getWorkerPlaceDetail>>["item"]>,
+    source: Awaited<ReturnType<typeof getWorkerPlaceDetail>>["source"],
+    visitorId: string | null,
+  ) {
+    const mockComments = dependencies.getMockComments(place.id, visitorId);
+
+    return {
+      item: {
+        ...place,
+        comments: [...mockComments, ...place.comments],
+        commentCount: (place.commentCount ?? place.comments.length) + mockComments.length,
+      },
+      source,
+      mock: source === "mock",
+    };
+  }
+
+  // 오래된 응답을 먼저 보낸 뒤 돈다. 다른 요청의 I/O를 기다리지 않고 표시만 보고 건너뛴다.
+  function refreshDetailEdgeCache(
+    request: Request,
+    env: PlacesReadBindings,
+    slug: string,
+    context: WaitUntilContext,
+  ) {
+    const now = Date.now();
+
+    if ((detailEdgeRefreshUntil.get(request.url) ?? 0) > now) {
+      return;
+    }
+
+    detailEdgeRefreshUntil.set(request.url, now + DETAIL_REFRESH_FLAG_MS);
+    context.waitUntil(
+      (async () => {
+        try {
+          // viewer는 항상 null이다. 사용자별 값이 캐시에 들어가지 않는다.
+          const fresh = await withWorkerDatabaseConnection(env, () =>
+            getWorkerPlaceDetail(env, slug, null),
+          );
+
+          if (!fresh.item) {
+            // 비공개·삭제된 장소는 남은 stale 기간 동안 계속 내보내지 않는다.
+            await (caches as CacheStorage & { default?: Cache }).default?.delete(request);
+            return;
+          }
+
+          await putEdgeCache(
+            request,
+            Response.json(buildDetailResponseBody(fresh.item, fresh.source, null), {
+              headers: dependencies.noStoreHeaders,
+            }),
+            DETAIL_EDGE_CACHE_SECONDS,
+            DETAIL_EDGE_STALE_SECONDS,
+          );
+        } catch (error) {
+          console.warn("Failed to refresh the stale detail edge cache.", describeErrorForLog(error));
+        } finally {
+          detailEdgeRefreshUntil.delete(request.url);
+        }
+      })(),
+    );
+  }
+
+  app.get("/api/places/:id/comments", async (c) => {
+    if (c.req.param("id").includes("\0")) {
+      return c.json(
+        {
+          error: {
+            code: "INVALID_PLACE_ID",
+            message: "장소 주소에 사용할 수 없는 문자가 있습니다.",
+          },
+        },
+        400,
+        dependencies.noStoreHeaders,
+      );
+    }
+
+    const parsed = commentPageQuerySchema.safeParse(c.req.query());
+
+    if (!parsed.success) {
+      return c.json(
+        {
+          error: {
+            code: "VALIDATION_FAILED",
+            message: "목록 조회 조건을 확인해 주세요.",
+          },
+        },
+        400,
+        dependencies.noStoreHeaders,
+      );
+    }
+
+    // 사용자별 삭제 권한이 담기므로 엣지 캐시를 쓰지 않는다.
+    const result = await listWorkerPlaceComments(
+      c.env,
+      c.req.param("id"),
+      parsed.data.cursor,
+      await getPlaceViewerFromRequest(c.req.raw, c.env),
+    ).catch((error: unknown) => {
+      if (dependencies.isWorkerDatabaseUnavailableError(error)) {
+        return null;
+      }
+
+      throw error;
+    });
+
+    if (!result) {
+      return dependencies.databaseUnavailableResponse("코멘트를 불러오지 못했습니다.");
+    }
+
+    if (!result.page) {
+      return c.json(
+        { error: { code: "NOT_FOUND", message: "장소를 찾지 못했습니다." } },
+        404,
+        dependencies.noStoreHeaders,
+      );
+    }
+
+    return c.json(
+      { ...result.page, source: result.source, mock: result.source === "mock" },
+      200,
+      dependencies.noStoreHeaders,
+    );
+  });
+
   app.get("/api/places/:id", async (c) => {
     // PostgreSQL 문자열은 NUL을 담을 수 없으므로 DB에 가기 전에 거절한다.
     if (c.req.param("id").includes("\0")) {
@@ -469,14 +593,22 @@ export function registerPlacesReadRoutes(
     const isEdgeCacheable = isAnonymousDetailEdgeCacheable(c.req.raw);
 
     if (isEdgeCacheable) {
-      const cachedResponse = await getEdgeCacheResponse(
+      const cachedEntry = await getEdgeCacheEntry(
         c.req.raw,
         dependencies.noStoreHeaders,
         "X-Altteulmap-Detail-Cache",
+        { freshSeconds: DETAIL_EDGE_CACHE_SECONDS, staleSeconds: DETAIL_EDGE_STALE_SECONDS },
       );
 
-      if (cachedResponse) {
-        return cachedResponse;
+      if (cachedEntry?.freshness === "fresh") {
+        return cachedEntry.response;
+      }
+
+      const executionContext = cachedEntry ? tryGetExecutionContext(c) : null;
+
+      if (cachedEntry && executionContext) {
+        refreshDetailEdgeCache(c.req.raw, c.env, c.req.param("id"), executionContext);
+        return cachedEntry.response;
       }
     }
 
@@ -513,20 +645,11 @@ export function registerPlacesReadRoutes(
     }
 
     const response = c.json(
-      {
-        item: {
-          ...place,
-          comments: [
-            ...dependencies.getMockComments(
-              place.id,
-              getVerifiedVisitorIdFromRequest(c.req.raw, c.env),
-            ),
-            ...place.comments,
-          ],
-        },
-        source: result.source,
-        mock: result.source === "mock",
-      },
+      buildDetailResponseBody(
+        place,
+        result.source,
+        getVerifiedVisitorIdFromRequest(c.req.raw, c.env),
+      ),
       200,
       {
         ...dependencies.noStoreHeaders,
@@ -536,7 +659,12 @@ export function registerPlacesReadRoutes(
     );
 
     if (isEdgeCacheable) {
-      await putEdgeCache(c.req.raw, response, DETAIL_EDGE_CACHE_SECONDS);
+      await putEdgeCache(
+        c.req.raw,
+        response,
+        DETAIL_EDGE_CACHE_SECONDS,
+        DETAIL_EDGE_STALE_SECONDS,
+      );
     }
 
     return response;

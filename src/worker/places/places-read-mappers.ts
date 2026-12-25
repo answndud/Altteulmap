@@ -107,6 +107,8 @@ export function toPlaceRecord(
   row: DatabasePlaceRow,
   detail?: {
     comments?: PlaceComment[];
+    commentCount?: number;
+    commentsNextCursor?: string | null;
     history?: PlaceHistoryEntry[];
     priceItems?: PlacePriceItem[];
     reactionSummary?: {
@@ -121,6 +123,8 @@ export function toPlaceRecord(
     priceItems: detail?.priceItems ?? [],
     history: detail?.history ?? [],
     comments: detail?.comments ?? [],
+    commentCount: detail?.commentCount ?? detail?.comments?.length ?? 0,
+    commentsNextCursor: detail?.commentsNextCursor ?? null,
   };
 }
 
