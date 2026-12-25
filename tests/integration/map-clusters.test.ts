@@ -145,13 +145,14 @@ test("클러스터 모드는 전체 행 대신 격자 집계를 쓰되 JS 클러
 
 test("개별 마커 모드는 좁은 영역에서 전체 행을 그대로 돌려준다", async () => {
   await withWorkerDatabaseConnection(workerEnv, async () => {
-    const narrow = { minLat: 37.5655, maxLat: 37.5665, minLng: 126.9775, maxLng: 126.9785 };
+    const narrow = { minLat: 37.19999, maxLat: 37.2001, minLng: 126.89999, maxLng: 126.911 };
     const result = await listDatabaseMapPlaces(workerEnv, {
       bounds: narrow,
       zoom: 17,
       skipCache: true,
     });
 
+    assert.ok(result.count > 0, "영역 안에 장소가 있어야 한다");
     assert.equal(result.markerMode, "place");
     assert.equal(result.items.length, result.count);
     assert.equal(
