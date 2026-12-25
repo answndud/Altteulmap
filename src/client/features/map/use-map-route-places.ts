@@ -3,7 +3,6 @@ import {
   useEffect,
   useRef,
   useState,
-  useTransition,
 } from "react";
 
 import type { MapViewport } from "@/features/map/naver-map-sdk";
@@ -92,7 +91,6 @@ export function useMapRoutePlaces({
   // 검색 조건 변경 요청이 지도 이동 요청에 밀려 취소돼도 선택 해제는 한 번 적용한다.
   const pendingSelectionResetRef = useRef(false);
   const [isManualRefreshPending, setIsManualRefreshPending] = useState(false);
-  const [, startViewportRefresh] = useTransition();
 
   useEffect(() => {
     return () => {
@@ -191,7 +189,7 @@ export function useMapRoutePlaces({
       error: null,
     }));
 
-    startViewportRefresh(async () => {
+    void (async () => {
       try {
         const data = await loadPlaces(apiPath, controller.signal);
         if (requestSequenceRef.current !== requestSequence) {
@@ -222,7 +220,7 @@ export function useMapRoutePlaces({
           setIsManualRefreshPending(false);
         }
       }
-    });
+    })();
   }, [onResetSelectedPlace, searchParams, searchScope, viewport]);
 
   useEffect(() => {
@@ -254,7 +252,7 @@ export function useMapRoutePlaces({
         error: null,
       }));
 
-      startViewportRefresh(async () => {
+      void (async () => {
         try {
           const data = await loadPlaces(apiPath, controller.signal);
           if (requestSequenceRef.current !== requestSequence) {
@@ -284,7 +282,7 @@ export function useMapRoutePlaces({
             error: toMapLoadError(error),
           }));
         }
-      });
+      })();
     }, VIEWPORT_FETCH_DEBOUNCE_MS);
 
     return () => {
@@ -337,7 +335,7 @@ export function useMapRoutePlaces({
         error: null,
       }));
 
-      startViewportRefresh(async () => {
+      void (async () => {
         try {
           const data = await loadPlaces(apiPath, controller.signal);
           if (requestSequenceRef.current !== requestSequence) {
@@ -365,7 +363,7 @@ export function useMapRoutePlaces({
             error: toMapLoadError(error),
           }));
         }
-      });
+      })();
     },
     [onResetSelectedPlace, searchParams],
   );

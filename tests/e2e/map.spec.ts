@@ -608,3 +608,12 @@ test("B94: 옮겼다가 바로 되돌려도 '불러오는 중'에 멈추지 않�
   await expect(page.getByTestId("map-refresh-button")).toHaveText("새로고침");
   await expect(page.getByText("...곳")).toHaveCount(0, { timeout: 6000 });
 });
+
+test("B93: 지도 요청이 진행 중이어도 다른 화면으로 이동한다", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("place-list").locator('[data-testid^="place-list-item-"]').first()).toBeVisible();
+  await page.route("**/api/places/map?**", () => new Promise(() => undefined));
+  await page.getByTestId("map-refresh-button").click();
+  await page.getByRole("link", { name: "장소 제보" }).first().click();
+  await expect(page.getByTestId("place-submit-form")).toBeVisible({ timeout: 4000 });
+});
