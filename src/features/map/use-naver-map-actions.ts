@@ -59,14 +59,16 @@ export function useNaverMapActions({
       }
 
       try {
-        const nextCenter = new maps.LatLng(marker.latitude, marker.longitude);
         const currentZoom = mapInstanceRef.current.getZoom?.() ?? 13;
         const nextZoom = Math.min(getClusterFocusZoom(marker, currentZoom), 17);
 
-        onClusterFocusViewport?.(
-          getClusterViewport(marker, nextZoom),
-          marker.previewPlaces,
+        const nextViewport = getClusterViewport(marker, nextZoom);
+        const nextCenter = new maps.LatLng(
+          nextViewport.center.lat,
+          nextViewport.center.lng,
         );
+
+        onClusterFocusViewport?.(nextViewport, marker.previewPlaces);
         mapInstanceRef.current.setCenter?.(nextCenter);
         mapInstanceRef.current.setZoom?.(nextZoom);
         mapInstanceRef.current.panTo?.(nextCenter);
@@ -130,7 +132,9 @@ export function useNaverMapActions({
         pendingLocateCurrentPositionRef.current = true;
         setLocationMessage("지도를 준비한 뒤 현재 위치를 찾습니다.");
       } else {
-        setLocationMessage("지도 설정이 아직 준비되지 않아 현재 위치를 사용할 수 없습니다.");
+        setLocationMessage(
+          "지도 설정이 아직 준비되지 않아 현재 위치를 사용할 수 없습니다.",
+        );
       }
 
       return;
