@@ -7,7 +7,6 @@ import { getAdminService } from "@/worker/services/admin-service";
 import {
   requireAdminSession,
   type AdminBindings,
-  type AdminRouteDependencies,
   type AdminVariables,
 } from "@/worker/routes/admin-support";
 
@@ -16,17 +15,16 @@ export function registerAdminRoutes(
     Bindings: AdminBindings;
     Variables: AdminVariables;
   }>,
-  dependencies: AdminRouteDependencies,
 ) {
   app.get("/api/admin/stats", async (c) => {
     await requireAdminSession(c.req.raw, c.env);
 
-    return c.json(await getAdminService(c.env).getStats(), 200, dependencies.noStoreHeaders);
+    return c.json(await getAdminService(c.env).getStats());
   });
 
-  registerAdminPlaceRoutes(app, dependencies);
+  registerAdminPlaceRoutes(app);
 
-  registerAdminPriceRoutes(app, dependencies);
+  registerAdminPriceRoutes(app);
 
-  registerAdminReportRoutes(app, dependencies);
+  registerAdminReportRoutes(app);
 }

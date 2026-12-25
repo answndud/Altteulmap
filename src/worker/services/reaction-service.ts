@@ -5,11 +5,10 @@ import {
   type WorkerDatabaseBindings,
 } from "@/worker/db";
 import { DomainError } from "@/worker/http/api-error";
-import { setDatabasePlaceReaction } from "@/worker/places/places-write-reactions-repository";
+import { getPlaceReactionMessage, setDatabasePlaceReaction } from "@/worker/places/places-write-reactions-repository";
 import type { WorkerPublicWriteActor } from "@/worker/abuse/public-write-actor";
 import {
   getMockReactionSummary,
-  getPlaceReactionMessage,
   getWorkerReactionActorKey,
   mockReactionStore,
 } from "@/worker/routes/public-write-support";

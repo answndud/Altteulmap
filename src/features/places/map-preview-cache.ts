@@ -1,4 +1,4 @@
-import type { PlaceBounds, PlaceSort } from "@/features/places/types";
+import type { PlaceBounds } from "@/features/places/types";
 
 const MAP_PREVIEW_CACHE_TTL_MS = 12_000;
 const MAP_PREVIEW_CACHE_MAX_ENTRIES = 48;
@@ -8,40 +8,22 @@ type MapPreviewCacheEntry<TValue> = {
   expiresAt: number;
 };
 
-const globalForMapPreviewCache = globalThis as {
-  __altteulmapMapPreviewCache?: Map<string, MapPreviewCacheEntry<unknown>>;
-};
-
-function getMapPreviewCacheStore() {
-  if (!globalForMapPreviewCache.__altteulmapMapPreviewCache) {
-    globalForMapPreviewCache.__altteulmapMapPreviewCache = new Map();
-  }
-
-  return globalForMapPreviewCache.__altteulmapMapPreviewCache;
-}
+const store = new Map<string, MapPreviewCacheEntry<unknown>>();
 
 export function buildMapPreviewCacheKey({
   bounds,
   category,
   markerLimit,
   normalizedQuery,
-  sort,
   zoom,
 }: {
-  bounds?: PlaceBounds | null;
+  bounds: PlaceBounds;
   category?: string | null;
   markerLimit: number;
   normalizedQuery?: string | null;
-  sort?: PlaceSort | null;
   zoom?: number | null;
 }) {
-  if (!bounds) {
-    return null;
-  }
-
   return [
-    "map-preview-v2",
-    sort ?? "price",
     category ?? "",
     normalizedQuery?.toLowerCase() ?? "",
     markerLimit,
@@ -54,7 +36,6 @@ export function buildMapPreviewCacheKey({
 }
 
 export function getCachedMapPreviewResult<TValue>(key: string) {
-  const store = getMapPreviewCacheStore();
   const cached = store.get(key) as MapPreviewCacheEntry<TValue> | undefined;
 
   if (!cached) {
@@ -73,7 +54,6 @@ export function setCachedMapPreviewResult<TValue>(
   key: string,
   value: TValue,
 ) {
-  const store = getMapPreviewCacheStore();
 
   store.delete(key);
   store.set(key, {
@@ -93,5 +73,5 @@ export function setCachedMapPreviewResult<TValue>(
 }
 
 export function invalidateMapPreviewCache() {
-  getMapPreviewCacheStore().clear();
+  store.clear();
 }

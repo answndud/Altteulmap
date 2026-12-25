@@ -10,7 +10,6 @@ import { mockReports, type MockReportRecord } from "@/features/reports/mock-data
 import type { ReportModerationInput } from "@/features/reports/schema";
 import type {
   AdminReportStatusCounts,
-  ModerationSuggestion,
 } from "@/shared/admin-contracts";
 import {
   ADMIN_QUEUE_MAX_PAGE_SIZE,
@@ -18,63 +17,15 @@ import {
 } from "@/worker/admin/admin-queue-config";
 import { DomainError } from "@/worker/http/api-error";
 import { getWorkerDb, type WorkerDatabaseBindings } from "@/worker/db";
-import { parseModerationSuggestion } from "@/worker/admin/moderation-suggestion-validation";
+import {
+  toAdminActionUserId,
+  toModerationSuggestionRecord,
+} from "@/worker/admin/admin-price-helpers";
+import { formatDate } from "@/worker/places/places-read-mappers";
 
 type AdminUser = {
   id: string;
 };
-
-const dateFormatter = new Intl.DateTimeFormat("sv-SE", {
-  timeZone: "Asia/Seoul",
-});
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-function formatDate(value: Date | string | null) {
-  if (!value) {
-    return "";
-  }
-
-  const normalized = value instanceof Date ? value : new Date(value);
-
-  if (Number.isNaN(normalized.getTime())) {
-    return "";
-  }
-
-  return dateFormatter.format(normalized);
-}
-
-function toAdminActionUserId(adminUserId?: string | null) {
-  if (!adminUserId || !UUID_PATTERN.test(adminUserId)) {
-    return null;
-  }
-
-  return adminUserId;
-}
-
-function toModerationSuggestionRecord(row: {
-  suggestedAction: string;
-  confidence: number;
-  summary: string;
-  checks: unknown;
-  flags: unknown;
-}): ModerationSuggestion {
-  return (
-    parseModerationSuggestion({
-      suggestedAction: row.suggestedAction,
-      confidence: row.confidence,
-      summary: row.summary,
-      checks: row.checks,
-      flags: row.flags,
-    }) ?? {
-      suggestedAction: "review",
-      confidence: 0,
-      summary: "검수 제안을 표시할 수 없습니다.",
-      checks: [],
-      flags: ["malformed_suggestion"],
-    }
-  );
-}
 
 export type ReportQuery = {
   page?: number;

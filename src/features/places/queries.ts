@@ -1,35 +1,39 @@
 import { getCategoryBySlug } from "@/features/categories/catalog";
 import { mockPlaces } from "@/features/places/catalog-data";
 import type {
+  PlaceBounds,
   PlaceQueryBounds,
   PlaceRecord,
-  PlaceSort,
 } from "@/features/places/types";
 import { comparePriceAmount } from "@/features/places/price";
 
 type PlaceQuery = {
   category?: string | null;
-  sort?: PlaceSort;
   bounds?: PlaceQueryBounds | null;
   query?: string | null;
 };
 
-function sortPlaceRecords<
-  TPlace extends Pick<PlaceRecord, "representativePriceAmount" | "lastPriceUpdatedAt">,
->(items: TPlace[], sort: PlaceSort) {
-  return [...items].sort((left, right) => {
-    if (sort === "recent") {
-      return (
-        new Date(right.lastPriceUpdatedAt).getTime() -
-        new Date(left.lastPriceUpdatedAt).getTime()
-      );
-    }
+/** 가격순. 가격이 없는 곳은 뒤로 간다. */
+export function sortPlacesByPrice<
+  TPlace extends Pick<PlaceRecord, "representativePriceAmount">,
+>(items: TPlace[]) {
+  return [...items].sort((left, right) =>
+    comparePriceAmount(left.representativePriceAmount, right.representativePriceAmount),
+  );
+}
 
-    return comparePriceAmount(
-      left.representativePriceAmount,
-      right.representativePriceAmount,
-    );
-  });
+export function getBoundsFromPlaces(
+  items: Array<Pick<PlaceRecord, "latitude" | "longitude">>,
+): PlaceBounds {
+  const latitudes = items.map((place) => place.latitude);
+  const longitudes = items.map((place) => place.longitude);
+
+  return {
+    minLat: Math.min(...latitudes),
+    maxLat: Math.max(...latitudes),
+    minLng: Math.min(...longitudes),
+    maxLng: Math.max(...longitudes),
+  };
 }
 
 function normalizeSearchText(value: string | null | undefined) {
@@ -58,7 +62,6 @@ function matchesPlaceQuery(place: PlaceRecord, query: string) {
 
 export function getFilteredPlaces({
   category,
-  sort = "price",
   bounds,
   query,
 }: PlaceQuery = {}) {
@@ -78,7 +81,7 @@ export function getFilteredPlaces({
     return categoryMatches && boundsMatch && queryMatches;
   });
 
-  return sortPlaceRecords(filtered, sort);
+  return sortPlacesByPrice(filtered);
 }
 
 export function getPlaceById(id: string) {
@@ -86,13 +89,5 @@ export function getPlaceById(id: string) {
 }
 
 export function getMapBounds() {
-  const latitudes = mockPlaces.map((place) => place.latitude);
-  const longitudes = mockPlaces.map((place) => place.longitude);
-
-  return {
-    minLat: Math.min(...latitudes),
-    maxLat: Math.max(...latitudes),
-    minLng: Math.min(...longitudes),
-    maxLng: Math.max(...longitudes),
-  };
+  return getBoundsFromPlaces(mockPlaces);
 }

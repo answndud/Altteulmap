@@ -101,7 +101,7 @@ export function createWorkerErrorResponse({
   message: string;
   details?: unknown;
   requestId?: string;
-  headers: Record<string, string>;
+  headers?: Record<string, string>;
 }) {
   return new Response(
     JSON.stringify(buildErrorBody({ code, message, details, requestId })),

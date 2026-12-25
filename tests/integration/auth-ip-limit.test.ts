@@ -25,8 +25,7 @@ async function attempts(bindings: AuthBindings, policy: "authLogin" | "authSignu
       bindings,
       policy,
       from(ip),
-      `${id}-${ip.slice(0, 2)}-${policy}-${index}@example.test`,
-      (_env, load) => withWorkerDatabaseConnection(bindings, load),
+      `${id}-${ip.slice(0, 2)}-${policy}-${index}@example.test`
     );
     results.push(result.ok);
   }

@@ -5,7 +5,6 @@ import type {
   PlacePreviewRecord,
   PlaceQueryBounds,
   PlaceRecord,
-  PlaceSort,
 } from "@/features/places/types";
 
 import type { SnapshotRequest } from "@/worker/places/places-snapshot";
@@ -20,7 +19,6 @@ export type WorkerPlaceViewer = {
 
 export type PlaceQuery = {
   category?: string | null;
-  sort?: PlaceSort;
   bounds?: PlaceQueryBounds | null;
   query?: string | null;
   skipCache?: boolean;

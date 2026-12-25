@@ -12,6 +12,7 @@ import {
   encodeSignedPayload,
   type LocalSession,
 } from "@/worker/auth/session";
+import { isUuid } from "@/worker/http/uuid";
 
 const VISITOR_ID_COOKIE_NAME = "altteulmap_visitor_id";
 const VISITOR_ID_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
@@ -35,14 +36,6 @@ type VisitorCookiePayload = {
 type VisitorActorEnv = {
   AUTH_SECRET?: string;
 };
-
-function isUuid(value: string | null | undefined) {
-  return Boolean(
-    value?.match(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
-    ),
-  );
-}
 
 export function getVerifiedVisitorIdFromRequest(
   request: Request,
@@ -76,35 +69,29 @@ function createVisitorCookieValue(visitorId: string, env: VisitorActorEnv) {
 export function getWorkerPublicWriteActor(
   request: Request,
   sessionUser: WorkerSessionUser | null,
-  options?: {
+  options: {
     createVisitorIfMissing?: boolean;
-    env?: VisitorActorEnv;
+    env: VisitorActorEnv;
   },
 ): WorkerPublicWriteActor {
-  const createVisitorIfMissing = options?.createVisitorIfMissing ?? true;
-  const existingVisitorId =
-    sessionUser || !options?.env
-      ? null
-      : getVerifiedVisitorIdFromRequest(request, options.env);
+  const createVisitorIfMissing = options.createVisitorIfMissing ?? true;
+  const existingVisitorId = sessionUser
+    ? null
+    : getVerifiedVisitorIdFromRequest(request, options.env);
   const visitorId = sessionUser
     ? null
     : (existingVisitorId ??
       (createVisitorIfMissing ? crypto.randomUUID() : null));
-  const visitorCookieValue =
-    visitorId && options?.env
-      ? createVisitorCookieValue(visitorId, options.env)
-      : null;
-  const user = sessionUser
-    ? {
-        ...sessionUser,
-        id: isUuid(sessionUser.id) ? sessionUser.id : "",
-      }
+  const visitorCookieValue = visitorId
+    ? createVisitorCookieValue(visitorId, options.env)
     : null;
+  // UUID가 아닌 id의 세션(mock)은 사용자로 치지 않는다.
+  const user = sessionUser && isUuid(sessionUser.id) ? sessionUser : null;
 
   const ip = request.headers.get("CF-Connecting-IP")?.trim() || null;
 
   return {
-    user: user?.id ? user : null,
+    user,
     visitorId,
     visitorCookieValue,
     // x-forwarded-for는 클라이언트가 위조할 수 있어 키로 쓰지 않는다.
@@ -118,10 +105,10 @@ function appendPublicWriteActorCookie(
   request: Request,
   actor: WorkerPublicWriteActor,
 ) {
-  if (!actor.user && actor.visitorId) {
+  if (!actor.user && actor.visitorCookieValue) {
     appendCookie(response, request, {
       name: VISITOR_ID_COOKIE_NAME,
-      value: actor.visitorCookieValue ?? actor.visitorId,
+      value: actor.visitorCookieValue,
       maxAge: VISITOR_ID_COOKIE_MAX_AGE,
     });
   }
@@ -139,7 +126,6 @@ export function consumeWorkerRateLimit(
   if (!actor.user && actor.ip) {
     const policy = RATE_LIMIT_POLICIES[policyName];
     const ipResult = consumeRateLimit({
-      policyName,
       ...policy,
       limit: policy.limit * 3,
       key: `ip:${actor.ip}`,

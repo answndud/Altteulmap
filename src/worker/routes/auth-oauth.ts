@@ -21,7 +21,6 @@ import {
 } from "@/worker/routes/auth-oauth-support";
 import type {
   AuthBindings,
-  AuthRouteDependencies,
 } from "@/worker/routes/auth-support";
 
 function redirectToLoginError(
@@ -60,7 +59,6 @@ function redirectToLoginError(
 
 export function registerAuthOAuthRoutes(
   app: Hono<{ Bindings: AuthBindings; Variables: { requestId: string } }>,
-  dependencies: AuthRouteDependencies<AuthBindings>,
 ) {
   app.get("/api/auth/signin/:provider", (c) => {
     const provider = c.req.param("provider");
@@ -165,15 +163,13 @@ export function registerAuthOAuthRoutes(
 
       const profileEmail = profile.email;
       const profileId = profile.id;
-      const syncedUser = await dependencies.runWorkerDatabaseRoute(c.env, () =>
-        syncWorkerOAuthUser(c.env, {
+      const syncedUser = await syncWorkerOAuthUser(c.env, {
           provider: enabledProvider,
           providerAccountId: profileId,
           type: "oauth",
           email: profileEmail,
           name: profile.name,
-        }),
-      );
+        });
 
       if (syncedUser === "PASSWORD_ACCOUNT_EXISTS") {
         return redirectToLoginError(
@@ -193,9 +189,7 @@ export function registerAuthOAuthRoutes(
         );
       }
 
-      const session = await dependencies.runWorkerDatabaseRoute(c.env, () =>
-        issueSession(c.env, syncedUser),
-      );
+      const session = await issueSession(c.env, syncedUser);
       const response = c.redirect(decodedState.callbackUrl);
 
       appendCookie(response, c.req.raw, {
