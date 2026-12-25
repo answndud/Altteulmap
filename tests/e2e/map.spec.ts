@@ -370,6 +370,8 @@ test("B80: 시트를 연 채 다른 장소를 고르면 그 장소의 좋아요�
     await page.request.put(`/api/places/${place.id}/reaction`, { data: { reaction: null }, headers });
     await page.request.put(`/api/bookmarks/${place.id}`, { data: { bookmarked: false }, headers });
   }
+  // 검색은 새로고침하지 않으므로, 초기화한 저장 목록을 여기서 다시 읽는다.
+  await page.reload();
 
   await page.getByTestId("search-scope-global").check({ force: true });
   await page.getByTestId("place-search-input").fill("김");
