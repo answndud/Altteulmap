@@ -251,6 +251,7 @@ function buildMapResponseBody(
 ) {
   return {
     items: result.items,
+    trendingPlaces: result.trendingPlaces,
     mapMarkers: result.mapMarkers,
     markerMode: result.markerMode,
     count: result.count,

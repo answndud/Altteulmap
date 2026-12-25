@@ -26,7 +26,7 @@ export function getBoundsFromPlaces(
 export const MAP_LIST_ITEM_LIMIT = 100;
 
 export function getCappedMapListItems(items: PlacePreviewRecord[]) {
-  return items;
+  return items.slice(0, MAP_LIST_ITEM_LIMIT);
 }
 
 export function toMapPlaceMarkerRecord(

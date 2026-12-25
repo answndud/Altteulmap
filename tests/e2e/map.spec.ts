@@ -370,10 +370,16 @@ test("B80: 시트를 연 채 다른 장소를 고르면 그 장소의 좋아요�
     await page.request.put(`/api/places/${place.id}/reaction`, { data: { reaction: null }, headers });
     await page.request.put(`/api/bookmarks/${place.id}`, { data: { bookmarked: false }, headers });
   }
+  // 검색은 새로고침하지 않으므로, 초기화한 저장 목록을 여기서 다시 읽는다.
+  await page.reload();
 
   await page.getByTestId("search-scope-global").check({ force: true });
   await page.getByTestId("place-search-input").fill("김");
+  // 새 결과가 오면 선택이 해제되므로 검색 응답이 반영된 뒤에 고른다.
+  const searched = page.waitForResponse((item) => item.url().includes("query="));
   await page.getByTestId("place-search-submit").click();
+  await searched;
+  await expect(page.getByText("...곳")).toHaveCount(0);
 
   const sheet = page.getByTestId("place-detail-sheet");
   const like = sheet.getByTestId("reaction-like-button");
@@ -436,13 +442,16 @@ const FAKE_NAVER_SDK = `
     setCenter(point) { this.center = point; this.move(); }
     setZoom(zoom) { this.zoom = zoom; this.move(); }
     panTo(point) { this.center = point; window.__panCount = (window.__panCount ?? 0) + 1; this.move(); }
-    fitBounds(b) { this.center = new LatLng((b.sw.lat() + b.ne.lat()) / 2, (b.sw.lng() + b.ne.lng()) / 2); this.move(); }
+    fitBounds(b) { (window.__fits ??= []).push(b); this.center = new LatLng((b.sw.lat() + b.ne.lat()) / 2, (b.sw.lng() + b.ne.lng()) / 2); this.move(); }
     autoResize() {}
     destroy() {}
   }
   window.naver = { maps: {
     Map: FakeMap, LatLng, LatLngBounds,
-    Marker: class { setMap() {} },
+    Marker: class {
+      constructor(options) { this.options = options; this.map = options.map; (window.__markers ??= []).push(this); }
+      setMap(map) { this.map = map; }
+    },
     Point: class {}, Size: class {},
     Event: { addListener: (target, name, fn) => {
       const entry = listeners.get(target) ?? {};
@@ -450,6 +459,7 @@ const FAKE_NAVER_SDK = `
       listeners.set(target, entry);
     } },
   } };
+  window.__clickMarker = (marker) => fire(marker, "click");
   window.__altteulmapNaverMapReady__?.();
 })();
 `;
@@ -528,4 +538,231 @@ test("B138: localhost가 아닌 호스트의 미리보기 마커는 늘어나지
   expect(markerBox.y).toBeGreaterThanOrEqual(panelBox.y);
   expect(markerBox.x + markerBox.width).toBeLessThanOrEqual(panelBox.x + panelBox.width);
   expect(markerBox.y + markerBox.height).toBeLessThanOrEqual(panelBox.y + panelBox.height);
+});
+
+type FakeWindow = {
+  __fakeMap: { center: unknown; move: () => void };
+  __markers?: Array<{ map: unknown; options: { title: string } }>;
+  __clickMarker: (marker: unknown) => void;
+  __fits?: Array<{ sw: { lat(): number }; ne: { lat(): number } }>;
+  naver: { maps: { LatLng: new (lat: number, lng: number) => unknown } };
+};
+
+const isMapApi = (url: string) => url.includes("/api/places/map?");
+
+async function openFakeMap(page: Page, path = "/") {
+  await routeMapKey(page);
+  await page.route("https://oapi.map.naver.com/**", (route) =>
+    route.fulfill({ contentType: "application/javascript", body: FAKE_NAVER_SDK }),
+  );
+  await page.goto(`http://map.localhost:3107${path}`);
+  await page.waitForFunction(() => Boolean((window as unknown as FakeWindow).__fakeMap));
+  // 첫 진입의 지도 동기화 재조회가 끝나기를 기다린다.
+  await page.waitForTimeout(1500);
+}
+
+async function moveFakeMap(page: Page, lat: number, lng: number) {
+  await page.evaluate(([nextLat, nextLng]) => {
+    const view = window as unknown as FakeWindow;
+    view.__fakeMap.center = new view.naver.maps.LatLng(nextLat!, nextLng!);
+    view.__fakeMap.move();
+  }, [lat, lng]);
+}
+
+const fakeMarkerTitles = (page: Page) =>
+  page.evaluate(() =>
+    ((window as unknown as FakeWindow).__markers ?? [])
+      .filter((marker) => marker.map)
+      .map((marker) => marker.options.title),
+  );
+
+async function clickFakeMarker(page: Page, pattern: string) {
+  await page.evaluate((source) => {
+    const view = window as unknown as FakeWindow;
+    const marker = (view.__markers ?? []).find(
+      (item) => item.map && new RegExp(source).test(item.options.title),
+    );
+    view.__clickMarker(marker);
+  }, pattern);
+}
+
+test("B92: 지도를 옮긴 뒤 업종을 바꿔도 보던 화면으로 조회한다", async ({ page }) => {
+  await openFakeMap(page);
+  const panned = page.waitForResponse((response) => isMapApi(response.url()));
+  await moveFakeMap(page, 35.16, 129.06);
+  await panned;
+
+  const request = page.waitForRequest((item) => item.url().includes("category=laundry"));
+  await page.getByText("업종 필터").click();
+  await page.getByRole("button", { name: /생활서비스/ }).first().click();
+  await page.getByRole("link", { name: "세탁업" }).first().click();
+  expect(Number(new URL((await request).url()).searchParams.get("minLat"))).toBeLessThan(36);
+});
+
+test("B94: 옮겼다가 바로 되돌려도 '불러오는 중'에 멈추지 않는다", async ({ page }) => {
+  await openFakeMap(page);
+  await page.route("**/api/places/map?**", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue().catch(() => undefined);
+  });
+  await moveFakeMap(page, 37.45, 126.95);
+  await page.waitForRequest((item) => isMapApi(item.url()));
+  await moveFakeMap(page, 37.65, 127.05);
+  await page.waitForTimeout(200);
+  await moveFakeMap(page, 37.45, 126.95);
+  await expect(page.getByTestId("map-place-count")).not.toHaveText("불러오는 중");
+  await expect(page.getByTestId("map-refresh-button")).toHaveText("새로고침");
+  await expect(page.getByText("...곳")).toHaveCount(0, { timeout: 6000 });
+});
+
+test("B93: 지도 요청이 진행 중이어도 다른 화면으로 이동한다", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("place-list").locator('[data-testid^="place-list-item-"]').first()).toBeVisible();
+  await page.route("**/api/places/map?**", () => new Promise(() => undefined));
+  await page.getByTestId("map-refresh-button").click();
+  await page.getByRole("link", { name: "장소 제보" }).first().click();
+  await expect(page.getByTestId("place-submit-form")).toBeVisible({ timeout: 4000 });
+});
+
+test("B83: '현재 화면' 검색은 새로고침 없이 보던 화면에서 조회한다", async ({ page }) => {
+  await openFakeMap(page);
+  const panned = page.waitForResponse((response) => isMapApi(response.url()));
+  await moveFakeMap(page, 35.16, 129.06);
+  await panned;
+  await page.evaluate(() => Object.assign(window, { __noReload: true }));
+
+  const request = page.waitForRequest((item) => item.url().includes("query="));
+  await page.getByTestId("place-search-input").fill("김밥");
+  await page.getByTestId("place-search-submit").click();
+  expect(Number(new URL((await request).url()).searchParams.get("minLat"))).toBeLessThan(36);
+  expect(await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload)).toBe(true);
+});
+
+test("B82: 업종을 고른 상태에서도 다른 상위 묶음을 열 수 있다", async ({ page }) => {
+  await page.goto("/?category=laundry");
+  await page.getByText("업종 필터").click();
+  const heading = page.getByTestId("map-search-controls").getByRole("heading", { level: 3 });
+  const before = await heading.innerText();
+  await page.getByTestId("map-search-controls").locator(".altteulmap-scroll-row button").first().click();
+  await expect(heading).not.toHaveText(before, { timeout: 3000 });
+});
+
+test("B134: 전체 지역 검색에서 업종을 바꾸면 새 결과로 한 번 초점을 옮긴다", async ({ page }) => {
+  await openFakeMap(page, "/?q=%EC%84%9C%EC%9A%B8&scope=global");
+  const fits = () =>
+    page.evaluate(() =>
+      ((window as unknown as FakeWindow).__fits ?? []).map((fit) => [fit.sw.lat(), fit.ne.lat()]),
+    );
+  await expect.poll(async () => (await fits()).length).toBeGreaterThan(0);
+  const countBefore = (await fits()).length;
+
+  const response = page.waitForResponse((item) => item.url().includes("category=laundry"));
+  await page.getByText("업종 필터").click();
+  await page.getByRole("button", { name: /생활서비스/ }).first().click();
+  await page.getByRole("link", { name: "세탁업" }).first().click();
+  const { bounds } = await (await response).json();
+  await page.waitForTimeout(800);
+  expect((await fits()).slice(countBefore)).toEqual([[bounds.minLat, bounds.maxLat]]);
+});
+
+test("B140: 클러스터 클릭 뒤 요청이 실패해도 마커가 남는다", async ({ page }) => {
+  await openFakeMap(page);
+  await expect.poll(async () => (await fakeMarkerTitles(page)).length).toBeGreaterThan(0);
+  await page.route("**/api/places/map?**", (route) => route.fulfill({ status: 500, json: {} }));
+  const failed = page.waitForResponse((item) => isMapApi(item.url()));
+  // 미리보기 장소를 싣지 않는 큰 클러스터(40곳 초과)를 누른다.
+  await clickFakeMarker(page, "^([4-9][0-9]|[0-9]{3,}|[0-9],[0-9]+)곳$");
+  await failed;
+  await page.waitForTimeout(1000);
+  expect((await fakeMarkerTitles(page)).length).toBeGreaterThan(0);
+});
+
+test("B141: SDK 로드에 실패해도 미리보기 클러스터를 누르면 그 영역을 조회한다", async ({ page }) => {
+  await routeMapKey(page);
+  await page.route("https://oapi.map.naver.com/**", (route) => route.abort());
+  await page.goto("http://map.localhost:3107/");
+  await expect(page.getByText("지도를 불러오지 못해 임시 미리보기로 표시합니다.")).toBeVisible();
+  const cluster = page.getByTestId("map-panel-preview").locator('[data-marker-kind="cluster"]').first();
+  await expect(cluster).toBeVisible();
+  await page.waitForTimeout(1000);
+  const request = page.waitForRequest((item) => isMapApi(item.url()), { timeout: 4000 });
+  await cluster.dispatchEvent("click");
+  await request;
+});
+
+test("B135: 비로컬 호스트에서 SDK 지도가 마커를 그리고 클릭에 반응한다", async ({ page }) => {
+  await openFakeMap(page, "/?category=laundry");
+  await expect(page.getByTestId("map-panel-preview")).toHaveCount(0);
+  await expect.poll(async () => (await fakeMarkerTitles(page)).length).toBeGreaterThan(0);
+  const [name] = await fakeMarkerTitles(page);
+  await clickFakeMarker(page, "^[^0-9]");
+  await expect(page.getByTestId("place-detail-sheet").getByRole("heading").first()).toBeVisible();
+  expect(name).toBeTruthy();
+
+  await openFakeMap(page);
+  await expect.poll(async () => (await fakeMarkerTitles(page)).some((title) => title.endsWith("곳"))).toBe(true);
+  const request = page.waitForRequest((item) => isMapApi(item.url()));
+  await clickFakeMarker(page, "곳$");
+  expect(new URL((await request).url()).searchParams.get("minLat")).toBeTruthy();
+});
+
+test("B89: 상세 응답의 내 반응과 수를 시트에 반영한다", async ({ page }) => {
+  await page.route(/\/api\/places\/(?!map)[^/?]+$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    Object.assign(body.item, { viewerReaction: "like", likeCount: 77 });
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto("/");
+  await page.getByTestId("place-list").locator('[data-testid^="place-list-item-open-"]').first().click();
+  const sheet = page.getByTestId("place-detail-sheet");
+  await expect(sheet.getByTestId("reaction-like-count")).toHaveText("77", { timeout: 4000 });
+  await expect(sheet.getByTestId("reaction-like-button")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("B78: 늦게 온 북마크 목록이 카드에 반영되고 시트에서 바꾸면 카드도 바뀐다", async ({ page }) => {
+  const list = await (await page.request.get("/api/places/map?minLat=37.4133&maxLat=37.7151&minLng=126.7341&maxLng=127.2693&zoom=11")).json();
+  const id = list.items[0].id as string;
+  await page.route("**/api/bookmarks", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    await route.fulfill({ json: { items: [{ placeId: id }] } });
+  });
+  await page.route("**/api/bookmarks/*", (route) =>
+    route.fulfill({ json: { ok: true, bookmarked: route.request().postDataJSON().bookmarked, message: "처리했습니다." } }),
+  );
+  await page.goto("/");
+  const card = page.getByTestId("place-list").getByTestId(`bookmark-toggle-${id}`);
+  await expect(card).toHaveAccessibleName("저장 해제", { timeout: 6000 });
+  await page.getByTestId(`place-list-item-open-${id}`).click();
+  await page.getByTestId("place-detail-sheet").getByTestId(`bookmark-toggle-${id}`).click();
+  await expect(card).toHaveAccessibleName("장소 저장", { timeout: 4000 });
+});
+
+test("B79: 목록의 저장 버튼도 실패를 알리고 401이면 로그인으로 보낸다", async ({ page }) => {
+  let status = 500;
+  await page.route("**/api/bookmarks/*", (route) =>
+    route.fulfill({ status, json: { ok: false, message: "저장하지 못했습니다.", requiresAuth: status === 401 } }),
+  );
+  await page.goto("/");
+  const button = page.getByTestId("place-list").locator('[data-testid^="bookmark-toggle-"]').first();
+  await button.click();
+  await expect(page.getByTestId("place-list").getByRole("alert")).toHaveText("저장하지 못했습니다.", { timeout: 4000 });
+  status = 401;
+  await button.click();
+  await expect(page).toHaveURL(/\/login/);
+});
+
+test("B126: 버튼과 입력창에 글자 크기 유틸리티가 적용된다", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("place-search-submit")).toHaveCSS("font-size", "14px", { timeout: 3000 });
+  await expect(page.getByTestId("place-search-submit")).toHaveCSS("font-weight", "500");
+  await expect(page.getByTestId("place-search-input")).toHaveCSS("font-size", "14px");
+});
+
+test("B128: '빠른 비교' 카드는 데스크톱에서 3열이다", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const grid = page.locator(".altteulmap-scroll-row.mt-4");
+  await expect(grid).toBeVisible();
+  await expect(grid).toHaveCSS("display", "grid", { timeout: 3000 });
 });

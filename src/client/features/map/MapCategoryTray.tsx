@@ -25,13 +25,12 @@ export function MapCategoryTray({
   const [activeGroupSlug, setActiveGroupSlug] = useState(
     selectedCategory?.parentSlug ?? categoryGroups[0]?.slug ?? null,
   );
-  const resolvedGroupSlug = selectedCategory?.parentSlug ?? activeGroupSlug;
   const activeGroup = useMemo(
     () =>
-      categoryGroups.find((group) => group.slug === resolvedGroupSlug) ??
+      categoryGroups.find((group) => group.slug === activeGroupSlug) ??
       categoryGroups[0] ??
       null,
-    [resolvedGroupSlug],
+    [activeGroupSlug],
   );
 
   return (
