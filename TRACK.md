@@ -24,8 +24,7 @@ Finish state: 측정으로 확인된 개선마다 전후 수치가 있는 PR이 
 
 공통 Verify: `npm run verify`, `npm run verify:quality`, `npm run test:integration:local`, 관련 E2E. 공통 Done: 검증을 통과한 PR이 열려 있고 순위표에 반영됐다.
 
-1. 지도·검색 장소 스냅샷: `src/worker/places/`. 규모 상한 안에서 활성 장소를 isolate 메모리에 두고 화면 이동과 검색을 DB 없이 처리한다.
-2. 장소 상세 크기 제한과 동시 요청 합치기: `src/worker/places/places-read-detail-repository.ts`, `src/worker/routes/places-read.ts`.
+1. 장소 상세 크기 제한과 동시 요청 합치기: `src/worker/places/places-read-detail-repository.ts`, `src/worker/routes/places-read.ts`.
 
 ## Backlog
 - 가격 제보 승인 1건이 운영 왕복 지연에서 약 5초 걸리므로 승인 트랜잭션의 구문을 줄이기. `admin-price-review-repository.ts`의 조회와 갱신을 합치고, 왕복을 더한 로컬 프록시로 전후를 잰다
