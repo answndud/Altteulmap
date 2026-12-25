@@ -11,6 +11,8 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>알뜰맵</title>
+    <!-- 아래에 들어가는 CSS·JS의 로드 실패를 잡아야 하므로 defer나 async를 붙이지 않는다. -->
+    <script src="/load-recovery.js"></script>
   </head>
   <body>
     <div id="root"></div>
