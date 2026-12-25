@@ -29,7 +29,6 @@ export const categories = pgTable(
     slug: varchar("slug", { length: 80 }).notNull(),
     name: varchar("name", { length: 80 }).notNull(),
     sortOrder: integer("sort_order").default(0).notNull(),
-    isActive: boolean("is_active").default(true).notNull(),
   },
   (table) => [
     uniqueIndex("categories_slug_unique").on(table.slug),
@@ -47,13 +46,11 @@ export const places = pgTable(
     description: text("description"),
     note: text("note"),
     roadAddress: text("road_address").notNull(),
-    lotAddress: text("lot_address"),
     district: varchar("district", { length: 80 }).notNull(),
     sourceProvider: varchar("source_provider", { length: 40 })
       .default("user")
       .notNull(),
     sourceExternalId: varchar("source_external_id", { length: 160 }),
-    sourceImportBatch: varchar("source_import_batch", { length: 80 }),
     latitude: doublePrecision("latitude"),
     longitude: doublePrecision("longitude"),
     status: placeStatusEnum("status").default("active").notNull(),
@@ -81,12 +78,7 @@ export const places = pgTable(
       table.sourceProvider,
       table.sourceExternalId,
     ),
-    index("places_status_updated_at_idx").on(table.status, table.updatedAt),
     index("places_status_created_at_idx").on(table.status, table.createdAt),
-    index("places_status_primary_category_idx").on(
-      table.status,
-      table.primaryCategorySlug,
-    ),
     index("places_status_lat_lng_idx").on(
       table.status,
       table.latitude,

@@ -1,6 +1,5 @@
 import {
   index,
-  integer,
   pgTable,
   text,
   timestamp,
@@ -23,7 +22,6 @@ export const users = pgTable(
   },
   (table) => [
     uniqueIndex("users_email_unique").on(table.email),
-    index("users_role_idx").on(table.role),
   ],
 );
 
@@ -40,11 +38,6 @@ export const authAccounts = pgTable(
     }).notNull(),
     type: varchar("type", { length: 50 }).notNull(),
     passwordHash: text("password_hash"),
-    accessToken: text("access_token"),
-    refreshToken: text("refresh_token"),
-    expiresAt: integer("expires_at"),
-    tokenType: varchar("token_type", { length: 50 }),
-    scope: text("scope"),
     ...withTimestamps(),
   },
   (table) => [

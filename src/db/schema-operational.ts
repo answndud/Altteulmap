@@ -45,18 +45,9 @@ export const visitActivities = pgTable(
       table.routeGroup,
       table.bucketStartedAt,
     ),
-    index("visit_activity_date_group_idx").on(table.visitDate, table.routeGroup),
     index("visit_activity_date_ref_idx").on(table.visitDate, table.entryRef),
-    index("visit_activity_date_source_idx").on(
-      table.visitDate,
-      table.entrySource,
-    ),
     index("visit_activity_date_actor_idx").on(table.visitDate, table.actorKey),
     index("visit_activity_user_date_idx").on(table.userId, table.visitDate),
-    index("visit_activity_visitor_date_idx").on(
-      table.visitorId,
-      table.visitDate,
-    ),
   ],
 );
 
@@ -80,9 +71,5 @@ export const publicWriteRateLimits = pgTable(
       name: "public_write_rate_limits_pk",
     }),
     index("public_write_rate_limits_expires_at_idx").on(table.expiresAt),
-    index("public_write_rate_limits_actor_updated_idx").on(
-      table.actorKey,
-      table.updatedAt,
-    ),
   ],
 );
