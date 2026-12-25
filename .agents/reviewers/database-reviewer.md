@@ -18,7 +18,7 @@ Drizzle/PostgreSQL 관련 변경은 아래 기준으로 검토한다.
 ## 명령
 - `npm run db:generate`
 - `npm run db:push`
-- `npm run db:seed`
+- `npm run db:local:seed`
 
 ## 금지
 - migration 없이 schema만 바꾸기

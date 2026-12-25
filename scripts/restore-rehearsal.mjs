@@ -3,6 +3,7 @@
 // 운영 DB·Hyperdrive 구성은 건드리지 않는다. 임시 비밀번호만 쓰고 끝나면 컨테이너를 지운다.
 //   npm run db:rehearse:restore
 import { execFileSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -51,11 +52,23 @@ function cleanup() {
 }
 
 const dumpDir = join(root, "backups/vps");
+
+// 체크섬이 없거나 맞지 않는 덤프(끊긴 전송 등)는 복원 대상으로 삼지 않는다.
+function hasValidChecksum(name) {
+  try {
+    const expected = readFileSync(join(dumpDir, `${name}.sha256`), "utf8").split(" ")[0];
+    return createHash("sha256").update(readFileSync(join(dumpDir, name))).digest("hex") === expected;
+  } catch (error) {
+    if (error.code === "ENOENT") return false;
+    throw error;
+  }
+}
+
 const dump = readdirSync(dumpDir)
   .filter((name) => name.endsWith(".dump"))
   .sort()
-  .at(-1);
-if (!dump) throw new Error("backups/vps에 덤프가 없다. 먼저 npm run backup:pull을 실행한다.");
+  .findLast(hasValidChecksum);
+if (!dump) throw new Error("backups/vps에 체크섬이 맞는 덤프가 없다. 먼저 npm run backup:pull을 실행한다.");
 const dumpPath = join(dumpDir, dump);
 
 async function waitFor(url, timeoutMs) {

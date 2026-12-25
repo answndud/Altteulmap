@@ -25,8 +25,17 @@ umask 077
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-latest="$(ls -1t "$SRC"/altteulmap-*.dump 2>/dev/null | head -1)"
-[ -n "$latest" ] || { echo "no dump in $SRC (run npm run backup:pull first)" >&2; exit 1; }
+# 체크섬이 없거나 맞지 않는 덤프(끊긴 전송 등)는 올리지 않는다.
+latest=""
+while read -r candidate; do
+  if [ -s "$candidate" ] && [ -s "$candidate.sha256" ] &&
+    [ "$(cut -d' ' -f1 "$candidate.sha256")" = "$(shasum -a 256 "$candidate" | cut -d' ' -f1)" ]; then
+    latest="$candidate"
+    break
+  fi
+  echo "warning: skipping $(basename "$candidate") (missing or wrong checksum)" >&2
+done < <(ls -1t "$SRC"/altteulmap-*.dump 2>/dev/null)
+[ -n "$latest" ] || { echo "no dump with a valid checksum in $SRC (run npm run backup:pull first)" >&2; exit 1; }
 name="$(basename "$latest")"
 key="$name.age"
 sha_plain="$(shasum -a 256 "$latest" | cut -d' ' -f1)"
