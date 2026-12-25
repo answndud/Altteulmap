@@ -731,3 +731,17 @@ test("B78: 늦게 온 북마크 목록이 카드에 반영되고 시트에서 �
   await page.getByTestId("place-detail-sheet").getByTestId(`bookmark-toggle-${id}`).click();
   await expect(card).toHaveAccessibleName("장소 저장", { timeout: 4000 });
 });
+
+test("B79: 목록의 저장 버튼도 실패를 알리고 401이면 로그인으로 보낸다", async ({ page }) => {
+  let status = 500;
+  await page.route("**/api/bookmarks/*", (route) =>
+    route.fulfill({ status, json: { ok: false, message: "저장하지 못했습니다.", requiresAuth: status === 401 } }),
+  );
+  await page.goto("/");
+  const button = page.getByTestId("place-list").locator('[data-testid^="bookmark-toggle-"]').first();
+  await button.click();
+  await expect(page.getByTestId("place-list").getByRole("alert")).toHaveText("저장하지 못했습니다.", { timeout: 4000 });
+  status = 401;
+  await button.click();
+  await expect(page).toHaveURL(/\/login/);
+});

@@ -97,7 +97,7 @@ export function ViteBookmarkToggleButton({
   return (
     <div
       className={
-        compact ? "flex items-center gap-2" : "flex flex-col items-start gap-2"
+        compact ? "flex flex-col items-end gap-1" : "flex flex-col items-start gap-2"
       }
     >
       <button
@@ -123,11 +123,12 @@ export function ViteBookmarkToggleButton({
         <BookmarkIcon active={bookmarked} />
         {iconOnly ? null : isPending ? "저장 중" : bookmarked ? "저장됨" : "저장"}
       </button>
-      {message && !compact ? (
+      {message && (!compact || messageTone === "error") ? (
         <p
+          role={messageTone === "error" ? "alert" : "status"}
           data-testid={`bookmark-message-${placeId}`}
-          className={`text-xs ${
-            messageTone === "success" ? "text-[var(--altteul-primary-text)]" : "text-[var(--altteul-text-tertiary)]"
+          className={`text-xs ${compact ? "max-w-[8rem] text-right" : ""} ${
+            messageTone === "success" ? "text-[var(--altteul-primary-text)]" : "text-[var(--altteul-danger-text)]"
           }`}
         >
           {message}
