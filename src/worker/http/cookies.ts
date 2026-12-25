@@ -1,5 +1,3 @@
-const VISITOR_ID_COOKIE_NAME = "altteulmap_visitor_id";
-
 export function getCookieValue(cookieHeader: string | null, cookieName: string) {
   if (!cookieHeader) {
     return null;
@@ -85,12 +83,4 @@ export function appendCookie(
   );
 
   return response;
-}
-
-function getVisitorIdFromCookie(cookieHeader: string | null) {
-  return getCookieValue(cookieHeader, VISITOR_ID_COOKIE_NAME);
-}
-
-export function getOrCreateVisitorId(request: Request) {
-  return getVisitorIdFromCookie(request.headers.get("cookie")) ?? crypto.randomUUID();
 }

@@ -17,7 +17,6 @@ import {
 import {
   AUTH_SESSION_COOKIE_NAME,
   issueSession,
-  revokeUserSessions,
 } from "../../src/worker/auth/session";
 import app from "../../src/worker/index";
 import {
@@ -353,18 +352,6 @@ test("만료된 세션과 위조 토큰은 거부되고 강등은 즉시 반영�
   await withWorkerDatabaseConnection(workerEnv, () =>
     getWorkerDb(workerEnv).update(users).set({ role: "admin" }).where(eq(users.id, adminId)),
   );
-});
-
-test("revokeUserSessions는 사용자의 모든 세션을 끊는다", async () => {
-  const first = await sessionCookie(otherUserId, `${fixturePrefix}-other@example.test`, "user");
-  const second = await sessionCookie(otherUserId, `${fixturePrefix}-other@example.test`, "user");
-
-  await withWorkerDatabaseConnection(workerEnv, () =>
-    revokeUserSessions(workerEnv, otherUserId),
-  );
-
-  assert.deepEqual(await readJson(await request("/api/auth/session", first)), {});
-  assert.deepEqual(await readJson(await request("/api/auth/session", second)), {});
 });
 
 test("관리자 지표 API는 권한을 검사하고 실제 방문 기록을 집계한다", async () => {

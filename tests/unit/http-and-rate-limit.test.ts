@@ -15,7 +15,6 @@ import {
 import {
   appendCookie,
   getCookieValue,
-  getOrCreateVisitorId,
 } from "../../src/worker/http/cookies";
 import {
   getOrigin,
@@ -158,9 +157,6 @@ test("worker URL helpers reject external callback URLs", () => {
 
 test("cookie helpers decode values and add secure attributes only for HTTPS", () => {
   assert.equal(getCookieValue("a=1; visitor=%EA%B9%80", "visitor"), "김");
-  assert.equal(getOrCreateVisitorId(new Request("http://127.0.0.1/", {
-    headers: { cookie: "altteulmap_visitor_id=visitor-1" },
-  })), "visitor-1");
 
   const local = appendCookie(new Response(null), new Request("http://127.0.0.1/"), {
     name: "local",

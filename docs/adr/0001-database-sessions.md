@@ -8,7 +8,7 @@
 ## 결정
 - 로그인 시 256bit 랜덤 토큰을 `altteulmap.session` 쿠키(HttpOnly, SameSite=Lax)로 내리고, DB에는 SHA-256 해시만 저장한다.
 - 요청마다 `auth_sessions`와 `users`를 조인해 role·이메일을 최신으로 읽는다.
-- 만료는 7일 고정이며 연장하지 않는다. 로그아웃은 행 삭제, 전체 폐기는 `revokeUserSessions`다.
+- 만료는 7일 고정이며 연장하지 않는다. 로그아웃은 행 삭제, 전체 폐기는 사용자 ID로 세션 행을 삭제한다.
 - DB가 없는 mock 모드(`USE_MOCK_DATA=true`)에서만 서명 쿠키를 쓴다.
 
 ## 대안과 버린 이유
