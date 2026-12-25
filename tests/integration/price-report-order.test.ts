@@ -67,8 +67,10 @@ async function approveNewerThenOlder(olderAmount: number) {
     );
   });
 
+  const messages: string[] = [];
+
   for (const report of [newer, older]) {
-    await withDatabase(() =>
+    const result = await withDatabase(() =>
       moderateWorkerPriceReport(
         workerEnv,
         report.id,
@@ -76,6 +78,7 @@ async function approveNewerThenOlder(olderAmount: number) {
         { id: "order-test" },
       ),
     );
+    messages.push(result.message);
   }
 
   return withDatabase(async () => {
@@ -87,12 +90,17 @@ async function approveNewerThenOlder(olderAmount: number) {
       .from(priceReports)
       .where(eq(priceReports.placeId, placeId));
 
-    return { item, place, reports, newer, older };
+    return { item, place, reports, messages, newer, older };
   });
 }
 
 test("더 오래된 제보를 나중에 승인해도 현재 가격과 갱신일이 뒤로 가지 않는다", async () => {
-  const { item, place, reports, newer } = await approveNewerThenOlder(6000);
+  const { item, place, reports, messages, newer } = await approveNewerThenOlder(6000);
+
+  assert.deepEqual(messages, [
+    "가격 정보를 반영했습니다.",
+    "더 최근 가격이 있어 이력으로만 남기고 현재 가격은 유지했습니다.",
+  ]);
 
   assert.equal(item.amount, 8000);
   assert.equal(place.representativePriceAmount, 8000);
