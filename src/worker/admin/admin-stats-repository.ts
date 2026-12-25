@@ -41,8 +41,8 @@ function toInt(value: unknown) {
 }
 
 /**
- * 대시보드 지표를 실제 테이블에서 집계한다. 날짜는 방문 기록과 같은 KST 기준이며,
- * 모든 집계는 인덱스가 있는 컬럼(visit_date, created_at, expires)을 조건으로 쓴다.
+ * 대시보드 지표를 실제 테이블에서 집계한다. 방문 지표의 오늘·최근 7일은 방문 기록과 같은 KST 날짜 기준이고,
+ * 가입·가격 제보의 최근 7일은 현재 시각에서 7일 전까지다.
  */
 export async function getWorkerAdminStats(
   env: WorkerDatabaseBindings,
