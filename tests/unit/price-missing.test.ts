@@ -4,11 +4,11 @@ import { test } from "node:test";
 import { getPlaceMarkerVisual } from "../../src/features/map/naver-map-marker-visuals";
 import { createPlaceSharePayload } from "../../src/features/places/share";
 import {
-  sortPlacePreviewRecords,
   toPlacePreviewRecord,
 } from "../../src/worker/places/places-read-mappers";
 import { getClusterOnlyMapMarkers } from "../../src/worker/places/places-read-markers";
 import type { DatabasePlaceRow } from "../../src/worker/places/places-read-types";
+import { sortPlacesByPrice } from "../../src/features/places/queries";
 
 const row = (slug: string, amount: number | null) =>
   ({
@@ -33,7 +33,7 @@ const costly = toPlacePreviewRecord(row("costly", 9000));
 test("가격이 없는 장소는 0원이 아니라 null이고 가격순에서 마지막이다", () => {
   assert.equal(missing.representativePriceAmount, null);
   assert.deepEqual(
-    sortPlacePreviewRecords([missing, costly, cheap], "price").map((place) => place.id),
+    sortPlacesByPrice([missing, costly, cheap]).map((place) => place.id),
     ["cheap", "costly", "missing"],
   );
 });

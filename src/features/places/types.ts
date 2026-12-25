@@ -37,8 +37,6 @@ export type PlaceBounds = {
 export type PlaceQueryBounds = PlaceBounds;
 
 export type PlaceSearchScope = "viewport" | "global";
-export type PlaceSort = "price" | "recent";
-
 export type PlacePreviewRecord = {
   id: string;
   name: string;

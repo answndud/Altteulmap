@@ -88,18 +88,6 @@ function parseMapBounds(searchParams: URLSearchParams): PlaceBounds | null {
   };
 }
 
-function isMapPreviewEdgeCacheable({
-  bounds,
-  query,
-  searchScope,
-}: {
-  bounds: PlaceBounds | null;
-  query: string | null;
-  searchScope: PlaceSearchScope;
-}) {
-  return searchScope === "viewport" && Boolean(bounds) && !query;
-}
-
 // 첫 화면(서울 bootstrap bounds)은 모든 방문자가 같은 URL을 요청하고, 한국 방문자는 같은 콜로로 들어오므로
 // 캐시 적중률이 높다. 가격 승인이 반영되기까지 최대 이 시간만큼 지연될 수 있다.
 const MAP_EDGE_CACHE_SECONDS = 60;
@@ -124,7 +112,7 @@ function isAnonymousDetailEdgeCacheable(request: Request) {
 async function getEdgeCacheEntry(
   request: Request,
   statusHeader: string,
-  windows?: { freshSeconds: number; staleSeconds: number },
+  windows: { freshSeconds: number; staleSeconds: number },
 ): Promise<{ response: Response; freshness: EdgeCacheFreshness } | null> {
   if (typeof caches === "undefined") {
     return null;
@@ -143,14 +131,12 @@ async function getEdgeCacheEntry(
   }
 
   const cachedAtHeader = cached.headers.get(EDGE_CACHED_AT_HEADER);
-  const freshness = windows
-    ? getEdgeCacheFreshness(
-        cachedAtHeader === null ? null : Number(cachedAtHeader),
-        Date.now(),
-        windows.freshSeconds,
-        windows.staleSeconds,
-      )
-    : "fresh";
+  const freshness = getEdgeCacheFreshness(
+    cachedAtHeader === null ? null : Number(cachedAtHeader),
+    Date.now(),
+    windows.freshSeconds,
+    windows.staleSeconds,
+  );
 
   if (freshness === "expired") {
     return null;
@@ -333,11 +319,8 @@ export function registerPlacesReadRoutes(
     }
     const zoom = parseFiniteNumber(searchParams.get("zoom"));
     const forceRefresh = searchParams.has("refresh");
-    const isEdgeCacheable = isMapPreviewEdgeCacheable({
-      bounds,
-      query,
-      searchScope,
-    });
+    // 전국 검색은 query가 있을 때만이므로 query 조건 하나로 함께 빠진다.
+    const isEdgeCacheable = Boolean(bounds) && !query;
 
     const listParams = {
       category,
