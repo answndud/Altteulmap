@@ -10,7 +10,10 @@ export function useAdminData<T>(load: () => Promise<T>) {
     let active = true;
 
     async function run() {
-      setState({ status: "loading" });
+      // 재조회 중에는 화면을 내리지 않아 다른 입력과 처리 문구가 유지된다.
+      setState((current) =>
+        current.status === "ready" ? current : { status: "loading" },
+      );
 
       try {
         const user = await loadAdminSession();

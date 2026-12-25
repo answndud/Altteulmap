@@ -16,6 +16,7 @@ import {
   updateWorkerPriceItem,
   updateWorkerReportStatus,
 } from "@/worker/admin/admin-repository";
+import type { ReportQuery } from "@/worker/admin/admin-reports-repository";
 import {
   withExistingOrNewWorkerDatabaseConnection,
   type WorkerDatabaseBindings,
@@ -43,7 +44,9 @@ type PendingPlaces = Awaited<ReturnType<typeof listWorkerPendingPlaces>>;
 type PendingPriceReports = Awaited<
   ReturnType<typeof listWorkerPendingPriceReports>
 >;
-type ReportList = { items: unknown[]; source: Source };
+type ReportList = Awaited<
+  ReturnType<typeof listWorkerReports> | ReturnType<typeof listWorkerMockReports>
+>;
 /** 검수·수정 결과는 route가 그대로 직렬화한다. 실패는 DomainError로 던져진다. */
 type ActionResult = { ok: true; message: string; source: Source } & Record<
   string,
@@ -58,7 +61,7 @@ type AdminService = {
   moderatePriceReport(id: string, input: PriceReportModerationInput, admin: AdminUser): Promise<ActionResult>;
   getPlacePriceDetail(id: string): Promise<{ item: unknown; source: Source }>;
   updatePriceItem(id: string, input: AdminPriceItemUpdateInput, admin: AdminUser): Promise<ActionResult>;
-  listReports(): Promise<ReportList>;
+  listReports(query: ReportQuery): Promise<ReportList>;
   updateReport(id: string, input: ReportModerationInput, admin: AdminUser): Promise<ActionResult>;
   getStats(): Promise<AdminStats>;
 };
@@ -124,8 +127,8 @@ export function getAdminService(env: WorkerDatabaseBindings) {
           inDatabase(env, "가격 항목 업데이트", () =>
             updateWorkerPriceItem(env, id, input, admin),
           ) as Promise<ActionResult>,
-        listReports: () =>
-          inDatabase(env, "신고 목록 조회", () => listWorkerReports(env)),
+        listReports: (query) =>
+          inDatabase(env, "신고 목록 조회", () => listWorkerReports(env, query)),
         updateReport: (id, input, admin) =>
           inDatabase(env, "신고 상태 업데이트", () =>
             updateWorkerReportStatus(env, id, input, admin),
@@ -194,8 +197,8 @@ export function getAdminService(env: WorkerDatabaseBindings) {
             placeId: null,
           };
         },
-        async listReports() {
-          return listWorkerMockReports();
+        async listReports(query) {
+          return listWorkerMockReports(query);
         },
         async updateReport() {
           return { ok: true, message: mockNotice("신고 상태"), source: "mock", item: null };

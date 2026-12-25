@@ -102,7 +102,7 @@ export function BookmarksRoute() {
                     <ViteBookmarkToggleButton
                       key={`${place.id}:on`}
                       placeId={place.id}
-                      initialBookmarked
+                      bookmarked
                       compact
                       onUpdate={(nextBookmarked) => {
                         if (!nextBookmarked) {

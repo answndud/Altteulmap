@@ -214,7 +214,9 @@ async function getPlaceViewerFromRequest(
   request: Request,
   env: PlacesReadBindings,
 ): Promise<WorkerPlaceViewer> {
-  const session = await getSessionFromRequest(request, env);
+  const session = await getSessionFromRequest(request, env, {
+    anonymousWhenUnavailable: true,
+  });
 
   if (session) {
     return {
@@ -249,6 +251,7 @@ function buildMapResponseBody(
 ) {
   return {
     items: result.items,
+    trendingPlaces: result.trendingPlaces,
     mapMarkers: result.mapMarkers,
     markerMode: result.markerMode,
     count: result.count,

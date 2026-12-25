@@ -53,7 +53,7 @@ function PlaceCardBase({
         <div className="shrink-0">
           <ViteBookmarkToggleButton
             compact
-            initialBookmarked={bookmarked}
+            bookmarked={bookmarked}
             loginHref={loginHref}
             placeId={place.id}
             onUpdate={(nextBookmarked) =>

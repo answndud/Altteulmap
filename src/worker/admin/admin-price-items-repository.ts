@@ -69,6 +69,29 @@ export async function updateWorkerPriceItem(
       throw new DomainError("CONFLICT", "같은 이름의 가격 항목이 이미 있습니다.");
     }
 
+    // 확인된 항목이 있으면 대표 가격은 그중에서 정해지므로, 저장하고도 다른 항목이 대표가 되는 일이 없게 막는다.
+    if (input.isActive && input.isRepresentative && input.verificationStatus !== "verified") {
+      const [verifiedItem] = await tx
+        .select({ id: priceItems.id })
+        .from(priceItems)
+        .where(
+          and(
+            eq(priceItems.placeId, existingItem.placeId),
+            eq(priceItems.isActive, true),
+            eq(priceItems.verificationStatus, "verified"),
+            ne(priceItems.id, existingItem.id),
+          ),
+        )
+        .limit(1);
+
+      if (verifiedItem) {
+        throw new DomainError(
+          "VALIDATION_FAILED",
+          "확인된 가격 항목이 있어 확인 전 항목은 대표 가격으로 지정할 수 없습니다.",
+        );
+      }
+    }
+
     const changedAt = new Date();
     const nextIsRepresentative = input.isActive ? input.isRepresentative : false;
     const nextVerifiedReportCount =

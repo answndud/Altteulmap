@@ -1,6 +1,9 @@
-import { Link, NavLink, Route, Routes } from "react-router-dom";
+import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
+
+import { RouteErrorBoundary } from "@/client/components/RouteErrorBoundary";
 
 import { useSession } from "@/client/lib/useSession";
+import { useVisitTracking } from "@/client/lib/useVisitTracking";
 import { BookmarksRoute } from "@/client/routes/BookmarksRoute";
 import { MapRoute } from "@/client/routes/MapRoute";
 import { LoginRoute } from "@/client/routes/LoginRoute";
@@ -18,7 +21,9 @@ const navItems = [
 ];
 
 function Shell({ children }: { children: React.ReactNode }) {
-  const { clearSession, sessionUser } = useSession();
+  const { clearSession, sessionUnknown, sessionUser } = useSession();
+  const { pathname } = useLocation();
+  useVisitTracking(pathname);
 
   async function signOut() {
     await fetch("/api/auth/signout", {
@@ -88,6 +93,13 @@ function Shell({ children }: { children: React.ReactNode }) {
                   로그아웃
                 </button>
               </>
+            ) : sessionUnknown ? (
+              <span
+                data-testid="session-unknown"
+                className="px-3 py-2 text-xs text-[var(--altteul-text-tertiary)]"
+              >
+                로그인 상태 확인 불가
+              </span>
             ) : (
               <Link
                 to="/login"
@@ -100,7 +112,17 @@ function Shell({ children }: { children: React.ReactNode }) {
           </nav>
         </div>
       </header>
-      {children}
+      <RouteErrorBoundary resetKey={pathname}>{children}</RouteErrorBoundary>
+      <footer className="px-4 py-2 text-xs text-[var(--altteul-text-tertiary)]">
+        <details className="mx-auto max-w-[96rem]" data-testid="visit-notice">
+          <summary className="cursor-pointer">방문 기록 안내</summary>
+          <p className="mt-1 max-w-2xl leading-5">
+            이용 통계를 위해 방문한 화면 경로, 공유 링크로 들어왔는지와 어떤 공유 버튼이었는지, 방문 시각과
+            횟수, 임의로 만든 방문자 식별값(로그인한 경우 계정 식별값)을 120일간 보관합니다. 검색어는
+            저장하지 않습니다. 비로그인 방문자 식별값은 브라우저 쿠키에 담기며 마지막 방문부터 1년간 유지됩니다.
+          </p>
+        </details>
+      </footer>
     </div>
   );
 }

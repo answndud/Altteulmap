@@ -1,14 +1,21 @@
 import type { Hono } from "hono";
 
+import { z } from "zod";
+
 import { reportModerationSchema } from "@/features/reports/schema";
 import { DomainError } from "@/worker/http/api-error";
 import {
+  getAdminQueuePagination,
   requireAdminSession,
   type AdminBindings,
   type AdminRouteDependencies,
   type AdminVariables,
 } from "@/worker/routes/admin-support";
 import { getAdminService } from "@/worker/services/admin-service";
+
+const reportStatusSchema = z
+  .enum(["open", "reviewing", "resolved", "dismissed"])
+  .optional();
 
 export function registerAdminReportRoutes(
   app: Hono<{
@@ -20,12 +27,26 @@ export function registerAdminReportRoutes(
   app.get("/api/admin/reports", async (c) => {
     await requireAdminSession(c.req.raw, c.env);
 
-    const result = await getAdminService(c.env).listReports();
+    const status = reportStatusSchema.safeParse(c.req.query("status"));
+
+    if (!status.success) {
+      throw new DomainError("VALIDATION_FAILED", "신고 상태 조건이 올바르지 않습니다.");
+    }
+
+    const result = await getAdminService(c.env).listReports({
+      ...getAdminQueuePagination(c.req.raw),
+      status: status.data,
+    });
 
     return c.json(
       {
         items: result.items,
-        count: result.items.length,
+        count: result.count,
+        returnedCount: result.items.length,
+        truncated: result.items.length < result.count,
+        page: result.page,
+        limit: result.limit,
+        statusCounts: result.statusCounts,
         source: result.source,
         mock: result.source === "mock",
       },

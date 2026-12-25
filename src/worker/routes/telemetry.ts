@@ -69,7 +69,8 @@ export function registerTelemetryRoutes(
   app.post("/api/telemetry/visit", async (c) => {
     const actor = getWorkerPublicWriteActor(
       c.req.raw,
-      (await getSessionFromRequest(c.req.raw, c.env))?.user ?? null,
+      (await getSessionFromRequest(c.req.raw, c.env, { anonymousWhenUnavailable: true }))
+        ?.user ?? null,
       { env: c.env },
     );
     let payload: unknown;

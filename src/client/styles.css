@@ -64,11 +64,14 @@ body {
   font-kerning: normal;
 }
 
-button,
-input,
-textarea,
-select {
-  font: inherit;
+/* 레이어 밖에 두면 글자 크기·굵기 유틸리티를 덮는다. */
+@layer base {
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
 }
 
 .altteulmap-naver-map img {
@@ -249,17 +252,20 @@ select {
   color: var(--altteul-danger-text);
 }
 
-.altteulmap-scroll-row {
-  display: flex;
-  gap: 0.5rem;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
+/* lg:grid 같은 유틸리티가 덮을 수 있게 components 레이어에 둔다. */
+@layer components {
+  .altteulmap-scroll-row {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
 
-.altteulmap-scroll-row::-webkit-scrollbar {
-  display: none;
+  .altteulmap-scroll-row::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .altteulmap-input {

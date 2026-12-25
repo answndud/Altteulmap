@@ -12,6 +12,7 @@ type SessionResponse = {
 
 export function useSession() {
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
+  const [sessionUnknown, setSessionUnknown] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -22,6 +23,7 @@ export function useSession() {
     })
       .then(async (response) => {
         if (!response.ok) {
+          setSessionUnknown(true);
           return null;
         }
 
@@ -45,5 +47,5 @@ export function useSession() {
     setSessionUser(null);
   }, []);
 
-  return { clearSession, sessionUser };
+  return { clearSession, sessionUnknown, sessionUser };
 }
