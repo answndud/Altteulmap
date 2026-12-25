@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 
 type ViteBookmarkToggleButtonProps = {
   placeId: string;
-  initialBookmarked: boolean;
+  /** 저장 여부는 부모가 갖는다. 바뀌면 onUpdate로 알린다. */
+  bookmarked: boolean;
   compact?: boolean;
   iconOnly?: boolean;
   loginHref?: string;
@@ -29,14 +30,13 @@ function BookmarkIcon({ active }: { active: boolean }) {
 
 export function ViteBookmarkToggleButton({
   placeId,
-  initialBookmarked,
+  bookmarked,
   compact = false,
   iconOnly = false,
   loginHref,
   onUpdate,
 }: ViteBookmarkToggleButtonProps) {
   const navigate = useNavigate();
-  const [bookmarked, setBookmarked] = useState(initialBookmarked);
   const [message, setMessage] = useState<string | null>(null);
   const [messageTone, setMessageTone] = useState<"success" | "error" | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -78,7 +78,6 @@ export function ViteBookmarkToggleButton({
         }
 
         if (result.ok) {
-          setBookmarked(result.bookmarked);
           setMessage(result.message);
           setMessageTone("success");
           onUpdate?.(result.bookmarked);

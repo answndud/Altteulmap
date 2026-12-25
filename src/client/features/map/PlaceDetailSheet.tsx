@@ -346,7 +346,7 @@ export function PlaceDetailSheet({
           onUpdate={onReactionUpdate}
         />
         <ViteBookmarkToggleButton
-          initialBookmarked={bookmarked}
+          bookmarked={bookmarked}
           loginHref={loginHref}
           placeId={place.id}
           onUpdate={(nextBookmarked) =>

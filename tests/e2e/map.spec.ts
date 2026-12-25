@@ -713,3 +713,21 @@ test("B89: 상세 응답의 내 반응과 수를 시트에 반영한다", async 
   await expect(sheet.getByTestId("reaction-like-count")).toHaveText("77", { timeout: 4000 });
   await expect(sheet.getByTestId("reaction-like-button")).toHaveAttribute("aria-pressed", "true");
 });
+
+test("B78: 늦게 온 북마크 목록이 카드에 반영되고 시트에서 바꾸면 카드도 바뀐다", async ({ page }) => {
+  const list = await (await page.request.get("/api/places/map?minLat=37.4133&maxLat=37.7151&minLng=126.7341&maxLng=127.2693&zoom=11")).json();
+  const id = list.items[0].id as string;
+  await page.route("**/api/bookmarks", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    await route.fulfill({ json: { items: [{ placeId: id }] } });
+  });
+  await page.route("**/api/bookmarks/*", (route) =>
+    route.fulfill({ json: { ok: true, bookmarked: route.request().postDataJSON().bookmarked, message: "처리했습니다." } }),
+  );
+  await page.goto("/");
+  const card = page.getByTestId("place-list").getByTestId(`bookmark-toggle-${id}`);
+  await expect(card).toHaveAccessibleName("저장 해제", { timeout: 6000 });
+  await page.getByTestId(`place-list-item-open-${id}`).click();
+  await page.getByTestId("place-detail-sheet").getByTestId(`bookmark-toggle-${id}`).click();
+  await expect(card).toHaveAccessibleName("장소 저장", { timeout: 4000 });
+});
