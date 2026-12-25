@@ -252,17 +252,20 @@ body {
   color: var(--altteul-danger-text);
 }
 
-.altteulmap-scroll-row {
-  display: flex;
-  gap: 0.5rem;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
+/* lg:grid 같은 유틸리티가 덮을 수 있게 components 레이어에 둔다. */
+@layer components {
+  .altteulmap-scroll-row {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
 
-.altteulmap-scroll-row::-webkit-scrollbar {
-  display: none;
+  .altteulmap-scroll-row::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .altteulmap-input {

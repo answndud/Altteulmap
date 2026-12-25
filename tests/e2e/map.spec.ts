@@ -752,3 +752,11 @@ test("B126: 버튼과 입력창에 글자 크기 유틸리티가 적용된다", 
   await expect(page.getByTestId("place-search-submit")).toHaveCSS("font-weight", "500");
   await expect(page.getByTestId("place-search-input")).toHaveCSS("font-size", "14px");
 });
+
+test("B128: '빠른 비교' 카드는 데스크톱에서 3열이다", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const grid = page.locator(".altteulmap-scroll-row.mt-4");
+  await expect(grid).toBeVisible();
+  await expect(grid).toHaveCSS("display", "grid", { timeout: 3000 });
+});
