@@ -169,20 +169,34 @@ test("client interaction performance baseline", async ({ page }) => {
     }),
   );
 
+  // 새로고침 결과가 화면에 반영됐는지 알 수 있게, 실제 응답의 첫 장소 이름만 바꿔 돌려준다.
+  const refreshedName = "새로고침 반영 확인";
+
   measurements.push(
     await measure("map.refresh_to_place_list_visible", async () => {
+      await page.route(
+        "**/api/places/map?**",
+        async (route) => {
+          const response = await route.fetch();
+
+          if (!response.ok()) {
+            await route.fulfill({ response });
+            return;
+          }
+
+          const payload = (await response.json()) as MapPlacesResponse;
+          payload.items[0].name = refreshedName;
+          await route.fulfill({ response, json: payload });
+        },
+        { times: 1 },
+      );
       const responsePromise = page.waitForResponse((response) =>
         response.url().includes("/api/places/map?"),
       );
 
       await page.getByTestId("map-refresh-button").click();
-      await responsePromise;
-      await expect(
-        page
-          .getByTestId("place-list")
-          .locator('[data-testid^="place-list-item-"]')
-          .first(),
-      ).toBeVisible();
+      expect((await responsePromise).ok()).toBeTruthy();
+      await expect(page.getByTestId("place-list")).toContainText(refreshedName);
     }),
   );
 
