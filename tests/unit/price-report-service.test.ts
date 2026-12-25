@@ -6,7 +6,6 @@ import type { WorkerPublicWriteActor } from "../../src/worker/abuse/public-write
 import {
   canTransitionPriceReport,
   decideVerificationStatus,
-  VERIFICATION_REPORTER_THRESHOLD,
 } from "../../src/worker/services/price-report-rules";
 import {
   createPriceReportService,
@@ -140,7 +139,6 @@ test("빈 단위·코멘트는 null로 저장되고 응답에서는 생략된다
 });
 
 test("검증 기준은 서로 다른 제보자 2명이며 경계값을 고정한다", () => {
-  assert.equal(VERIFICATION_REPORTER_THRESHOLD, 2);
   assert.equal(decideVerificationStatus(0), "unverified");
   assert.equal(decideVerificationStatus(1), "unverified");
   assert.equal(decideVerificationStatus(2), "verified");
