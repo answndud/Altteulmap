@@ -2,6 +2,7 @@ import type { AssetFetcher } from "@/worker/http/bindings";
 import type { Hono } from "hono";
 
 import { getFilteredPlaces } from "@/features/places/queries";
+import { createWorkerErrorResponse } from "@/worker/http/errors";
 import { applySecurityHeaders } from "@/worker/http/security-headers";
 
 type StaticBindings = {
@@ -87,13 +88,13 @@ export function registerStaticRoutes(
   });
 
   app.all("/api/*", (c) =>
-    c.json(
-      {
-        error: "Vite Worker API migration placeholder",
-        path: c.req.path,
-      },
-      501,
-    ),
+    createWorkerErrorResponse({
+      status: 404,
+      code: "NOT_FOUND",
+      message: "없는 API 경로입니다.",
+      requestId: c.get("requestId"),
+      headers: { "cache-control": "no-store, max-age=0" },
+    }),
   );
 
   app.notFound(async (c) =>
