@@ -17,30 +17,33 @@ import { getPriceReportService } from "../../src/worker/services/price-report-st
 
 const place = { id: "place-1", slug: "gimbap-house", name: "김밥집" };
 
-/** DB 없이 submissionKey unique 제약을 흉내 내는 in-memory fake. */
+/** DB 없이 멱등 키 unique 제약을 흉내 내는 in-memory fake. */
 function createFakeStore() {
   const reports = new Map<string, NewPriceReport & { id: string }>();
   const store: PriceReportStore = {
     source: "database",
-    async findActivePlace(slug) {
-      return slug === place.slug ? place : null;
-    },
-    async createIfAbsent(report) {
-      const existing = reports.get(report.submissionKey);
+    async createIfAbsent(placeSlug, report) {
+      if (placeSlug !== place.slug) {
+        return null;
+      }
+
+      const existing = reports.get(report.keySuffix);
 
       if (existing) {
-        return { id: existing.id };
+        return { id: existing.id, place };
       }
 
       const id = `report-${reports.size + 1}`;
-      reports.set(report.submissionKey, { ...report, id });
+      reports.set(report.keySuffix, { ...report, id });
 
-      return { id };
+      return { id, place };
     },
-    async createManyIfAbsent(newReports) {
+    async createManyIfAbsent(placeSlug, newReports) {
       for (const report of newReports) {
-        await store.createIfAbsent(report);
+        await store.createIfAbsent(placeSlug, report);
       }
+
+      return placeSlug === place.slug ? place : null;
     },
   };
 

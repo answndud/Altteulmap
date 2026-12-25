@@ -1,7 +1,6 @@
-import { eq } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 
 import {
-  categories,
   placeCategories,
   places,
   priceItems,
@@ -15,32 +14,29 @@ import type { PlaceSubmissionInput } from "@/features/submission/schema";
 import { getWorkerDb, type WorkerDatabaseBindings } from "@/worker/db";
 import type { WorkerPublicWriteActor } from "@/worker/abuse/public-write-actor";
 import { getPriceReportSubmissionKey } from "@/worker/places/price-report-identity";
-import {
-  type WorkerDbExecutor,
-} from "@/worker/places/places-write-support";
 
-async function createUniquePlaceSlug(
-  db: WorkerDbExecutor,
+/** 분류 id와, 이름이 겹치면 -2, -3을 붙인 첫 빈 slug를 한 번에 읽는다. */
+async function readSubmissionTarget(
+  db: ReturnType<typeof getWorkerDb>,
+  categorySlug: string,
   baseSlug: string,
 ) {
   const rootSlug = baseSlug || `place-${Date.now()}`;
-  let candidate = rootSlug;
-  let suffix = 2;
+  const [target] = await db.execute<{ category_id: string | null; slug: string | null }>(sql`
+    select
+      (select id from categories where slug = ${categorySlug}) as category_id,
+      (
+        select candidate.slug
+        from (
+          select n, ${rootSlug}::text || case when n = 1 then '' else '-' || n end as slug
+          from generate_series(1, 1000) n
+        ) candidate
+        where not exists (select 1 from places p where p.slug = candidate.slug)
+        order by candidate.n
+        limit 1
+      ) as slug`);
 
-  while (true) {
-    const existing = await db
-      .select({ id: places.id })
-      .from(places)
-      .where(eq(places.slug, candidate))
-      .limit(1);
-
-    if (existing.length === 0) {
-      return candidate;
-    }
-
-    candidate = `${rootSlug}-${suffix}`;
-    suffix += 1;
-  }
+  return target;
 }
 
 const SLUG_ATTEMPTS = 8;
@@ -85,31 +81,42 @@ async function insertPlaceSubmission(
   actor: WorkerPublicWriteActor,
 ) {
   const db = getWorkerDb(env);
+  const target = await readSubmissionTarget(db, input.categorySlug, slugifyPlaceName(input.name));
 
-  return await db.transaction(async (tx) => {
-    const [categoryRow] = await tx
-      .select({ id: categories.id })
-      .from(categories)
-      .where(eq(categories.slug, input.categorySlug))
-      .limit(1);
+  if (!target?.category_id) {
+    throw new Error("Selected category does not exist.");
+  }
 
-    if (!categoryRow) {
-      throw new Error("Selected category does not exist.");
+  if (!target.slug) {
+    throw new Error("No place slug is available.");
+  }
+
+  let representativeIndex = 0;
+
+  input.priceItems.forEach((item, index) => {
+    if (item.amount < input.priceItems[representativeIndex].amount) {
+      representativeIndex = index;
     }
+  });
 
-    let representativeIndex = 0;
-
-    input.priceItems.forEach((item, index) => {
-      if (item.amount < input.priceItems[representativeIndex].amount) {
-        representativeIndex = index;
-      }
-    });
-
-    const slug = await createUniquePlaceSlug(tx, slugifyPlaceName(input.name));
-    const now = new Date();
-    const [createdPlace] = await tx
+  const slug = target.slug;
+  const now = new Date();
+  const createdByUserId = actor.user?.id ?? null;
+  // id를 미리 만들어 서로 참조하는 네 테이블을 한 문장으로 쓴다. 먼 DB에서는 왕복이 곧 지연이다.
+  const placeId = crypto.randomUUID();
+  const items = input.priceItems.map((item) => ({
+    id: crypto.randomUUID(),
+    label: item.label,
+    normalizedLabel: normalizePriceLabel(item.label),
+    amount: item.amount,
+    currency: "KRW" as const,
+    unitLabel: item.unitLabel || null,
+  }));
+  const createdPlace = db.$with("created_place").as(
+    db
       .insert(places)
       .values({
+        id: placeId,
         slug,
         name: input.name,
         businessName: input.businessName || null,
@@ -121,94 +128,74 @@ async function insertPlaceSubmission(
         longitude: null,
         status: "pending_review",
         primaryCategorySlug: input.categorySlug,
-        representativePriceAmount: input.priceItems[representativeIndex].amount,
-        representativePriceLabel: input.priceItems[representativeIndex].label,
+        representativePriceAmount: items[representativeIndex].amount,
+        representativePriceLabel: items[representativeIndex].label,
         likeCount: 0,
         dislikeCount: 0,
         verifiedPriceItemCount: 0,
         lastPriceUpdatedAt: now,
-        createdByUserId: actor.user?.id ?? null,
+        createdByUserId,
       })
-      .returning({
-        id: places.id,
-        slug: places.slug,
-      });
-
-    await tx.insert(placeCategories).values({
-      placeId: createdPlace.id,
-      categoryId: categoryRow.id,
-      isPrimary: true,
-    });
-
-    const insertedPriceItems = await tx
+      .returning({ id: places.id }),
+  );
+  const createdCategory = db.$with("created_category").as(
+    db
+      .insert(placeCategories)
+      .values({ placeId, categoryId: target.category_id, isPrimary: true })
+      .returning({ placeId: placeCategories.placeId }),
+  );
+  const createdItems = db.$with("created_items").as(
+    db
       .insert(priceItems)
       .values(
-        input.priceItems.map((item, index) => ({
-          placeId: createdPlace.id,
-          label: item.label,
-          normalizedLabel: normalizePriceLabel(item.label),
-          amount: item.amount,
-          currency: "KRW" as const,
-          unitLabel: item.unitLabel || null,
+        items.map((item, index) => ({
+          ...item,
+          placeId,
           isActive: true,
           isRepresentative: index === representativeIndex,
           verificationStatus: "unverified" as const,
           verifiedReportCount: 0,
           latestReportedAt: now,
-          createdByUserId: actor.user?.id ?? null,
+          createdByUserId,
         })),
       )
-      .returning({
-        id: priceItems.id,
-        normalizedLabel: priceItems.normalizedLabel,
-      });
-    const priceItemIdByLabel = new Map(
-      insertedPriceItems.map((item) => [item.normalizedLabel, item.id]),
-    );
+      .returning({ id: priceItems.id }),
+  );
 
-    await tx.insert(priceReports).values(
-      input.priceItems.map((item) => ({
-        placeId: createdPlace.id,
-        priceItemId:
-          priceItemIdByLabel.get(normalizePriceLabel(item.label)) ?? null,
-        label: item.label,
-        normalizedLabel: normalizePriceLabel(item.label),
-        amount: item.amount,
-        currency: "KRW" as const,
-        unitLabel: item.unitLabel || null,
+  await db
+    .with(createdPlace, createdCategory, createdItems)
+    .insert(priceReports)
+    .values(
+      items.map(({ id: priceItemId, ...item }) => ({
+        ...item,
+        placeId,
+        priceItemId,
         comment: "신규 제보 등록",
         reportStatus: "pending_review" as const,
-          snapshotVerificationStatus: "unverified" as const,
-          reporterUserId: actor.user?.id ?? null,
-          reporterVisitorId: actor.visitorId,
-          submissionKey: getPriceReportSubmissionKey(
-            createdPlace.id,
-            actor,
-            normalizePriceLabel(item.label),
-            item.amount,
-            item.unitLabel || null,
-          ),
+        snapshotVerificationStatus: "unverified" as const,
+        reporterUserId: createdByUserId,
+        reporterVisitorId: actor.visitorId,
+        submissionKey: getPriceReportSubmissionKey(placeId, { ...item, actor }),
         createdAt: now,
       })),
     );
 
-    return {
-      ok: true,
-      message: "장소 등록 요청이 접수되었습니다. 검토 후 공개 목록에 반영됩니다.",
-      mock: false,
-      source: "database" as const,
-      preview: {
-        id: createdPlace.slug,
-        name: input.name,
-        categorySlug: input.categorySlug,
-        roadAddress: input.roadAddress,
-        district: input.district,
-        priceItems: input.priceItems.map((item) => ({
-          label: item.label,
-          amount: item.amount,
-          unitLabel: item.unitLabel || undefined,
-        })),
-      },
-    };
-  });
+  return {
+    ok: true,
+    message: "장소 등록 요청이 접수되었습니다. 검토 후 공개 목록에 반영됩니다.",
+    mock: false,
+    source: "database" as const,
+    preview: {
+      id: slug,
+      name: input.name,
+      categorySlug: input.categorySlug,
+      roadAddress: input.roadAddress,
+      district: input.district,
+      priceItems: input.priceItems.map((item) => ({
+        label: item.label,
+        amount: item.amount,
+        unitLabel: item.unitLabel || undefined,
+      })),
+    },
+  };
 }

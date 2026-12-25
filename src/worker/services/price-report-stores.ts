@@ -1,6 +1,5 @@
-import { and, eq, ne, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 
-import { priceItems, priceReports } from "@/db/schema";
 import { getPlaceById } from "@/features/places/queries";
 import {
   getWorkerDb,
@@ -8,152 +7,143 @@ import {
   type WorkerDatabaseBindings,
 } from "@/worker/db";
 import { DomainError } from "@/worker/http/api-error";
-import {
-  getActivePlaceIdentityBySlug,
-  type WorkerDbExecutor,
-} from "@/worker/places/places-write-support";
+import type { WorkerDbExecutor } from "@/worker/places/places-write-support";
+import { priceReportSubmissionKeySql } from "@/worker/places/price-report-identity";
 import {
   createPriceReportService,
+  type NewPriceReport,
+  type PriceReportPlace,
   type PriceReportStore,
 } from "@/worker/services/price-report-service";
 import { selectBackend } from "@/worker/services/backend";
+
+type SavedRow = PriceReportPlace & { report_id: string | null };
+
+const activePlace = (slug: string) =>
+  sql`select id, slug, name from places where slug = ${slug} and status = 'active'`;
+const submissionKey = (keySuffix: string) =>
+  priceReportSubmissionKeySql(sql`place.id::text`, sql`${keySuffix}::text`);
+
+/**
+ * 장소·항목 조회와 저장을 한 문장으로 끝낸다. 먼 DB에서는 왕복이 곧 지연이다.
+ * 활성 장소가 없으면 빈 결과, 같은 키의 제보가 이미 있으면 report_id가 null이다.
+ */
+async function insertReports(
+  db: WorkerDbExecutor,
+  placeSlug: string,
+  reports: NewPriceReport[],
+) {
+  const rows = reports.map(
+    (report) => sql`
+      select place.id, ${submissionKey(report.keySuffix)},
+        (select i.id from price_items i
+          where i.place_id = place.id and i.normalized_label = ${report.normalizedLabel}::varchar),
+        ${report.actor.user?.id ?? null}::uuid, ${report.actor.visitorId}::varchar,
+        ${report.label}::varchar, ${report.normalizedLabel}::varchar, ${report.amount}::int,
+        ${report.unitLabel}::varchar, ${report.comment}::text,
+        'pending_review'::price_report_status, 'unverified'::verification_status
+      from place`,
+  );
+
+  return await db.execute<SavedRow>(sql`
+    with place as (${activePlace(placeSlug)}),
+    created as (
+      insert into price_reports (place_id, submission_key, price_item_id, reporter_user_id,
+        reporter_visitor_id, label, normalized_label, amount, unit_label, comment, report_status,
+        snapshot_verification_status)
+      ${sql.join(rows, sql` union all `)}
+      on conflict (submission_key) do nothing
+      returning id
+    )
+    select place.id, place.slug, place.name, created.id as report_id
+    from place left join created on true`);
+}
+
+async function findByKey(db: WorkerDbExecutor, placeSlug: string, report: NewPriceReport) {
+  const [found] = await db.execute<PriceReportPlace & { report_id: string; report_status: string }>(sql`
+    with place as (${activePlace(placeSlug)})
+    select place.id, place.slug, place.name, r.id as report_id, r.report_status
+    from place join price_reports r on r.submission_key = ${submissionKey(report.keySuffix)}`);
+
+  return found;
+}
+
+const toPlace = ({ id, slug, name }: PriceReportPlace) => ({ id, slug, name });
 
 function createDatabasePriceReportStore(
   env: WorkerDatabaseBindings,
 ): PriceReportStore {
   return {
     source: "database",
-    findActivePlace: (slug) =>
-      withExistingOrNewWorkerDatabaseConnection(env, () =>
-        getActivePlaceIdentityBySlug(getWorkerDb(env), slug),
-      ),
-    createIfAbsent: (report) =>
+    createIfAbsent: (placeSlug, report) =>
       withExistingOrNewWorkerDatabaseConnection(env, async () => {
         const db = getWorkerDb(env);
-        const [matchedPriceItem] = await db
-          .select({ id: priceItems.id })
-          .from(priceItems)
-          .where(
-            and(
-              eq(priceItems.placeId, report.placeId),
-              eq(priceItems.normalizedLabel, report.normalizedLabel),
-            ),
-          )
-          .limit(1);
-        const insertReport = async (executor: WorkerDbExecutor) => {
-          const [created] = await executor
-            .insert(priceReports)
-            .values({
-              placeId: report.placeId,
-              priceItemId: matchedPriceItem?.id ?? null,
-              reporterUserId: report.actor.user?.id ?? null,
-              reporterVisitorId: report.actor.visitorId,
-              submissionKey: report.submissionKey,
-              label: report.label,
-              normalizedLabel: report.normalizedLabel,
-              amount: report.amount,
-              currency: "KRW",
-              unitLabel: report.unitLabel,
-              comment: report.comment,
-              reportStatus: "pending_review",
-              snapshotVerificationStatus: "unverified",
-            })
-            .onConflictDoNothing({ target: priceReports.submissionKey })
-            .returning({ id: priceReports.id });
+        const [saved] = await insertReports(db, placeSlug, [report]);
 
-          return created;
-        };
-        const findByKey = async (executor: WorkerDbExecutor) => {
-          const [found] = await executor
-            .select({ id: priceReports.id, status: priceReports.reportStatus })
-            .from(priceReports)
-            .where(eq(priceReports.submissionKey, report.submissionKey))
-            .limit(1);
-
-          return found;
-        };
-
-        const created = await insertReport(db);
-
-        if (created) {
-          return created;
+        if (!saved) {
+          return null;
         }
 
-        let existing: { id: string } | undefined;
-        const conflicting = await findByKey(db);
+        const place = toPlace(saved);
 
-        if (conflicting?.status === "pending_review") {
-          existing = conflicting;
-        } else {
-          // 처리가 끝난 제보는 키를 내려놓고 새 제보를 받는다. 동시 재전송은 행 잠금과 unique로 한 건이 된다.
-          existing = await db.transaction(async (tx) => {
-            await tx
-              .update(priceReports)
-              .set({ submissionKey: null })
-              .where(
-                and(
-                  eq(priceReports.submissionKey, report.submissionKey),
-                  ne(priceReports.reportStatus, "pending_review"),
-                ),
-              );
-
-            return (await insertReport(tx)) ?? (await findByKey(tx));
-          });
+        if (saved.report_id) {
+          return { id: saved.report_id, place };
         }
 
-        if (!existing) {
+        const conflicting = await findByKey(db, placeSlug, report);
+
+        if (conflicting?.report_status === "pending_review") {
+          return { id: conflicting.report_id, place };
+        }
+
+        // 처리가 끝난 제보는 키를 내려놓고 새 제보를 받는다. 동시 재전송은 행 잠금과 unique로 한 건이 된다.
+        const id = await db.transaction(async (tx) => {
+          await tx.execute(sql`
+            update price_reports r set submission_key = null
+            from (${activePlace(placeSlug)}) place
+            where r.submission_key = ${submissionKey(report.keySuffix)}
+              and r.report_status <> 'pending_review'`);
+
+          const [created] = await insertReports(tx, placeSlug, [report]);
+
+          return created?.report_id ?? (await findByKey(tx, placeSlug, report))?.report_id;
+        });
+
+        if (!id) {
           throw new DomainError(
             "INTERNAL_ERROR",
             "가격 정보를 저장하지 못했습니다.",
           );
         }
 
-        return { id: existing.id };
+        return { id, place };
       }),
-    // 먼 DB에서는 왕복이 곧 지연이라, 건수와 무관하게 insert 한 문장으로 끝낸다.
-    createManyIfAbsent: (reports) =>
+    createManyIfAbsent: (placeSlug, reports) =>
       withExistingOrNewWorkerDatabaseConnection(env, async () => {
-        await getWorkerDb(env)
-          .insert(priceReports)
-          .values(
-            reports.map((report) => ({
-              placeId: report.placeId,
-              priceItemId: sql<string | null>`(
-                select i.id from price_items i
-                 where i.place_id = ${report.placeId}
-                   and i.normalized_label = ${report.normalizedLabel}
-                 limit 1
-              )`,
-              reporterUserId: report.actor.user?.id ?? null,
-              reporterVisitorId: report.actor.visitorId,
-              submissionKey: report.submissionKey,
-              label: report.label,
-              normalizedLabel: report.normalizedLabel,
-              amount: report.amount,
-              currency: "KRW",
-              unitLabel: report.unitLabel,
-              comment: report.comment,
-              reportStatus: "pending_review" as const,
-              snapshotVerificationStatus: "unverified" as const,
-            })),
-          )
-          .onConflictDoNothing({ target: priceReports.submissionKey });
+        const [saved] = await insertReports(getWorkerDb(env), placeSlug, reports);
+
+        return saved ? toPlace(saved) : null;
       }),
   };
 }
 
 function createMockPriceReportStore(): PriceReportStore {
+  const findPlace = (slug: string) => {
+    const place = getPlaceById(slug);
+
+    return place ? { id: place.id, slug: place.id, name: place.name } : null;
+  };
+
   return {
     source: "mock",
-    async findActivePlace(slug) {
-      const place = getPlaceById(slug);
+    async createIfAbsent(placeSlug) {
+      const place = findPlace(placeSlug);
 
-      return place ? { id: place.id, slug: place.id, name: place.name } : null;
+      return place && { id: `vite-price-report-${crypto.randomUUID()}`, place };
     },
-    async createIfAbsent() {
-      return { id: `vite-price-report-${crypto.randomUUID()}` };
+    async createManyIfAbsent(placeSlug) {
+      return findPlace(placeSlug);
     },
-    async createManyIfAbsent() {},
   };
 }
 
