@@ -509,3 +509,24 @@ test("B95: 지도 이동에 따른 재조회는 사용자가 연 상세 시트�
   await page.getByTestId("place-search-submit").click();
   await expect(sheet).toBeHidden();
 });
+
+test("B138: localhost가 아닌 호스트의 미리보기 마커는 늘어나지 않는다", async ({ page }) => {
+  await routeMapKey(page);
+  await page.route("https://oapi.map.naver.com/**", (route) => route.abort());
+  await page.goto("http://map.localhost:3107/");
+  await expect(page.getByText("지도를 불러오지 못해 임시 미리보기로 표시합니다.")).toBeVisible();
+
+  const preview = page.getByTestId("map-panel-preview");
+  const marker = preview.locator('[data-testid^="map-preview-marker-"]').first();
+  await expect(marker).toBeAttached();
+
+  const panelBox = (await preview.boundingBox())!;
+  const markerBox = (await marker.boundingBox())!;
+  console.log("[B138]", JSON.stringify({ panel: panelBox, marker: markerBox }));
+  expect(markerBox.width).toBeLessThan(120);
+  expect(markerBox.height).toBeLessThan(80);
+  expect(markerBox.x).toBeGreaterThanOrEqual(panelBox.x);
+  expect(markerBox.y).toBeGreaterThanOrEqual(panelBox.y);
+  expect(markerBox.x + markerBox.width).toBeLessThanOrEqual(panelBox.x + panelBox.width);
+  expect(markerBox.y + markerBox.height).toBeLessThanOrEqual(panelBox.y + panelBox.height);
+});
