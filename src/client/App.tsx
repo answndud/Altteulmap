@@ -1,4 +1,6 @@
-import { Link, NavLink, Route, Routes } from "react-router-dom";
+import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
+
+import { RouteErrorBoundary } from "@/client/components/RouteErrorBoundary";
 
 import { useSession } from "@/client/lib/useSession";
 import { BookmarksRoute } from "@/client/routes/BookmarksRoute";
@@ -19,6 +21,7 @@ const navItems = [
 
 function Shell({ children }: { children: React.ReactNode }) {
   const { clearSession, sessionUnknown, sessionUser } = useSession();
+  const { pathname } = useLocation();
 
   async function signOut() {
     await fetch("/api/auth/signout", {
@@ -107,7 +110,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           </nav>
         </div>
       </header>
-      {children}
+      <RouteErrorBoundary resetKey={pathname}>{children}</RouteErrorBoundary>
     </div>
   );
 }
