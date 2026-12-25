@@ -2,9 +2,12 @@ import type { AssetFetcher } from "@/worker/http/bindings";
 import type { Hono } from "hono";
 
 import { getFilteredPlaces } from "@/features/places/queries";
+import { isWorkerMockDataEnabled, type WorkerDatabaseBindings } from "@/worker/db";
+import { listSitemapPlaces } from "@/worker/places/sitemap-repository";
+import { createWorkerErrorResponse } from "@/worker/http/errors";
 import { applySecurityHeaders } from "@/worker/http/security-headers";
 
-type StaticBindings = {
+type StaticBindings = WorkerDatabaseBindings & {
   ASSETS: AssetFetcher;
   SITE_URL?: string;
 };
@@ -13,9 +16,14 @@ type StaticRouteDependencies = {
   getOrigin(request: Request, siteUrl?: string): string;
 };
 
-function textResponse(body: string, contentType: string) {
+function textResponse(
+  body: string,
+  contentType: string,
+  headers: Record<string, string> = {},
+) {
   return new Response(body, {
     headers: {
+      ...headers,
       "content-type": contentType,
     },
   });
@@ -62,20 +70,28 @@ export function registerStaticRoutes(
     ),
   );
 
-  app.get("/sitemap.xml", (c) => {
+  app.get("/sitemap.xml", async (c) => {
     const origin = dependencies.getOrigin(c.req.raw, c.env.SITE_URL);
-    const now = new Date().toISOString();
     const staticPaths = ["/", "/submit", "/report", "/login", "/signup"];
-    const placePaths = getFilteredPlaces()
-      .slice(0, 120)
-      .map((place) => `/place/${place.id}`);
-    const paths = [...staticPaths, ...placePaths];
-    const urls = paths
+    const placeEntries = isWorkerMockDataEnabled(c.env)
+      ? getFilteredPlaces()
+          .slice(0, 120)
+          .map((place) => ({ slug: place.id, updatedAt: null }))
+      : await listSitemapPlaces(c.env);
+    const entries = [
+      ...staticPaths.map((path) => ({ path, updatedAt: null })),
+      ...placeEntries.map((place) => ({
+        path: `/place/${encodeURIComponent(place.slug)}`,
+        updatedAt: place.updatedAt,
+      })),
+    ];
+    const urls = entries
       .map(
-        (path) => `
+        ({ path, updatedAt }) => `
   <url>
-    <loc>${origin}${path}</loc>
-    <lastmod>${now}</lastmod>
+    <loc>${origin}${path}</loc>${
+      updatedAt ? `\n    <lastmod>${updatedAt.toISOString()}</lastmod>` : ""
+    }
   </url>`,
       )
       .join("");
@@ -86,17 +102,18 @@ export function registerStaticRoutes(
 </urlset>
 `,
       "application/xml; charset=utf-8",
+      { "cache-control": "public, max-age=3600" },
     );
   });
 
   app.all("/api/*", (c) =>
-    c.json(
-      {
-        error: "Vite Worker API migration placeholder",
-        path: c.req.path,
-      },
-      501,
-    ),
+    createWorkerErrorResponse({
+      status: 404,
+      code: "NOT_FOUND",
+      message: "없는 API 경로입니다.",
+      requestId: c.get("requestId"),
+      headers: { "cache-control": "no-store, max-age=0" },
+    }),
   );
 
   app.notFound(async (c) =>

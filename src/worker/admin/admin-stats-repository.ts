@@ -1,44 +1,23 @@
 import { sql } from "drizzle-orm";
 
+import type { AdminStats } from "@/shared/admin-contracts";
 import { getWorkerDb, type WorkerDatabaseBindings } from "@/worker/db";
 
-export type AdminStats = {
-  source: "database" | "mock";
-  generatedAt: string;
-  users: {
-    total: number;
-    newLast7Days: number;
-    recent: Array<{ id: string; nickname: string; role: string; createdAt: string }>;
-  };
-  sessions: { active: number };
-  visits: {
-    hitsToday: number;
-    hitsLast7Days: number;
-    visitorsToday: number;
-    visitorsLast7Days: number;
-    /** 최근 7일 방문자 중 서로 다른 2일 이상 방문한 비율(0~1). 방문자가 없으면 null. */
-    returningRate: number | null;
-  };
-  shares: {
-    hitsToday: number;
-    bySource: Array<{ source: string; hits: number }>;
-  };
-  priceReports: {
-    submittedLast7Days: number;
-    /** 최근 7일에 처리된 제보 중 승인 비율(0~1). 처리된 제보가 없으면 null. */
-    approvalRate: number | null;
-  };
-};
+export type { AdminStats };
 
 type Row = Record<string, unknown>;
+
+const kstDateFormatter = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Seoul",
+});
 
 function toInt(value: unknown) {
   return Number(value ?? 0);
 }
 
 /**
- * 대시보드 지표를 실제 테이블에서 집계한다. 날짜는 방문 기록과 같은 KST 기준이며,
- * 모든 집계는 인덱스가 있는 컬럼(visit_date, created_at, expires)을 조건으로 쓴다.
+ * 대시보드 지표를 실제 테이블에서 집계한다. 방문 지표의 오늘·최근 7일은 방문 기록과 같은 KST 날짜 기준이고,
+ * 가입·가격 제보의 최근 7일은 현재 시각에서 7일 전까지다.
  */
 export async function getWorkerAdminStats(
   env: WorkerDatabaseBindings,
@@ -63,19 +42,19 @@ export async function getWorkerAdminStats(
                coalesce(sum(hit_count), 0)::int as hits_7d,
                count(distinct actor_key) filter (where visit_date = ${today})::int as visitors_today,
                count(distinct actor_key)::int as visitors_7d
-        from visit_activity where visit_date >= ${weekStart}`),
+        from visit_activity where route_group <> 'admin' and visit_date >= ${weekStart}`),
       db.execute<Row>(sql`
         select count(*) filter (where days >= 2)::int as returning, count(*)::int as total
         from (
           select actor_key, count(distinct visit_date) as days
-          from visit_activity where visit_date >= ${weekStart} group by actor_key
+          from visit_activity where route_group <> 'admin' and visit_date >= ${weekStart} group by actor_key
         ) visitors`),
       db.execute<Row>(sql`
         select coalesce(entry_source, 'unknown') as source,
                sum(hit_count)::int as hits,
                coalesce(sum(hit_count) filter (where visit_date = ${today}), 0)::int as hits_today
         from visit_activity
-        where entry_ref = 'share' and visit_date >= ${weekStart}
+        where route_group <> 'admin' and entry_ref = 'share' and visit_date >= ${weekStart}
         group by 1 order by hits desc`),
       db.execute<Row>(sql`
         select count(*)::int as submitted,
@@ -101,7 +80,7 @@ export async function getWorkerAdminStats(
         id: String(row.id),
         nickname: String(row.nickname ?? ""),
         role: String(row.role ?? "user"),
-        createdAt: new Date(row.created_at as string | Date).toISOString().slice(0, 10),
+        createdAt: kstDateFormatter.format(new Date(row.created_at as string | Date)),
       })),
     },
     sessions: { active: toInt(sessionRows[0]?.active) },

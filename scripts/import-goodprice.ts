@@ -8,9 +8,11 @@ import {
   getDistrict,
   isFoodCategory,
   mapCategorySlug,
-  normalizePriceLabel,
   parsePrice,
+  pickPhone,
 } from "./lib/goodprice-normalization";
+import { normalizePriceLabel } from "../src/features/places/normalization";
+import type { PlacePriceItem, PlaceRecord } from "../src/features/places/types";
 
 type CliOptions = {
   limit: number;
@@ -55,48 +57,6 @@ type GoodpriceDetail = {
   businessHours: string;
   phone: string;
   menus: GoodpriceDetailMenu[];
-};
-
-type PlacePriceItem = {
-  id: string;
-  label: string;
-  amount: number;
-  verificationStatus: "verified" | "unverified";
-  reportedAt: string;
-};
-
-type PlaceRecord = {
-  id: string;
-  name: string;
-  businessName?: string;
-  categorySlug: string;
-  address: string;
-  district: string;
-  latitude: number;
-  longitude: number;
-  representativePriceAmount: number;
-  representativePriceLabel: string;
-  verificationStatus: "verified" | "unverified";
-  lastPriceUpdatedAt: string;
-  description: string;
-  note: string;
-  likeCount: number;
-  dislikeCount: number;
-  viewerReaction: "like" | "dislike" | null;
-  priceItems: PlacePriceItem[];
-  history: Array<{
-    id: string;
-    label: string;
-    amount: number;
-    verificationStatus: "verified" | "unverified";
-    recordedAt: string;
-  }>;
-  comments: Array<{
-    id: string;
-    authorLabel: string;
-    body: string;
-    createdAt: string;
-  }>;
 };
 
 type BucketKey =
@@ -286,7 +246,6 @@ function parseCoordinatePayload(html: string) {
       latitude: Number(parts[0]),
       longitude: Number(parts[1]),
       categoryName: parts[2],
-      name: parts.slice(3).join(","),
     }));
 }
 
@@ -321,7 +280,7 @@ function parseListPage(
       name: cleanText(nameMatch?.[1]),
       categoryName: coords[index]?.categoryName ?? "기타비요식업",
       address: cleanText(addressMatch?.[1]),
-      phone: cleanText(phoneMatch?.[1]),
+      phone: pickPhone(cleanText(phoneMatch?.[1])),
       representativeMenu: cleanText(menuAndPriceMatch?.[1]),
       price: parsePrice(cleanText(menuAndPriceMatch?.[2])),
       latitude: coords[index]?.latitude ?? Number.NaN,
@@ -376,7 +335,7 @@ async function fetchDetail(
     return {
       description: cleanText(data.result?.bsshDc),
       businessHours: cleanText(data.result?.bsnHr),
-      phone: cleanText(data.result?.bsshTelno),
+      phone: pickPhone(cleanText(data.result?.bsshTelno)),
       menus:
         data.menuList
           ?.filter(
@@ -579,11 +538,7 @@ function toPlaceRecord(
 }
 
 function buildSelectionTargets(options: CliOptions): SelectionTargets {
-  if (options.limit <= 0) {
-    throw new Error("`limit` must be greater than 0.");
-  }
-
-  if (options.seoulLimit < 0 || options.seoulLimit > options.limit) {
+  if (options.seoulLimit > options.limit) {
     throw new Error("`seoul-limit` must be between 0 and `limit`.");
   }
 
@@ -657,15 +612,6 @@ function resolveBucketTargets(
   const seoulNonFood = targets.seoulLimit - seoulFood;
   const nonSeoulFood = targets.foodTarget - seoulFood;
   const nonSeoulNonFood = targets.nonSeoulLimit - nonSeoulFood;
-
-  if (
-    seoulFood < 0 ||
-    seoulNonFood < 0 ||
-    nonSeoulFood < 0 ||
-    nonSeoulNonFood < 0
-  ) {
-    return null;
-  }
 
   return {
     seoulFood,
@@ -826,14 +772,10 @@ async function main() {
         nonSeoulCursor += 1;
         attempts += 1;
 
-        const state = pageState.get(region.code);
-
-        if (!state || state.done) {
-          continue;
+        if (await collectFromRegion(region)) {
+          progressed = true;
+          break;
         }
-
-        progressed = (await collectFromRegion(region)) || progressed;
-        break;
       }
     }
 
@@ -892,12 +834,6 @@ async function main() {
       nonFoodTarget: selectionTargets.nonFoodTarget,
       bucketCaps: selectionTargets.bucketCaps,
       targets: resolvedBucketTargets,
-      actual: getBucketCounts({
-        seoulFood: collected.seoulFood.slice(0, resolvedBucketTargets.seoulFood),
-        seoulNonFood: collected.seoulNonFood.slice(0, resolvedBucketTargets.seoulNonFood),
-        nonSeoulFood: collected.nonSeoulFood.slice(0, resolvedBucketTargets.nonSeoulFood),
-        nonSeoulNonFood: collected.nonSeoulNonFood.slice(0, resolvedBucketTargets.nonSeoulNonFood),
-      }),
     },
     regions: Array.from(
       selected.reduce((map, item) => {
@@ -911,7 +847,6 @@ async function main() {
         return map;
       }, new Map<string, number>()),
     ).map(([name, count]) => ({ name, count })),
-    items: selected,
   };
 
   const outputAbsolutePath = path.resolve(process.cwd(), options.outputPath);

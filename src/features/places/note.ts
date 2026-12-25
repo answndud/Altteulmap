@@ -42,7 +42,8 @@ export function parsePlaceNote(note: string | null | undefined): ParsedPlaceNote
       const [field, pattern] = matched;
       const value = pattern.exec(part)?.[1]?.trim() || null;
 
-      result[field] = result[field] ?? value;
+      // 착한가격업소 원본은 전화번호가 없으면 "-"를 준다.
+      result[field] = result[field] ?? (field === "phone" && value === "-" ? null : value);
     } else {
       leftovers.push(part);
     }

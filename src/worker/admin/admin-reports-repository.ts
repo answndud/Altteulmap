@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, inArray } from "drizzle-orm";
 
 import {
   adminActions,
@@ -8,17 +8,21 @@ import {
 } from "@/db/schema";
 import { mockReports, type MockReportRecord } from "@/features/reports/mock-data";
 import type { ReportModerationInput } from "@/features/reports/schema";
-import type { ModerationSuggestion } from "@/shared/admin-contracts";
+import type {
+  AdminReportStatusCounts,
+  ModerationSuggestion,
+} from "@/shared/admin-contracts";
+import {
+  ADMIN_QUEUE_MAX_PAGE_SIZE,
+  ADMIN_QUEUE_PAGE_SIZE,
+} from "@/worker/admin/admin-queue-config";
 import { DomainError } from "@/worker/http/api-error";
 import { getWorkerDb, type WorkerDatabaseBindings } from "@/worker/db";
 import { parseModerationSuggestion } from "@/worker/admin/moderation-suggestion-validation";
 
-type DataSource = "database";
 type AdminUser = {
   id: string;
 };
-
-type ModerationSuggestionRecord = ModerationSuggestion;
 
 const dateFormatter = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Asia/Seoul",
@@ -54,7 +58,7 @@ function toModerationSuggestionRecord(row: {
   summary: string;
   checks: unknown;
   flags: unknown;
-}): ModerationSuggestionRecord {
+}): ModerationSuggestion {
   return (
     parseModerationSuggestion({
       suggestedAction: row.suggestedAction,
@@ -72,8 +76,32 @@ function toModerationSuggestionRecord(row: {
   );
 }
 
-export async function listWorkerReports(env: WorkerDatabaseBindings) {
+export type ReportQuery = {
+  page?: number;
+  limit?: number;
+  status?: AdminReportStatusCounts extends Record<infer Status, number> ? Status : never;
+};
+
+function toReportPage({ page = 1, limit = ADMIN_QUEUE_PAGE_SIZE }: ReportQuery) {
+  return {
+    page: Math.max(1, Math.floor(page)),
+    limit: Math.min(ADMIN_QUEUE_MAX_PAGE_SIZE, Math.max(1, Math.floor(limit))),
+  };
+}
+
+const emptyStatusCounts = (): AdminReportStatusCounts => ({
+  open: 0,
+  reviewing: 0,
+  resolved: 0,
+  dismissed: 0,
+});
+
+export async function listWorkerReports(
+  env: WorkerDatabaseBindings,
+  query: ReportQuery = {},
+) {
   const db = getWorkerDb(env);
+  const { page, limit } = toReportPage(query);
   const rows = await db
     .select({
       id: contentReports.id,
@@ -86,8 +114,25 @@ export async function listWorkerReports(env: WorkerDatabaseBindings) {
     })
     .from(contentReports)
     .leftJoin(places, eq(contentReports.targetId, places.id))
+    .where(
+      and(
+        eq(contentReports.targetType, "place"),
+        query.status ? eq(contentReports.status, query.status) : undefined,
+      ),
+    )
+    .orderBy(desc(contentReports.createdAt), desc(contentReports.id))
+    .limit(limit)
+    .offset((page - 1) * limit);
+  const countRows = await db
+    .select({ status: contentReports.status, count: count() })
+    .from(contentReports)
     .where(eq(contentReports.targetType, "place"))
-    .orderBy(desc(contentReports.createdAt));
+    .groupBy(contentReports.status);
+  const statusCounts = emptyStatusCounts();
+
+  for (const row of countRows) {
+    statusCounts[row.status] = row.count;
+  }
   const suggestionRows =
     rows.length > 0
       ? await db
@@ -129,13 +174,33 @@ export async function listWorkerReports(env: WorkerDatabaseBindings) {
       createdAt: formatDate(row.createdAt),
       moderationSuggestion: suggestionsBySubject.get(row.id),
     })),
-    source: "database" as DataSource,
+    count: query.status
+      ? statusCounts[query.status]
+      : Object.values(statusCounts).reduce((sum, value) => sum + value, 0),
+    page,
+    limit,
+    statusCounts,
+    source: "database" as const,
   };
 }
 
-export function listWorkerMockReports() {
+export function listWorkerMockReports(query: ReportQuery = {}) {
+  const { page, limit } = toReportPage(query);
+  const matching = mockReports.filter(
+    (report) => !query.status || report.status === query.status,
+  );
+  const statusCounts = emptyStatusCounts();
+
+  for (const report of mockReports) {
+    statusCounts[report.status] += 1;
+  }
+
   return {
-    items: mockReports,
+    items: matching.slice((page - 1) * limit, page * limit),
+    count: matching.length,
+    page,
+    limit,
+    statusCounts,
     source: "mock" as const,
   };
 }
@@ -200,7 +265,7 @@ export async function updateWorkerReportStatus(
     return {
       ok: true,
       message: "신고 상태를 업데이트했습니다.",
-      source: "database" as DataSource,
+      source: "database" as const,
       item: {
         id: updatedReport.id,
         placeId: placeRow?.slug ?? "unknown-place",

@@ -9,7 +9,7 @@ import {
 } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import { getMapSort } from "@/client/features/map/map-query";
+import { getMapSort, getSearchScope } from "@/client/features/map/map-query";
 import { deriveMapMarkers } from "@/client/features/map/map-route-derived";
 import { PlaceListPanel } from "@/client/features/map/PlaceListPanel";
 import { SelectedPlacePanel } from "@/client/features/map/SelectedPlacePanel";
@@ -17,10 +17,7 @@ import { useBookmarkedPlaceIds } from "@/client/features/map/use-bookmarked-plac
 import { useMapRoutePlaces } from "@/client/features/map/use-map-route-places";
 import { getCategoryBySlug } from "@/features/categories/catalog";
 import { getPriceGroup } from "@/features/places/price-catalog";
-import type {
-  PlacePreviewRecord,
-  PlaceSearchScope,
-} from "@/features/places/types";
+import type { PlacePreviewRecord } from "@/features/places/types";
 import { createCurrentLoginHref } from "@/lib/auth-navigation";
 
 const NaverMapPanel = lazy(() =>
@@ -34,8 +31,7 @@ export function MapRoute() {
   const query = searchParams.get("q")?.trim() ?? "";
   const activeGroup = getPriceGroup(searchParams.get("item"));
   const category = searchParams.get("category");
-  const searchScope: PlaceSearchScope =
-    query && searchParams.get("scope") === "global" ? "global" : "viewport";
+  const searchScope = getSearchScope(searchParams);
   const [selectedPlace, setSelectedPlace] = useState<PlacePreviewRecord | null>(
     null,
   );
@@ -141,7 +137,7 @@ export function MapRoute() {
             activePlaceId={selectedPlace?.id ?? null}
             focusPlacesKey={
               loadedFilters?.searchScope === "global"
-                ? loadedFilters.query
+                ? `${loadedFilters.query}:${loadedFilters.category ?? ""}:${loadedFilters.item ?? ""}`
                 : null
             }
             initialBounds={state.data?.bounds ?? null}

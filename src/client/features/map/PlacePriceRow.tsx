@@ -3,8 +3,9 @@ import {
   getPriceDifference,
 } from "@/features/places/price-catalog";
 import type { PlacePreviewRecord } from "@/features/places/types";
+import { formatPriceOrUnknown } from "@/features/places/price";
 
-import { formatPriceOrUnknown, getNeighborhoodName } from "./map-format";
+import { getNeighborhoodName } from "./map-format";
 import { PriceLeaderRow } from "./PriceLeaderRow";
 
 type PlacePriceRowPlace = Pick<
@@ -34,7 +35,7 @@ export function PlacePriceRow({ place }: { place: PlacePriceRowPlace }) {
         price={
           <span
             className={
-              place.representativePriceAmount > 0
+              place.representativePriceAmount
                 ? "altteulmap-price-number shrink-0 text-xl leading-7"
                 : "shrink-0 text-sm text-[var(--altteul-text-secondary)]"
             }
@@ -45,8 +46,10 @@ export function PlacePriceRow({ place }: { place: PlacePriceRowPlace }) {
       />
       <span className="mt-0.5 flex justify-between gap-3 text-sm text-[var(--altteul-text-secondary)]">
         <span className="truncate">
-          {place.representativePriceLabel}
-          <span className="ml-2.5 text-[var(--altteul-text-tertiary)]">
+          {place.representativePriceAmount ? (
+            <span className="mr-2.5">{place.representativePriceLabel}</span>
+          ) : null}
+          <span className="text-[var(--altteul-text-tertiary)]">
             {getNeighborhoodName(place.address, place.district)}
           </span>
         </span>

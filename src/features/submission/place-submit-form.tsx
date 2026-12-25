@@ -1,5 +1,3 @@
-"use client";
-
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState, useTransition } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
@@ -17,6 +15,7 @@ import {
 import {
   type PlaceSubmissionFormInput,
   type PlaceSubmissionFormValues,
+  MAX_SUBMISSION_PRICE_ITEMS,
   placeSubmissionFormSchema,
 } from "@/features/submission/schema";
 import { getRateLimitFeedbackMessage } from "@/lib/rate-limit-feedback";
@@ -187,7 +186,7 @@ export function PlaceSubmitForm() {
                 얼마인가요?
               </h2>
               <p className="mt-1 text-sm leading-6 text-[var(--altteul-text-secondary)]">
-                맨 위에 적은 가격이 지도에 보입니다.
+                여러 개를 적으면 가장 싼 가격이 지도에 보입니다.
               </p>
             </div>
             {fields.map((field, index) => (
@@ -202,11 +201,12 @@ export function PlaceSubmitForm() {
             ))}
             <button
               type="button"
-              disabled={isPending}
+              data-testid="submit-add-price"
+              disabled={isPending || fields.length >= MAX_SUBMISSION_PRICE_ITEMS}
               onClick={() =>
                 append({ label: "", amount: undefined, unitLabel: "" })
               }
-              className="altteulmap-button min-h-11 justify-self-start !border-[var(--altteul-surface-border-strong)] px-4 text-sm font-semibold"
+              className="altteulmap-button min-h-11 justify-self-start !border-[var(--altteul-surface-border-strong)] px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
             >
               다른 가격도 적기
             </button>

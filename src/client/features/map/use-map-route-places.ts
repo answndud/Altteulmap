@@ -3,7 +3,6 @@ import {
   useEffect,
   useRef,
   useState,
-  useTransition,
 } from "react";
 
 import type { MapViewport } from "@/features/map/naver-map-sdk";
@@ -87,7 +86,6 @@ export function useMapRoutePlaces({
   const requestSequenceRef = useRef(0);
   const activeRequestControllerRef = useRef<AbortController | null>(null);
   const clusterFocusViewportLockUntilRef = useRef(0);
-  const [, startViewportRefresh] = useTransition();
 
   useEffect(() => {
     return () => {
@@ -173,7 +171,7 @@ export function useMapRoutePlaces({
       error: null,
     }));
 
-    startViewportRefresh(async () => {
+    void (async () => {
       try {
         const data = await loadPlaces(apiPath, controller.signal);
         if (requestSequenceRef.current !== requestSequence) {
@@ -199,7 +197,7 @@ export function useMapRoutePlaces({
           error: toMapLoadError(error),
         }));
       }
-    });
+    })();
   }, [searchParams, searchScope, viewport]);
 
   useEffect(() => {
@@ -213,7 +211,12 @@ export function useMapRoutePlaces({
       return;
     }
 
-    activeRequestControllerRef.current?.abort();
+    if (activeRequestControllerRef.current) {
+      activeRequestControllerRef.current.abort();
+      activeRequestControllerRef.current = null;
+      // 중단한 요청의 결과는 화면에 없으므로 같은 영역으로 돌아오면 다시 보낸다.
+      lastViewportRequestPathRef.current = null;
+    }
     const fetchTimeoutId = window.setTimeout(() => {
       const controller = new AbortController();
       const requestSequence = ++requestSequenceRef.current;
@@ -225,7 +228,7 @@ export function useMapRoutePlaces({
         error: null,
       }));
 
-      startViewportRefresh(async () => {
+      void (async () => {
         try {
           const data = await loadPlaces(apiPath, controller.signal);
           if (requestSequenceRef.current !== requestSequence) {
@@ -251,7 +254,7 @@ export function useMapRoutePlaces({
             error: toMapLoadError(error),
           }));
         }
-      });
+      })();
     }, VIEWPORT_FETCH_DEBOUNCE_MS);
 
     return () => {
@@ -295,7 +298,7 @@ export function useMapRoutePlaces({
         error: null,
       }));
 
-      startViewportRefresh(async () => {
+      void (async () => {
         try {
           const data = await loadPlaces(apiPath, controller.signal);
           if (requestSequenceRef.current !== requestSequence) {
@@ -322,7 +325,7 @@ export function useMapRoutePlaces({
             error: toMapLoadError(error),
           }));
         }
-      });
+      })();
     },
     [searchParams],
   );

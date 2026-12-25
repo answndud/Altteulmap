@@ -1,9 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-function parseCount(text: string | null | undefined) {
-  const value = Number((text ?? "").replace(/[^\d]/g, ""));
-  return Number.isFinite(value) ? value : 0;
-}
+import { parseCount } from "./helpers/place";
 
 test("preview fallback에서도 bootstrap fetch와 품목 탐색이 이어진다", async ({
   page,

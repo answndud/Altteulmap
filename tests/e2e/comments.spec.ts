@@ -1,8 +1,16 @@
-import "dotenv/config";
-
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { pickSearchablePlace } from "./helpers/place";
+
+async function postComment(page: Page, placeId: string, body: string) {
+  await page.goto(`/place/${placeId}`);
+  await expect(page.getByTestId("place-comments-section")).toBeVisible();
+  await page.getByTestId("comment-body").fill(body);
+  await page.getByTestId("comment-submit").click();
+  await expect(page.getByText("메모를 등록했습니다.")).toBeVisible();
+
+  return page.getByTestId("comment-item").filter({ hasText: body }).first();
+}
 
 test("로그인 없이 메모를 등록하고 같은 방문자 세션에서 삭제할 수 있다", async ({
   page,
@@ -12,17 +20,7 @@ test("로그인 없이 메모를 등록하고 같은 방문자 세션에서 삭�
   const uniqueComment = `E2E 익명 메모 ${Date.now()}`;
   const place = await pickSearchablePlace(page);
 
-  await page.goto(`/place/${place.id}`);
-  await expect(page.getByTestId("place-comments-section")).toBeVisible();
-  await page.getByTestId("comment-body").fill(uniqueComment);
-  await page.getByTestId("comment-submit").click();
-
-  await expect(page.getByText("메모를 등록했습니다.")).toBeVisible();
-
-  const createdComment = page
-    .getByTestId("comment-item")
-    .filter({ hasText: uniqueComment })
-    .first();
+  const createdComment = await postComment(page, place.id, uniqueComment);
 
   await expect(createdComment).toBeVisible();
   await createdComment.getByRole("button", { name: "삭제" }).click();
@@ -38,16 +36,7 @@ test("다른 방문자는 메모를 삭제할 수 없다", async ({ browser, pag
   const uniqueComment = `E2E 소유권 경계 ${Date.now()}`;
   const place = await pickSearchablePlace(page);
 
-  await page.goto(`/place/${place.id}`);
-  await expect(page.getByTestId("place-comments-section")).toBeVisible();
-  await page.getByTestId("comment-body").fill(uniqueComment);
-  await page.getByTestId("comment-submit").click();
-  await expect(page.getByText("메모를 등록했습니다.")).toBeVisible();
-
-  const createdComment = page
-    .getByTestId("comment-item")
-    .filter({ hasText: uniqueComment })
-    .first();
+  const createdComment = await postComment(page, place.id, uniqueComment);
   const deleteTestId = await createdComment
     .getByRole("button", { name: "삭제" })
     .getAttribute("data-testid");
@@ -142,4 +131,34 @@ test("메모 rate limit에 걸리면 남은 대기 시간을 안내한다", asyn
   await expect(
     page.getByText(/메모 등록 요청이 너무 빠릅니다\. 약 .* 후 다시 시도해주세요\./),
   ).toBeVisible();
+});
+
+test("메모가 한 페이지를 넘으면 더 보기로 이어 읽고, 실패하면 다시 시도한다", async ({ page }) => {
+  const place = await pickSearchablePlace(page);
+  const comment = (id: string) => ({ id, authorLabel: "익명", body: `${id} 메모`, createdAt: "2026-01-01" });
+  let failNext = true;
+
+  await page.route(`**/api/places/${place.id}`, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    Object.assign(body.item, { comments: [comment("first")], commentCount: 2, commentsNextCursor: "c1" });
+    await route.fulfill({ response, json: body });
+  });
+  await page.route(`**/api/places/${place.id}/comments?*`, async (route) => {
+    if (failNext) {
+      failNext = false;
+      await route.fulfill({ status: 503, json: {} });
+      return;
+    }
+
+    await route.fulfill({ json: { items: [comment("second")], nextCursor: null } });
+  });
+
+  await page.goto(`/place/${place.id}`);
+  await expect(page.getByRole("heading", { name: "이용 메모 2" })).toBeVisible();
+  await page.getByTestId("comments-more").click();
+  await expect(page.getByText("다음 메모를 불러오지 못했습니다.")).toBeVisible();
+  await page.getByTestId("comments-more").click();
+  await expect(page.getByTestId("comment-item")).toHaveCount(2);
+  await expect(page.getByTestId("comments-more")).toHaveCount(0);
 });

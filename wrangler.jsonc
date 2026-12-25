@@ -27,7 +27,12 @@
   "assets": {
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    // 주소창 이동(로그인 이동, 로그인 뒤 돌아오기, API 문서)도 화면 파일이 아니라 Worker가 받는다.
-    "run_worker_first": ["/api/*"]
+    // 브라우저 주소 이동에도 Worker가 먼저 응답해야 하는 경로다. 여기에 없으면 SPA HTML이 나간다.
+    "run_worker_first": [
+      "/api/*",
+      "/robots.txt",
+      "/sitemap.xml",
+      "/manifest.webmanifest"
+    ]
   }
 }

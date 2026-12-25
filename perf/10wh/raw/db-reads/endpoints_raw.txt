@@ -1,0 +1,171 @@
+Exit code 124
+map no-bounds            st=200 p50=43 p95=53 n=5 KB=1118.9 gzKB=142.8 
+map z11 seoul            st=200 p50=21 p95=23 n=5 KB=135.6 gzKB=18.5 
+map z13                  st=200 p50=18 p95=20 n=5 KB=142.0 gzKB=18.3 
+map z15                  st=200 p50=14 p95=15 n=5 KB=33.3 gzKB=3.3 
+map z17                  st=200 p50=14 p95=15 n=5 KB=0.4 gzKB=0.2 
+map z7 30x60deg          st=200 p50=34 p95=37 n=5 KB=450.1 gzKB=57.5 
+map z11 cat              st=200 p50=19 p95=25 n=5 KB=150.1 gzKB=18.1 
+search G common 김밥       st=200 p50=20 p95=24 n=5 KB=91.3 gzKB=11.4 
+search G broad 서울        st=200 p50=28 p95=33 n=5 KB=768.4 gzKB=94.6 
+search G 1ch 가           st=200 p50=38 p95=46 n=5 KB=1562.0 gzKB=196.4 
+search G 1ch-rare 힣      st=200 p50=20 p95=29 n=5 KB=0.2 gzKB=0.2 
+search G 2ch-rare 뷁뷁     st=200 p50=25 p95=29 n=5 KB=0.2 gzKB=0.2 
+search G rare 4ch        st=200 p50=15 p95=19 n=5 KB=0.3 gzKB=0.2 
+search G 3ch 미용실         st=200 p50=22 p95=24 n=5 KB=104.7 gzKB=11.8 
+search G name            st=200 p50=25 p95=30 n=5 KB=104.7 gzKB=11.8 
+search V 김밥 z15          st=200 p50=15 p95=17 n=5 KB=4.7 gzKB=0.9 
+search V 김밥 z11          st=200 p50=19 p95=26 n=5 KB=50.3 gzKB=4.4 
+detail normal anon       st=200 p50=15 p95=16 n=5 KB=1.2 gzKB=0.7 
+detail normal user       st=200 p50=18 p95=25 n=5 KB=1.2 gzKB=0.7 
+bookmarks demo           st=200 p50=14 p95=16 n=5 KB=0.1 gzKB=0.1 
+session                  st=200 p50=11 p95=15 n=5 KB=0.2 gzKB=0.2 
+admin stats              st=200 p50=16 p95=22 n=5 KB=0.5 gzKB=0.3 
+admin places p1          st=200 p50=17 p95=18 n=5 KB=0.1 gzKB=0.1 
+admin places p1000       st=200 p50=15 p95=22 n=5 KB=0.1 gzKB=0.1 
+admin places deep p38    st=200 p50=16 p95=22 n=5 KB=0.1 gzKB=0.1 
+admin place findOne      st=404 p50=17 p95=20 n=5 KB=0.0 gzKB=0.1 
+admin prices p1          st=200 p50=17 p95=18 n=5 KB=0.1 gzKB=0.1 
+admin prices p1000       st=200 p50=17 p95=23 n=5 KB=0.1 gzKB=0.1 
+admin prices deep p380   st=200 p50=19 p95=22 n=5 KB=0.1 gzKB=0.1 
+admin reports            st=200 p50=15 p95=17 n=5 KB=0.1 gzKB=0.1 
+admin place-prices       st=200 p50=19 p95=27 n=5 KB=0.4 gzKB=0.3 
+health deep              st=503 p50=9 p95=15 n=5 KB=0.8 gzKB=0.5 
+
+map no-bounds            st=200 p50=959 p95=1004 n=2 KB=1118.9 gzKB=142.8 
+map z11 seoul            st=200 p50=928 p95=939 n=2 KB=135.6 gzKB=18.5 
+map z13                  st=200 p50=929 p95=930 n=2 KB=142.0 gzKB=18.3 
+map z15                  st=200 p50=924 p95=926 n=2 KB=33.3 gzKB=3.3 
+map z17                  st=200 p50=920 p95=921 n=2 KB=0.4 gzKB=0.2 
+map z7 30x60deg          st=200 p50=933 p95=943 n=2 KB=450.1 gzKB=57.5 
+map z11 cat              st=200 p50=925 p95=926 n=2 KB=150.1 gzKB=18.1 
+search G common 김밥       st=200 p50=930 p95=933 n=2 KB=91.3 gzKB=11.4 
+search G broad 서울        st=200 p50=931 p95=937 n=2 KB=768.4 gzKB=94.6 
+search G 1ch 가           st=200 p50=948 p95=952 n=2 KB=1562.0 gzKB=196.4 
+search G 1ch-rare 힣      st=200 p50=923 p95=932 n=2 KB=0.2 gzKB=0.2 
+search G 2ch-rare 뷁뷁     st=200 p50=922 p95=928 n=2 KB=0.2 gzKB=0.2 
+search G rare 4ch        st=200 p50=919 p95=920 n=2 KB=0.3 gzKB=0.2 
+search G 3ch 미용실         st=200 p50=928 p95=930 n=2 KB=104.7 gzKB=11.8 
+search G name            st=200 p50=926 p95=928 n=2 KB=104.7 gzKB=11.8 
+search V 김밥 z15          st=200 p50=920 p95=923 n=2 KB=4.7 gzKB=0.9 
+search V 김밥 z11          st=200 p50=924 p95=925 n=2 KB=50.3 gzKB=4.4 
+detail normal anon       st=200 p50=920 p95=922 n=2 KB=1.2 gzKB=0.7 
+detail normal user       st=200 p50=1283 p95=1290 n=2 KB=1.2 gzKB=0.7 
+bookmarks demo           st=200 p50=1279 p95=1282 n=2 KB=0.1 gzKB=0.1 
+session                  st=200 p50=916 p95=918 n=2 KB=0.2 gzKB=0.2 
+admin stats              st=200 p50=1099 p95=1103 n=2 KB=0.5 gzKB=0.3 
+admin places p1          st=200 p50=1646 p95=1647 n=2 KB=0.1 gzKB=0.1 
+admin places p1000       st=200 p50=1647 p95=1649 n=2 KB=0.1 gzKB=0.1 
+admin places deep p38    st=200 p50=1645 p95=1646 n=2 KB=0.1 gzKB=0.1 
+admin place findOne      st=404 p50=1643 p95=1646 n=2 KB=0.0 gzKB=0.1
+=====
+map no-bounds            st=200 p50=257 p95=299 n=3 KB=1984.1 gzKB=267.5 
+map z11 seoul            st=200 p50=219 p95=238 n=3 KB=155.1 gzKB=17.8 
+map z13                  st=200 p50=78 p95=100 n=3 KB=74.9 gzKB=10.6 
+map z15                  st=200 p50=25 p95=26 n=3 KB=76.2 gzKB=10.1 
+map z17                  st=200 p50=16 p95=17 n=3 KB=70.8 gzKB=9.4 
+map z7 30x60deg          st=200 p50=413 p95=443 n=3 KB=527.5 gzKB=45.6 
+map z11 cat              st=200 p50=107 p95=150 n=3 KB=118.2 gzKB=13.9 
+search G common 김밥       st=200 p50=610 p95=735 n=3 KB=3003.6 gzKB=243.2 
+search G broad 서울        st=200 p50=804 p95=843 n=3 KB=2869.9 gzKB=358.7 
+search G 1ch 가           st=200 p50=537 p95=547 n=3 KB=3170.4 gzKB=405.9 
+search G 1ch-rare 힣      st=200 p50=165 p95=174 n=3 KB=0.2 gzKB=0.2 
+search G 2ch-rare 뷁뷁     st=200 p50=191 p95=229 n=3 KB=0.2 gzKB=0.2 
+search G rare 4ch        st=200 p50=15 p95=16 n=3 KB=0.3 gzKB=0.2 
+search G 3ch 미용실         st=200 p50=721 p95=814 n=3 KB=3065.8 gzKB=238.1 
+search G name            st=200 p50=16 p95=23 n=3 KB=7.5 gzKB=0.9 
+search V 김밥 z15          st=200 p50=23 p95=24 n=3 KB=101.3 gzKB=7.4 
+search V 김밥 z11          st=200 p50=134 p95=150 n=3 KB=2583.1 gzKB=189.8 
+detail normal anon       st=200 p50=15 p95=20 n=3 KB=2.3 gzKB=1.0 
+detail normal user       st=200 p50=16 p95=17 n=3 KB=2.3 gzKB=1.0 
+detail HOT anon          st=200 p50=326 p95=348 n=3 KB=6567.5 gzKB=1079.7 
+detail HOT user          st=200 p50=390 p95=395 n=3 KB=6567.5 gzKB=1079.7 
+bookmarks 100            st=200 p50=18 p95=20 n=3 KB=4.7 gzKB=0.4 
+bookmarks 10000          st=200 p50=79 p95=83 n=3 KB=477.7 gzKB=26.1 
+bookmarks demo           st=200 p50=31 p95=33 n=3 KB=94.7 gzKB=5.3 
+session                  st=200 p50=12 p95=13 n=3 KB=0.2 gzKB=0.2 
+admin stats              st=200 p50=472 p95=487 n=3 KB=1.0 gzKB=0.5 
+admin places p1          st=200 p50=24 p95=30 n=3 KB=39.7 gzKB=7.3 
+admin places p1000       st=200 p50=18 p95=18 n=3 KB=0.1 gzKB=0.1 
+admin places deep p38    st=200 p50=26 p95=27 n=3 KB=39.6 gzKB=7.2 
+admin place findOne      st=404 p50=23 p95=25 n=3 KB=0.0 gzKB=0.1 
+admin prices p1          st=200 p50=53 p95=56 n=3 KB=14.9 gzKB=3.2 
+admin prices p1000       st=200 p50=122 p95=124 n=3 KB=0.1 gzKB=0.1 
+admin prices deep p380   st=200 p50=118 p95=123 n=3 KB=0.1 gzKB=0.1 
+admin reports            st=200 p50=245 p95=263 n=3 KB=3155.7 gzKB=673.4 
+admin place-prices       st=200 p50=15 p95=16 n=3 KB=0.6 gzKB=0.4 
+health deep              st=503 p50=9 p95=9 n=3 KB=0.8 gzKB=0.5 
+ 01:24:02 up 9 min,  0 user,  load average: 0.92, 0.65, 0.32
+=====
+postgresql-16-main.log
+/var/log/postgresql/postgresql-16-main.log
+map no-bounds            stmts=1 dbms=4.9 conns=1 turns=6 dbKB=579 respKB=1119
+map z11 seoul            stmts=1 dbms=6.1 conns=1 turns=6 dbKB=158 respKB=136
+map z13                  stmts=1 dbms=5.4 conns=1 turns=6 dbKB=167 respKB=142
+map z15                  stmts=1 dbms=0.6 conns=1 turns=6 dbKB=19 respKB=33
+map z17                  stmts=1 dbms=0.1 conns=1 turns=6 dbKB=1 respKB=0
+map z7 30x60deg          stmts=1 dbms=15.7 conns=1 turns=6 dbKB=533 respKB=450
+map z11 cat              stmts=1 dbms=5.8 conns=1 turns=6 dbKB=176 respKB=150
+search G common 김밥       stmts=1 dbms=8.5 conns=1 turns=6 dbKB=32 respKB=91
+search G broad 서울        stmts=1 dbms=6.1 conns=1 turns=6 dbKB=290 respKB=768
+search G 1ch 가           stmts=1 dbms=5.9 conns=1 turns=6 dbKB=580 respKB=1562
+search G 1ch-rare 힣      stmts=1 dbms=8.6 conns=1 turns=6 dbKB=1 respKB=0
+search G 2ch-rare 뷁뷁     stmts=1 dbms=5.4 conns=1 turns=6 dbKB=1 respKB=0
+search G rare 4ch        stmts=1 dbms=0.1 conns=1 turns=6 dbKB=1 respKB=0
+search G 3ch 미용실         stmts=1 dbms=6.2 conns=1 turns=6 dbKB=36 respKB=105
+search G name            stmts=1 dbms=8.6 conns=1 turns=6 dbKB=36 respKB=105
+search V 김밥 z15          stmts=1 dbms=0.3 conns=1 turns=6 dbKB=3 respKB=5
+search V 김밥 z11          stmts=1 dbms=2.8 conns=1 turns=6 dbKB=20 respKB=50
+detail normal anon       stmts=1 dbms=0.1 conns=1 turns=6 dbKB=2 respKB=1
+detail normal user       stmts=2 dbms=0.1+0.2 conns=1 turns=8 dbKB=3 respKB=1
+bookmarks demo           stmts=2 dbms=0.1+0.0 conns=1 turns=8 dbKB=1 respKB=0
+session                  stmts=1 dbms=0.1 conns=1 turns=6 dbKB=1 respKB=0
+admin stats              stmts=8 dbms=0.1+0.0+0.0+0.0+0.0+0.0+0.0+0.0 conns=1 turns=8 dbKB=2 respKB=1
+admin places p1          stmts=3 dbms=0.1+0.1+0.0 conns=1 turns=10 dbKB=1 respKB=0
+admin places p1000       stmts=3 dbms=0.1+0.0+0.0 conns=1 turns=10 dbKB=1 respKB=0
+admin places deep p38    stmts=3 dbms=0.1+0.1+0.0 conns=1 turns=10 dbKB=1 respKB=0
+admin place findOne      stmts=3 dbms=0.1+0.1+0.0 conns=1 turns=10 dbKB=1 respKB=0
+admin prices p1          stmts=3 dbms=0.1+0.0+0.0 conns=1 turns=10 dbKB=1 respKB=0
+admin prices p1000       stmts=3 dbms=0.1+0.0+0.0 conns=1 turns=10 dbKB=1 respKB=0
+admin prices deep p380   stmts=3 dbms=0.1+0.0+0.0 conns=1 turns=10 dbKB=1 respKB=0
+admin reports            stmts=2 dbms=0.1+0.0 conns=1 turns=8 dbKB=1 respKB=0
+admin place-prices       stmts=3 dbms=0.1+0.0+0.1 conns=1 turns=10 dbKB=2 respKB=0
+health deep              stmts=1 dbms=0.0 conns=1 turns=5 dbKB=1 respKB=1
+
+map no-bounds            stmts=1 dbms=202.9 conns=1 turns=6 dbKB=1180 respKB=1984
+map z11 seoul            stmts=1 dbms=276.2 conns=1 turns=6 dbKB=182 respKB=155
+map z13                  stmts=1 dbms=82.8 conns=1 turns=6 dbKB=87 respKB=75
+map z15                  stmts=1 dbms=7.9 conns=1 turns=6 dbKB=88 respKB=76
+map z17                  stmts=1 dbms=1.2 conns=1 turns=6 dbKB=41 respKB=71
+map z7 30x60deg          stmts=1 dbms=594.1 conns=1 turns=6 dbKB=629 respKB=527
+map z11 cat              stmts=1 dbms=133.3 conns=1 turns=6 dbKB=139 respKB=118
+search G common 김밥       stmts=1 dbms=735.8 conns=1 turns=6 dbKB=1148 respKB=3004
+search G broad 서울        stmts=1 dbms=649.6 conns=1 turns=6 dbKB=1176 respKB=2870
+search G 1ch 가           stmts=1 dbms=571.5 conns=1 turns=6 dbKB=1180 respKB=3170
+search G 1ch-rare 힣      stmts=1 dbms=169.8 conns=1 turns=6 dbKB=1 respKB=0
+search G 2ch-rare 뷁뷁     stmts=1 dbms=179.9 conns=1 turns=6 dbKB=1 respKB=0
+search G rare 4ch        stmts=1 dbms=0.1 conns=1 turns=6 dbKB=1 respKB=0
+search G 3ch 미용실         stmts=1 dbms=591.9 conns=1 turns=6 dbKB=1155 respKB=3066
+search G name            stmts=1 dbms=0.7 conns=1 turns=6 dbKB=4 respKB=8
+search V 김밥 z15          stmts=1 dbms=6.1 conns=1 turns=6 dbKB=69 respKB=101
+search V 김밥 z11          stmts=1 dbms=107.2 conns=1 turns=6 dbKB=1142 respKB=2583
+detail normal anon       stmts=1 dbms=0.3 conns=1 turns=6 dbKB=4 respKB=2
+detail normal user       stmts=2 dbms=0.1+0.3 conns=1 turns=8 dbKB=4 respKB=2
+detail HOT anon          stmts=1 dbms=224.6 conns=1 turns=6 dbKB=9293 respKB=6567
+detail HOT user          stmts=2 dbms=0.1+216.0 conns=1 turns=8 dbKB=9294 respKB=6567
+bookmarks 100            stmts=2 dbms=0.1+0.8 conns=1 turns=8 dbKB=6 respKB=5
+bookmarks 10000          stmts=2 dbms=0.1+31.8 conns=1 turns=8 dbKB=518 respKB=478
+bookmarks demo           stmts=2 dbms=0.1+9.2 conns=1 turns=8 dbKB=103 respKB=95
+session                  stmts=1 dbms=0.1 conns=1 turns=6 dbKB=1 respKB=0
+admin stats              stmts=8 dbms=0.1+36.6+33.3+18.2+240.0+82.0+11.8+20.7 conns=1 turns=8 dbKB=2 respKB=1
+admin places p1          stmts=5 dbms=0.1+0.3+0.7+0.3+0.5 conns=1 turns=14 dbKB=42 respKB=40
+admin places p1000       stmts=3 dbms=0.0+3.4+0.5 conns=1 turns=10 dbKB=1 respKB=0
+admin places deep p38    stmts=5 dbms=0.1+3.3+0.6+0.3+1.0 conns=1 turns=14 dbKB=42 respKB=40
+admin place findOne      stmts=5 dbms=0.1+0.3+0.6+0.3+0.6 conns=1 turns=14 dbKB=42 respKB=0
+admin prices p1          stmts=4 dbms=0.1+1.2+31.1+0.0 conns=1 turns=12 dbKB=12 respKB=15
+admin prices p1000       stmts=3 dbms=0.1+94.8+31.8 conns=1 turns=10 dbKB=1 respKB=0
+admin prices deep p380   stmts=3 dbms=0.1+93.5+29.5 conns=1 turns=10 dbKB=1 respKB=0
+admin reports            stmts=3 dbms=0.1+62.9+0.0 conns=1 turns=10 dbKB=2585 respKB=3156
+admin place-prices       stmts=3 dbms=0.1+0.0+0.1 conns=1 turns=10 dbKB=2 respKB=1
+health deep              stmts=1 dbms=0.0 conns=1 turns=5 dbKB=1 respKB=1
+3816920 /var/log/postgresql/postgresql-16-main.log

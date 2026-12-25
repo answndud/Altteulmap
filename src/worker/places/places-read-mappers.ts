@@ -88,7 +88,7 @@ export function toPlacePreviewRecord(
     district: row.district,
     latitude: row.latitude ?? 37.5665,
     longitude: row.longitude ?? 126.978,
-    representativePriceAmount: row.representativePriceAmount ?? 0,
+    representativePriceAmount: row.representativePriceAmount,
     representativePriceLabel: row.representativePriceLabel ?? "가격 정보 준비 중",
     verificationStatus:
       row.verifiedPriceItemCount > 0 ? "verified" : "unverified",
@@ -109,6 +109,8 @@ export function toPlaceRecord(
   row: DatabasePlaceRow,
   detail?: {
     comments?: PlaceComment[];
+    commentCount?: number;
+    commentsNextCursor?: string | null;
     history?: PlaceHistoryEntry[];
     priceItems?: PlacePriceItem[];
     reactionSummary?: {
@@ -123,14 +125,11 @@ export function toPlaceRecord(
     priceItems: detail?.priceItems ?? [],
     history: detail?.history ?? [],
     comments: detail?.comments ?? [],
+    commentCount: detail?.commentCount ?? detail?.comments?.length ?? 0,
+    commentsNextCursor: detail?.commentsNextCursor ?? null,
   };
 }
 
 export function toPlacePreviewRecords(rows: DatabasePlaceRow[]) {
-  return rows
-    .map((row) => toPlacePreviewRecord(row))
-    .filter(
-      (place) =>
-        Number.isFinite(place.latitude) && Number.isFinite(place.longitude),
-    );
+  return rows.map((row) => toPlacePreviewRecord(row));
 }

@@ -74,6 +74,6 @@ test("가격표에는 품목과 가격을 적고, 품목을 고른 화면에서�
     getTag({ representativePriceLabel: "성인 남자 이발과 면도" })?.text,
     "한식 2,500",
   );
-  assert.equal(getTag({ representativePriceAmount: 0 })?.text, "김밥 가격 모름");
+  assert.equal(getTag({ representativePriceAmount: 0 })?.text, "가격 모름");
   assert.equal(getTag({ representativePriceAmount: 0 })?.isCheap, false);
 });

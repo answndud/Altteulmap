@@ -6,18 +6,18 @@ import { AdminFrame } from "@/client/routes/admin/AdminFrame";
 import { useAdminData } from "@/client/routes/admin/useAdminData";
 import type {
   AdminListResponse,
-  AdminReport,
+  AdminReportListResponse,
   AdminStats,
   PendingPlace,
   PendingPriceReport,
-} from "@/client/routes/admin/types";
+} from "@/shared/admin-contracts";
 
 export function AdminDashboardRoute() {
   const loadDashboard = useCallback(async () => {
     const [places, prices, reports, stats] = await Promise.all([
       fetchJson<AdminListResponse<PendingPlace>>("/api/admin/places"),
       fetchJson<AdminListResponse<PendingPriceReport>>("/api/admin/prices"),
-      fetchJson<AdminListResponse<AdminReport>>("/api/admin/reports"),
+      fetchJson<AdminReportListResponse>("/api/admin/reports?limit=1"),
       fetchJson<AdminStats>("/api/admin/stats"),
     ]);
 
@@ -48,10 +48,10 @@ export function AdminDashboardRoute() {
               href="/admin/prices"
             />
             <QueueLink
-              label="열린 신고"
-              count={reports.items.filter((item) => item.status === "open").length}
+              label="처리할 신고"
+              count={reports.statusCounts.open + reports.statusCounts.reviewing}
               unit="건"
-              href="/admin/reports?status=open"
+              href="/admin/reports"
               testId="admin-overview-reports-link"
             />
           </section>
@@ -158,7 +158,7 @@ const SHARE_SOURCES = [
   { key: "detail", label: "상세 페이지" },
   { key: "detail_sheet", label: "상세 시트" },
   { key: "list", label: "지도 목록" },
-  { key: "trending", label: "인기 장소" },
+  { key: "trending", label: "인기 장소(예전 화면)" },
 ];
 
 function formatCount(value: number) {

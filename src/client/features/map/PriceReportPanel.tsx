@@ -3,10 +3,10 @@ import { Link } from "react-router-dom";
 
 import { PublicWriteTurnstile } from "@/client/components/PublicWriteTurnstile";
 import type { PlaceRecord } from "@/features/places/types";
+import { formatKrw } from "@/features/places/price";
 import { PRICE_REPORT_BATCH_LIMIT } from "@/features/places/write-schema";
 import { getRateLimitFeedbackMessage } from "@/lib/rate-limit-feedback";
 
-import { formatKrw } from "./map-format";
 import { PanelBackButton } from "./PanelBackButton";
 
 type Answer = { kind: "same" } | { kind: "changed"; amount: string };

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type BookmarksResponse = {
   items?: Array<{ placeId: string }>;
@@ -9,6 +9,9 @@ export function useBookmarkedPlaceIds() {
     () => new Set(),
   );
 
+  // 목록이 늦게 와도 그 사이 사용자가 바꾼 값은 유지한다.
+  const changesRef = useRef(new Map<string, boolean>());
+
   useEffect(() => {
     const controller = new AbortController();
 
@@ -18,9 +21,18 @@ export function useBookmarkedPlaceIds() {
       )
       .then((payload) => {
         if (payload?.items) {
-          setBookmarkedPlaceIds(
-            new Set(payload.items.map((bookmark) => bookmark.placeId)),
+          const loaded = new Set(
+            payload.items.map((bookmark) => bookmark.placeId),
           );
+
+          changesRef.current.forEach((bookmarked, placeId) => {
+            if (bookmarked) {
+              loaded.add(placeId);
+            } else {
+              loaded.delete(placeId);
+            }
+          });
+          setBookmarkedPlaceIds(loaded);
         }
       })
       .catch((error: unknown) => {
@@ -33,6 +45,7 @@ export function useBookmarkedPlaceIds() {
   }, []);
 
   const updateBookmark = useCallback((placeId: string, bookmarked: boolean) => {
+    changesRef.current.set(placeId, bookmarked);
     setBookmarkedPlaceIds((current) => {
       const next = new Set(current);
 

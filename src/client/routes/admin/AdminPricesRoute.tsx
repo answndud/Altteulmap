@@ -13,9 +13,13 @@ import {
   AdminQueueItem,
   EmptyPanel,
 } from "@/client/routes/admin/AdminShared";
-import { formatKrw } from "@/client/routes/admin/labels";
+import { formatKrw } from "@/features/places/price";
 import { useAdminData } from "@/client/routes/admin/useAdminData";
-import type { AdminActionResult, AdminListResponse, PendingPriceReport } from "@/client/routes/admin/types";
+import type {
+  AdminActionResult,
+  AdminListResponse,
+  PendingPriceReport,
+} from "@/shared/admin-contracts";
 import {
   formatPriceDifference,
   getPriceDifference,

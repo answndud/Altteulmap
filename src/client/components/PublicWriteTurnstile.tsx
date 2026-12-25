@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
 
 type PublicConfigResponse = {
@@ -16,8 +14,7 @@ type TurnstileApi = {
       "error-callback"(): void;
       "expired-callback"(): void;
       sitekey: string;
-      size?: "compact" | "normal";
-      theme?: "auto";
+      size: "compact" | "normal";
     },
   ): TurnstileWidgetId;
   remove(widgetId: TurnstileWidgetId): void;
@@ -29,11 +26,11 @@ type TurnstileWindow = Window & {
 };
 
 type PublicWriteTurnstileProps = {
-  disabled?: boolean;
+  disabled: boolean;
   onRequiredChange(required: boolean): void;
   onTokenChange(token: string): void;
-  resetSignal?: number;
-  testId?: string;
+  resetSignal: number;
+  testId: string;
 };
 
 const TURNSTILE_NORMAL_WIDTH = 300;
@@ -45,12 +42,16 @@ function loadPublicConfig() {
   publicConfigPromise ??= fetch("/api/config/public", { cache: "no-store" })
     .then(async (response) => {
       if (!response.ok) {
-        return {};
+        throw new Error("Public config request failed.");
       }
 
       return (await response.json()) as PublicConfigResponse;
     })
-    .catch(() => ({}));
+    .catch(() => {
+      // 실패는 캐시하지 않아 다음에 화면을 열면 다시 시도한다.
+      publicConfigPromise = null;
+      return {};
+    });
 
   return publicConfigPromise;
 }
@@ -67,9 +68,15 @@ function loadTurnstileScript() {
       'script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]',
     );
 
+    const fail = (script: HTMLScriptElement) => {
+      script.remove();
+      turnstileScriptPromise = null;
+      reject(new Error("Turnstile script failed."));
+    };
+
     if (existingScript) {
       existingScript.addEventListener("load", () => resolve(), { once: true });
-      existingScript.addEventListener("error", () => reject(new Error("Turnstile script failed.")), {
+      existingScript.addEventListener("error", () => fail(existingScript), {
         once: true,
       });
       return;
@@ -80,9 +87,7 @@ function loadTurnstileScript() {
     script.async = true;
     script.defer = true;
     script.addEventListener("load", () => resolve(), { once: true });
-    script.addEventListener("error", () => reject(new Error("Turnstile script failed.")), {
-      once: true,
-    });
+    script.addEventListener("error", () => fail(script), { once: true });
     document.head.appendChild(script);
   });
 
@@ -90,16 +95,16 @@ function loadTurnstileScript() {
 }
 
 export function PublicWriteTurnstile({
-  disabled = false,
+  disabled,
   onRequiredChange,
   onTokenChange,
-  resetSignal = 0,
-  testId = "public-write-turnstile",
+  resetSignal,
+  testId,
 }: PublicWriteTurnstileProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<TurnstileWidgetId | null>(null);
   const [siteKey, setSiteKey] = useState("");
-  const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">("loading");
+  const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -112,7 +117,7 @@ export function PublicWriteTurnstile({
       const nextSiteKey = config.turnstileSiteKey?.trim() ?? "";
       setSiteKey(nextSiteKey);
       onRequiredChange(Boolean(nextSiteKey));
-      setStatus(nextSiteKey ? "loading" : "idle");
+      setHasError(false);
     });
 
     return () => {
@@ -137,27 +142,26 @@ export function PublicWriteTurnstile({
 
         widgetIdRef.current = turnstile.render(containerRef.current, {
           sitekey: siteKey,
-          theme: "auto",
           // 기본 위젯은 폭 300px이 필요하다. 그보다 좁은 칸에서는 잘리지 않게 작은 모양을 쓴다.
           size: containerRef.current.clientWidth < TURNSTILE_NORMAL_WIDTH ? "compact" : "normal",
           callback: (token) => {
             onTokenChange(token);
-            setStatus("ready");
+            setHasError(false);
           },
           "expired-callback": () => {
             onTokenChange("");
-            setStatus("idle");
+            setHasError(false);
           },
           "error-callback": () => {
             onTokenChange("");
-            setStatus("error");
+            setHasError(true);
           },
         });
       })
       .catch(() => {
         if (isMounted) {
           onTokenChange("");
-          setStatus("error");
+          setHasError(true);
         }
       });
 
@@ -176,7 +180,7 @@ export function PublicWriteTurnstile({
 
     turnstile.reset(widgetId);
     onTokenChange("");
-    setStatus("idle");
+    setHasError(false);
   }, [onTokenChange, resetSignal]);
 
   useEffect(() => {
@@ -198,7 +202,7 @@ export function PublicWriteTurnstile({
   return (
     <div className="grid gap-2" data-testid={testId}>
       <div ref={containerRef} className={disabled ? "pointer-events-none opacity-60" : ""} />
-      {status === "error" ? (
+      {hasError ? (
         <p className="text-sm leading-6 text-[var(--altteul-danger-text)]">
           보안 확인을 불러오지 못했습니다. 네트워크 상태를 확인한 뒤 다시 시도해주세요.
         </p>

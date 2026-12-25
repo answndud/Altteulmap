@@ -1,0 +1,8 @@
+views/min 0.2 n 300 {"blocking-miss":139,"edge-stale":149,"edge-hit":12} dbConns 288
+views/min 1 n 300 {"blocking-miss":16,"edge-stale":218,"edge-hit":66} dbConns 234
+views/min 5 n 300 {"blocking-miss":1,"edge-hit":188,"edge-stale":111} dbConns 112
+cookie none p50 0.1 p95 0.6 dbConns/10 0 cache edge-hit
+cookie afterLogout p50 0.2 p95 0.5 dbConns/10 0 cache edge-hit
+cookie foreign p50 0.2 p95 0.4 dbConns/10 0 cache edge-hit
+cookie visitor p50 918.6 p95 920 dbConns/10 10 cache null
+cookie expiredSession p50 1283.3 p95 1288.7 dbConns/10 10 cache null

@@ -1,0 +1,28 @@
+## DESC=1 ONE=1
+{"k":"reaction_like_normal","dbn":"base_wr","mode":"hyper","n":8,"p50":567.6,"p95":569.6,"conns":1,"flights":6,"stmts":1}
+{"k":"reaction_loggedin","dbn":"base_wr","mode":"hyper","n":8,"p50":928.1,"p95":930.8,"conns":1,"flights":8,"stmts":2}
+## ONE=1
+{"k":"reaction_like_normal","dbn":"base_wr","mode":"hyper","n":8,"p50":386.6,"p95":392.3,"conns":1,"flights":5,"stmts":1}
+{"k":"reaction_loggedin","dbn":"base_wr","mode":"hyper","n":8,"p50":566.6,"p95":569.1,"conns":1,"flights":6,"stmts":2}
+## X=1
+{"k":"reaction_like_normal","dbn":"base_wr","mode":"hyper","n":8,"p50":1660.1,"p95":1662.2,"conns":1,"flights":12,"stmts":8}
+{"k":"reaction_loggedin","dbn":"base_wr","mode":"hyper","n":8,"p50":1841.7,"p95":1842.8,"conns":1,"flights":13,"stmts":9}
+## driver patch only, all writes
+{"k":"reaction_like_hot","dbn":"base_wr","mode":"hyper","n":8,"p50":1662.3,"p95":1665.7,"conns":1,"flights":12,"stmts":8}
+{"k":"reaction_like_normal","dbn":"base_wr","mode":"hyper","n":8,"p50":1660.7,"p95":1664,"conns":1,"flights":12,"stmts":8}
+{"k":"reaction_loggedin","dbn":"base_wr","mode":"hyper","n":8,"p50":1840,"p95":1841.3,"conns":1,"flights":13,"stmts":9}
+{"k":"comment_create","dbn":"base_wr","mode":"hyper","n":8,"p50":745.9,"p95":746.4,"conns":1,"flights":7,"stmts":3}
+{"k":"comment_delete","dbn":"base_wr","mode":"hyper","n":8,"p50":742.1,"p95":743.2,"conns":1,"flights":7,"stmts":3}
+{"k":"price_report","dbn":"base_wr","mode":"hyper","n":8,"p50":926.9,"p95":929.4,"conns":1,"flights":8,"stmts":4}
+{"k":"place_submit","dbn":"base_wr","mode":"hyper","n":8,"p50":1835.9,"p95":1838.7,"conns":1,"flights":13,"stmts":9}
+{"k":"content_report","dbn":"base_wr","mode":"hyper","n":8,"p50":744.5,"p95":745.6,"conns":1,"flights":7,"stmts":3}
+{"k":"bookmark_toggle","dbn":"base_wr","mode":"hyper","n":8,"p50":743,"p95":744.9,"conns":1,"flights":7,"stmts":3}
+{"k":"login","dbn":"base_wr","mode":"hyper","n":8,"p50":778.3,"p95":781.2,"conns":1,"flights":7,"stmts":3}
+{"k":"signup","dbn":"base_wr","mode":"hyper","n":8,"p50":1323.7,"p95":1334.6,"conns":1,"flights":10,"stmts":6}
+{"k":"logout","dbn":"base_wr","mode":"hyper","n":8,"p50":376.4,"p95":376.8,"conns":1,"flights":5,"stmts":1}
+{"k":"admin_price_approve_hot","dbn":"base_wr","mode":"hyper","n":8,"p50":3471,"p95":3474.4,"conns":1,"flights":22,"stmts":18}
+{"k":"admin_price_approve_new","dbn":"base_wr","mode":"hyper","n":8,"p50":3294,"p95":3299.8,"conns":1,"flights":21,"stmts":17}
+{"k":"admin_price_reject","dbn":"base_wr","mode":"hyper","n":8,"p50":1469.1,"p95":1472.1,"conns":1,"flights":11,"stmts":7}
+{"k":"admin_place_approve","dbn":"base_wr","mode":"hyper","n":8,"p50":2566.2,"p95":2568.3,"conns":1,"flights":17,"stmts":13}
+{"k":"admin_report_resolve","dbn":"base_wr","mode":"hyper","n":8,"p50":1290.1,"p95":1291,"conns":1,"flights":10,"stmts":6}
+{"k":"visit","dbn":"base_wr","mode":"hyper","n":8,"p50":377.4,"p95":379.6,"conns":1,"flights":5,"stmts":1}

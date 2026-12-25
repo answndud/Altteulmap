@@ -15,7 +15,6 @@ import {
 type SignupActionResponse = {
   ok: boolean;
   message: string;
-  retryAfterMs?: number;
 };
 
 type CredentialsCallbackResponse = {
@@ -67,62 +66,72 @@ export function SignupRoute() {
   async function onSubmit(formValues: SignupFormValues) {
     startTransition(async () => {
       setMessage("");
+      let registered = false;
 
-      const response = await fetch("/api/auth/signup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      try {
+        const response = await fetch("/api/auth/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: formValues.email,
+            nickname: formValues.nickname,
+            password: formValues.password,
+          }),
+        });
+        const result =
+          (await response
+            .json()
+            .catch(() => null)) as SignupActionResponse | null;
+
+        if (!response.ok || !result?.ok) {
+          setMessage(
+            result?.message ??
+              "회원가입 처리에 실패했습니다. 잠시 후 다시 시도해주세요.",
+          );
+          return;
+        }
+
+        registered = true;
+        const loginBody = new URLSearchParams({
           email: formValues.email,
-          nickname: formValues.nickname,
           password: formValues.password,
-        }),
-      });
-      const result =
-        (await response
-          .json()
-          .catch(() => null)) as SignupActionResponse | null;
+          callbackUrl,
+          json: "true",
+        });
+        const csrfResponse = await fetch("/api/auth/csrf", { cache: "no-store" });
+        const csrfPayload = (await csrfResponse.json().catch(() => null)) as
+          | { csrfToken?: string }
+          | null;
+        if (!csrfResponse.ok || !csrfPayload?.csrfToken) {
+          setMessage("회원가입은 완료됐지만 자동 로그인 보안 확인을 준비하지 못했습니다.");
+          return;
+        }
+        loginBody.set("csrfToken", csrfPayload.csrfToken);
+        const loginResponse = await fetch("/api/auth/callback/credentials", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: loginBody,
+        });
+        const loginResult =
+          (await loginResponse
+            .json()
+            .catch(() => null)) as CredentialsCallbackResponse | null;
 
-      if (!response.ok || !result?.ok) {
+        if (!loginResponse.ok) {
+          setMessage(
+            "회원가입은 완료됐지만 자동 로그인에 실패했습니다. 로그인 화면에서 다시 시도해주세요.",
+          );
+          return;
+        }
+
+        window.location.assign(loginResult?.url ?? callbackUrl);
+      } catch {
         setMessage(
-          result?.message ??
-            "회원가입 처리에 실패했습니다. 잠시 후 다시 시도해주세요.",
+          registered
+            ? "회원가입은 완료됐지만 자동 로그인에 실패했습니다. 로그인 화면에서 다시 시도해주세요."
+            : "요청을 보내지 못했습니다. 네트워크 연결을 확인한 뒤 다시 시도해주세요.",
         );
-        return;
       }
-
-      const loginBody = new URLSearchParams({
-        email: formValues.email,
-        password: formValues.password,
-        callbackUrl,
-        json: "true",
-      });
-      const csrfResponse = await fetch("/api/auth/csrf", { cache: "no-store" });
-      const csrfPayload = (await csrfResponse.json().catch(() => null)) as
-        | { csrfToken?: string }
-        | null;
-      if (!csrfResponse.ok || !csrfPayload?.csrfToken) {
-        setMessage("회원가입은 완료됐지만 자동 로그인 보안 확인을 준비하지 못했습니다.");
-        return;
-      }
-      loginBody.set("csrfToken", csrfPayload.csrfToken);
-      const loginResponse = await fetch("/api/auth/callback/credentials", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: loginBody,
-      });
-      const loginResult =
-        (await loginResponse
-          .json()
-          .catch(() => null)) as CredentialsCallbackResponse | null;
-
-      if (!loginResponse.ok) {
-        setMessage(
-          "회원가입은 완료됐지만 자동 로그인에 실패했습니다. 로그인 화면에서 다시 시도해주세요.",
-        );
-        return;
-      }
-
-      window.location.assign(loginResult?.url ?? callbackUrl);
     });
   }
 

@@ -3,7 +3,9 @@ import {
   type PriceCatalogItem,
 } from "@/features/places/price-catalog";
 
-import { formatKrw, withObjectParticle } from "./map-format";
+import { formatKrw } from "@/features/places/price";
+
+import { withObjectParticle } from "./map-format";
 
 const BIN_SIZE = 500;
 const CHART_WIDTH = 380;
@@ -36,12 +38,12 @@ export function PriceDistribution({
   amount,
   label,
 }: {
-  amount: number;
+  amount: number | null;
   label: string;
 }) {
   const item = classifyPriceLabel(label)?.item;
 
-  if (!item || amount <= 0) {
+  if (!item || !amount) {
     return null;
   }
 

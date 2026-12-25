@@ -135,10 +135,10 @@ export function classifyPriceLabel(label: string) {
 }
 
 /** 보통 가격과의 차이(원). 음수면 보통보다 싸다. 견줄 품목이 아니거나 가격이 없으면 null이다. */
-export function getPriceDifference(label: string, amount: number) {
+export function getPriceDifference(label: string, amount: number | null) {
   const matched = classifyPriceLabel(label);
 
-  return matched && amount > 0 ? amount - matched.item.normalAmount : null;
+  return matched && amount && amount > 0 ? amount - matched.item.normalAmount : null;
 }
 
 export function formatPriceDifference(difference: number) {
@@ -152,12 +152,12 @@ export function formatPriceDifference(difference: number) {
 }
 
 type PricedPlace = {
-  representativePriceAmount: number;
+  representativePriceAmount: number | null;
   representativePriceLabel: string;
 };
 
-function getSortableAmount(amount: number) {
-  return amount > 0 ? amount : Number.POSITIVE_INFINITY;
+function getSortableAmount(amount: number | null) {
+  return amount && amount > 0 ? amount : Number.POSITIVE_INFINITY;
 }
 
 export function comparePlacesByPrice(left: PricedPlace, right: PricedPlace) {
@@ -167,30 +167,27 @@ export function comparePlacesByPrice(left: PricedPlace, right: PricedPlace) {
   return leftAmount === rightAmount ? 0 : leftAmount - rightAmount;
 }
 
-/** 보통보다 싼 순. 견줄 품목이 아닌 곳은 뒤로 보내고 그 안에서는 가격 순이다. */
-export function comparePlacesByValue(left: PricedPlace, right: PricedPlace) {
-  const leftDifference = getPriceDifference(
-    left.representativePriceLabel,
-    left.representativePriceAmount,
-  );
-  const rightDifference = getPriceDifference(
-    right.representativePriceLabel,
-    right.representativePriceAmount,
-  );
-
-  if (leftDifference !== rightDifference) {
-    if (leftDifference === null) {
-      return 1;
-    }
-
-    if (rightDifference === null) {
-      return -1;
-    }
-
-    return leftDifference - rightDifference;
+/** 보통 가격과의 차이 순. 견줄 품목이 아닌 곳(null)은 뒤로 보낸다. */
+export function comparePriceDifference(left: number | null, right: number | null) {
+  if (left === right) {
+    return 0;
   }
 
-  return comparePlacesByPrice(left, right);
+  if (left === null) {
+    return 1;
+  }
+
+  return right === null ? -1 : left - right;
+}
+
+/** 보통보다 싼 순. 견줄 품목이 아닌 곳은 뒤로 보내고 그 안에서는 가격 순이다. */
+export function comparePlacesByValue(left: PricedPlace, right: PricedPlace) {
+  return (
+    comparePriceDifference(
+      getPriceDifference(left.representativePriceLabel, left.representativePriceAmount),
+      getPriceDifference(right.representativePriceLabel, right.representativePriceAmount),
+    ) || comparePlacesByPrice(left, right)
+  );
 }
 
 /** 장소의 가격 항목 가운데 고른 품목에 맞는 가장 싼 것. */

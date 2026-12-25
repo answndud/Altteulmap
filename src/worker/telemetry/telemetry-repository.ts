@@ -6,18 +6,12 @@ import {
   getWorkerDb,
   isWorkerDatabaseConnectivityError,
   isWorkerDatabaseEnabled,
-  markWorkerDatabaseUnavailable,
   type WorkerDatabaseBindings,
 } from "@/worker/db";
 
 const VISIT_BUCKET_MS = 30 * 60 * 1000;
 const VISIT_RETENTION_DAYS = 120;
-const VISIT_PRUNE_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
-
-const globalForVisitTelemetry = globalThis as typeof globalThis & {
-  __altteulmapWorkerVisitActivityLastPrunedAt?: number;
-};
 
 type WorkerVisitActivityScope = "public" | "admin";
 type WorkerVisitEntryRef = "share";
@@ -80,26 +74,19 @@ function getRouteGroup(path: string, scope: WorkerVisitActivityScope) {
   return "public";
 }
 
-async function pruneOldVisitActivity(
-  env: WorkerDatabaseBindings,
-  now: Date,
-) {
-  const lastPrunedAt =
-    globalForVisitTelemetry.__altteulmapWorkerVisitActivityLastPrunedAt ?? 0;
-
-  if (lastPrunedAt > 0 && now.getTime() - lastPrunedAt < VISIT_PRUNE_INTERVAL_MS) {
-    return;
+/** 보관 기간(120일)이 지난 방문 행을 지운다. 요청 경로가 아니라 cron(scheduled)에서만 호출한다. */
+export async function deleteExpiredVisitActivity(env: WorkerDatabaseBindings) {
+  if (!isWorkerDatabaseEnabled(env)) {
+    return 0;
   }
 
-  const db = getWorkerDb(env);
-  const retentionCutoff = getKstDateDaysAgo(now, VISIT_RETENTION_DAYS);
+  const retentionCutoff = getKstDateDaysAgo(new Date(), VISIT_RETENTION_DAYS);
+  const deleted = await getWorkerDb(env)
+    .delete(visitActivities)
+    .where(sql`${visitActivities.visitDate} < ${retentionCutoff}`)
+    .returning({ actorKey: visitActivities.actorKey });
 
-  await db.delete(visitActivities).where(
-    sql`${visitActivities.visitDate} < ${retentionCutoff}`,
-  );
-
-  globalForVisitTelemetry.__altteulmapWorkerVisitActivityLastPrunedAt =
-    now.getTime();
+  return deleted.length;
 }
 
 export async function recordWorkerVisitActivity(
@@ -120,8 +107,6 @@ export async function recordWorkerVisitActivity(
     const now = new Date();
     const db = getWorkerDb(env);
     const routeGroup = getRouteGroup(normalizedPath, input.scope);
-
-    await pruneOldVisitActivity(env, now);
 
     await db
       .insert(visitActivities)
@@ -158,12 +143,9 @@ export async function recordWorkerVisitActivity(
         },
       });
   } catch (error) {
+    // 방문 기록은 연결 장애 때문에 사용자 요청을 실패시키지 않는다.
     if (isWorkerDatabaseConnectivityError(error)) {
-      markWorkerDatabaseUnavailable();
-    }
-
-    if (!isWorkerDatabaseEnabled(env)) {
-      return { ok: true, tracked: false, source: "mock" as const };
+      return { ok: true, tracked: false, source: "database" as const };
     }
 
     throw error;

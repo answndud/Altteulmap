@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, type MutableRefObject } from "react";
 
 import type { ClusterDisplayMarker } from "@/features/map/naver-map-display-markers";

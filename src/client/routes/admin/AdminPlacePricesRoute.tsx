@@ -11,7 +11,11 @@ import {
   EmptyPanel,
 } from "@/client/routes/admin/AdminShared";
 import { useAdminData } from "@/client/routes/admin/useAdminData";
-import type { AdminActionResult, AdminPlacePriceDetail, AdminPriceItem } from "@/client/routes/admin/types";
+import type {
+  AdminActionResult,
+  AdminPlacePriceDetail,
+  AdminPriceItem,
+} from "@/shared/admin-contracts";
 import { FormField } from "@/components/form-feedback";
 
 export function AdminPlacePricesRoute() {
@@ -29,6 +33,7 @@ export function AdminPlacePricesRoute() {
   );
   const state = useAdminData(loadPlacePriceDetail);
   const place = state.status === "ready" ? state.data.item : null;
+  const priceItems = place?.priceItems ?? [];
 
   return (
     <AdminFrame
@@ -44,12 +49,17 @@ export function AdminPlacePricesRoute() {
         <div>
           <ScreenBackLink to="/admin/prices" label="검토할 가격" />
           <AdminQueue>
-            {data.item && data.item.priceItems.length > 0 ? (
-              data.item.priceItems.map((item) => (
+            {priceItems.length > 0 ? (
+              priceItems.map((item) => (
                 <PriceItemEditor
-                  // 다른 품목을 대표로 바꾸면 이 품목의 값도 바뀌므로, 저장된 값이 달라지면 칸을 다시 채운다.
-                  key={JSON.stringify(item)}
+                  key={item.id}
                   item={item}
+                  hasOtherVerified={priceItems.some(
+                    (other) =>
+                      other.id !== item.id &&
+                      other.isActive &&
+                      other.verificationStatus === "verified",
+                  )}
                   disabled={data.source !== "database"}
                   savedMessage={saved?.id === item.id ? saved.message : null}
                   onSaved={(message) => {
@@ -74,26 +84,43 @@ export function AdminPlacePricesRoute() {
   );
 }
 
+/** 입력 중인 값은 두고, 저장된 값이 바뀐 칸만 새 값으로 맞춘다. */
+function useServerValue<T>(serverValue: T) {
+  const [value, setValue] = useState(serverValue);
+  const [seen, setSeen] = useState(serverValue);
+
+  if (seen !== serverValue) {
+    setSeen(serverValue);
+    setValue(serverValue);
+  }
+
+  return [value, setValue] as const;
+}
+
 function PriceItemEditor({
   item,
+  hasOtherVerified,
   disabled,
   onSaved,
   savedMessage,
 }: {
   item: AdminPriceItem;
+  hasOtherVerified: boolean;
   disabled: boolean;
   onSaved: (message: string) => void;
   savedMessage: string | null;
 }) {
-  const [label, setLabel] = useState(item.label);
-  const [amount, setAmount] = useState(String(item.amount));
-  const [unitLabel, setUnitLabel] = useState(item.unitLabel ?? "");
-  const [verificationStatus, setVerificationStatus] = useState(
+  const [label, setLabel] = useServerValue(item.label);
+  const [amount, setAmount] = useServerValue(String(item.amount));
+  const [unitLabel, setUnitLabel] = useServerValue(item.unitLabel ?? "");
+  const [verificationStatus, setVerificationStatus] = useServerValue(
     item.verificationStatus,
   );
-  const [isRepresentative, setIsRepresentative] = useState(item.isRepresentative);
-  const [isActive, setIsActive] = useState(item.isActive);
+  const [isRepresentative, setIsRepresentative] = useServerValue(item.isRepresentative);
+  const [isActive, setIsActive] = useServerValue(item.isActive);
   const [message, setMessage] = useState<string | null>(null);
+  const representativeBlocked =
+    hasOtherVerified && verificationStatus !== "verified";
 
   async function submit() {
     setMessage("저장하고 있습니다.");
@@ -108,7 +135,7 @@ function PriceItemEditor({
           amount: Number(amount),
           unitLabel,
           verificationStatus,
-          isRepresentative,
+          isRepresentative: isRepresentative && !representativeBlocked,
           isActive,
         }),
       });
@@ -172,7 +199,8 @@ function PriceItemEditor({
       </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <Checkbox
-          checked={isRepresentative}
+          checked={isRepresentative && !representativeBlocked}
+          disabled={representativeBlocked}
           label="대표 가격"
           onChange={setIsRepresentative}
         />
@@ -191,16 +219,23 @@ function PriceItemEditor({
         </button>
         <AdminActionMessage>{message ?? savedMessage}</AdminActionMessage>
       </div>
+      {representativeBlocked ? (
+        <p className="text-sm leading-6 text-[var(--altteul-text-secondary)]">
+          확인된 품목이 있어, 확인 전인 품목은 대표 가격으로 고를 수 없습니다.
+        </p>
+      ) : null}
     </article>
   );
 }
 
 function Checkbox({
   checked,
+  disabled = false,
   label,
   onChange,
 }: {
   checked: boolean;
+  disabled?: boolean;
   label: string;
   onChange: (checked: boolean) => void;
 }) {
@@ -209,6 +244,7 @@ function Checkbox({
       <input
         type="checkbox"
         checked={checked}
+        disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
         className="h-5 w-5 accent-[var(--altteul-primary)]"
       />

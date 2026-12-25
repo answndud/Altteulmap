@@ -7,43 +7,9 @@ import { DomainError } from "@/worker/http/api-error";
 import { canDeleteComment } from "@/worker/services/comment-rules";
 import type { WorkerPublicWriteActor } from "@/worker/abuse/public-write-actor";
 import {
-  type DataSource,
   getActivePlaceIdentityBySlug,
 } from "@/worker/places/places-write-support";
-
-const dateFormatter = new Intl.DateTimeFormat("sv-SE", {
-  timeZone: "Asia/Seoul",
-});
-
-function formatDate(value: Date | string | null) {
-  if (!value) {
-    return "";
-  }
-
-  const normalized = value instanceof Date ? value : new Date(value);
-
-  if (Number.isNaN(normalized.getTime())) {
-    return "";
-  }
-
-  return dateFormatter.format(normalized);
-}
-
-function toAuthorLabel(
-  name: string | null | undefined,
-  email: string | null | undefined,
-  fallback: string,
-) {
-  if (name) {
-    return name;
-  }
-
-  if (email) {
-    return email.split("@")[0];
-  }
-
-  return fallback;
-}
+import { formatDate, toAuthorLabel } from "@/worker/places/places-read-mappers";
 
 export async function createDatabasePlaceComment(
   env: WorkerDatabaseBindings,
@@ -75,7 +41,7 @@ export async function createDatabasePlaceComment(
   return {
     ok: true,
     message: "메모를 등록했습니다.",
-    source: "database" as DataSource,
+    source: "database" as const,
     mock: false,
     item: {
       id: createdComment.id,
@@ -141,7 +107,7 @@ export async function deleteDatabasePlaceComment(
   return {
     ok: true,
     message: "메모를 삭제했습니다.",
-    source: "database" as DataSource,
+    source: "database" as const,
     mock: false,
     deletedCommentId: existingComment.id,
   };

@@ -1,0 +1,335 @@
+src/client/features/map/use-map-route-places.ts:19:  buildMapApiPath,
+src/client/features/map/use-map-route-places.ts:107:    const initialApiPath = buildMapApiPath(searchParams, initialViewport);
+src/client/features/map/use-map-route-places.ts:164:    const apiPath = buildMapApiPath(
+src/client/features/map/use-map-route-places.ts:218:    const apiPath = buildMapApiPath(searchParams, viewport);
+src/client/features/map/use-map-route-places.ts:296:      const apiPath = buildMapApiPath(searchParams, nextViewport, {
+src/client/features/map/map-query.ts:17:export function buildMapApiPath(
+src/client/features/map/map-query.ts:60:  return queryString ? `/api/places/map?${queryString}` : "/api/places/map";
+src/client/features/map/PlaceDetailSheet.tsx:285:            {detailPlace.history.length > 0 ? (
+src/client/features/map/PlaceDetailSheet.tsx:292:                  {detailPlace.history.slice(0, 4).map((entry) => (
+src/client/features/map/PlaceDetailSheet.tsx:309:            {detailPlace.comments.length > 0 ? (
+src/client/features/map/PlaceDetailSheet.tsx:316:                  {detailPlace.comments.slice(0, 3).map((comment) => (
+src/client/routes/PlaceDetailRoute.tsx:351:                    현재 {place.comments.length}개가 등록돼 있습니다.
+src/client/routes/PlaceDetailRoute.tsx:356:                    key={`${place.id}-comments`}
+src/client/routes/PlaceDetailRoute.tsx:358:                    initialComments={place.comments}
+  PendingPriceReport,
+} from "@/client/routes/admin/types";
+
+export function AdminDashboardRoute() {
+  const loadDashboard = useCallback(async () => {
+    const [places, prices, reports, stats] = await Promise.all([
+      fetchJson<AdminListResponse<PendingPlace>>("/api/admin/places"),
+      fetchJson<AdminListResponse<PendingPriceReport>>("/api/admin/prices"),
+      fetchJson<AdminListResponse<AdminReport>>("/api/admin/reports"),
+      fetchJson<AdminStats>("/api/admin/stats"),
+    ]);
+
+    return { places, prices, reports, stats };
+  }, []);
+  const state = useAdminData(loadDashboard);
+
+  return (
+    <AdminFrame
+      showNav={state.status === "ready"}
+      title="운영 대시보드"
+      description="승인 대기 장소, 가격 정보, 신고를 한 곳에서 검토합니다."
+    >
+      <AdminAccessGate state={state}>
+        {({ places, prices, reports, stats }) => (
+          <div className="grid gap-5">
+            <section className="grid gap-3 md:grid-cols-4">
+              <AdminMetricCard
+                testId="admin-metric-total-users"
+                label="전체 사용자"
+                value={formatCount(stats.users.total)}
+                description={`최근 7일 신규 ${formatCount(stats.users.newLast7Days)}명`}
+              />
+              <AdminMetricCard
+                testId="admin-metric-current-sessions"
+                label="로그인 세션"
+                value={formatCount(stats.sessions.active)}
+                description="만료되지 않은 세션 수"
+              />
+              <AdminMetricCard
+                testId="admin-metric-today-visits"
+                label="오늘 방문"
+                value={formatCount(stats.visits.hitsToday)}
+                description={`방문자 ${formatCount(stats.visits.visitorsToday)}명 (DAU)`}
+              />
+              <AdminMetricCard
+                testId="admin-metric-shared-visits"
+                label="오늘 공유 유입"
+19:    const [places, prices, reports, stats] = await Promise.all([
+22:      fetchJson<AdminListResponse<AdminReport>>("/api/admin/reports"),
+26:    return { places, prices, reports, stats };
+37:        {({ places, prices, reports, stats }) => (
+159:                value={reports.count}
+160:                href="/admin/reports"
+161:                source={reports.source}
+162:                mock={reports.mock}
+163:                testId="admin-overview-reports-link"
+src/client/components/PlaceLocationMap.tsx:44:          mapMarkers={markers}
+src/client/features/map/use-map-route-panel-props.ts:23:  mapMarkers: PlaceMapMarkerRecord[];
+src/client/features/map/use-map-route-panel-props.ts:32:    previewPlaces?: PlacePreviewRecord[],
+src/client/features/map/use-map-route-panel-props.ts:42:  mapMarkers,
+src/client/features/map/use-map-route-panel-props.ts:63:      mapMarkers,
+src/client/features/map/use-map-route-panel-props.ts:81:      mapMarkers,
+src/client/features/map/use-map-route-places.ts:35:  mapMarkers: PlaceMapMarkerRecord[];
+src/client/features/map/use-map-route-places.ts:293:    (nextViewport: MapViewport, previewPlaces?: PlacePreviewRecord[]) => {
+src/client/features/map/use-map-route-places.ts:308:        previewPlaces && previewPlaces.length > 0 ? previewPlaces : null,
+src/client/features/map/map-route-derived.ts:7:  mapMarkers: PlaceMapMarkerRecord[],
+src/client/features/map/map-route-derived.ts:17:  return mapMarkers;
+src/client/features/map/use-map-route-view-model.ts:22:  mapMarkers: PlaceMapMarkerRecord[];
+src/client/features/map/use-map-route-view-model.ts:44:  const mapMarkers = useMemo<PlaceMapMarkerRecord[]>(() => {
+src/client/features/map/use-map-route-view-model.ts:46:      state.data?.mapMarkers ?? [],
+src/client/features/map/use-map-route-view-model.ts:49:  }, [optimisticClusterPlaces, state.data?.mapMarkers]);
+src/client/features/map/use-map-route-view-model.ts:65:    mapMarkers,
+src/client/routes/MapRoute.tsx:64:    mapMarkers,
+src/client/routes/MapRoute.tsx:78:    mapMarkers,
+20:  count: number;
+56:  const totalPlaceCount = state.data?.count ?? 0;
+60:    state.data !== null && state.data.count > state.data.returnedCount;
+=====
+                최근 가입 사용자
+              </p>
+              {stats.users.recent.length === 0 ? (
+                <p className="mt-2 text-sm text-[var(--altteul-text-secondary)]">
+                  아직 가입한 사용자가 없습니다.
+                </p>
+              ) : (
+                <ul className="mt-3 grid gap-2 text-sm text-[var(--altteul-text-secondary)]">
+                  {stats.users.recent.map((user) => (
+                    <li key={user.id} className="flex justify-between gap-3">
+                      <span>
+                        {user.nickname}
+                        {user.role === "admin" ? " · 운영자" : ""}
+                      </span>
+                      <span className="tabular-nums">{user.createdAt}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <div className="grid gap-4 md:grid-cols-3">
+              <DashboardCard
+                label="승인 대기 장소"
+                value={places.count}
+                href="/admin/places"
+                source={places.source}
+                mock={places.mock}
+                testId="admin-overview-places-link"
+              />
+              <DashboardCard
+                label="가격 정보"
+                value={prices.count}
+                href="/admin/prices"
+                source={prices.source}
+                mock={prices.mock}
+              />
+              <DashboardCard
+                label="신고"
+                value={reports.count}
+                href="/admin/reports"
+                source={reports.source}
+                mock={reports.mock}
+                testId="admin-overview-reports-link"
+              />
+            </div>
+          </div>
+        )}
+      </AdminAccessGate>
+    </AdminFrame>
+  );
+src/client/routes/PlaceDetailRoute.tsx:351:                    현재 {place.comments.length}개가 등록돼 있습니다.
+src/client/routes/PlaceDetailRoute.tsx:358:                    initialComments={place.comments}
+	Query Text: 
+	Append  (cost=11462.27..180714.72 rows=205644 width=68) (actual rows=782 loops=1)
+	  Buffers: shared hit=7127, temp read=28615 written=21100
+	    ->  Seq Scan on places places_1  (cost=0.00..9260.00 rows=97878 width=475) (actual rows=98020 loops=1)
+	          Rows Removed by Filter: 1980
+	          Buffers: shared hit=7010
+	    ->  Aggregate  (cost=2202.26..2202.27 rows=1 width=4) (actual rows=1 loops=1)
+	          Buffers: shared hit=7010, temp written=5999
+	          ->  CTE Scan on f f_3  (cost=0.00..1957.56 rows=97878 width=0) (actual rows=98020 loops=1)
+	                Buffers: shared hit=7010, temp written=5999
+	  ->  Nested Loop  (cost=0.00..3181.06 rows=97878 width=68) (actual rows=0 loops=1)
+	        Buffers: shared hit=7010, temp written=5999
+	        ->  CTE Scan on n  (cost=0.00..0.02 rows=1 width=4) (actual rows=0 loops=1)
+	              Filter: (c <= 24)
+	              Rows Removed by Filter: 1
+	              Buffers: shared hit=7010, temp written=5999
+	        ->  CTE Scan on f  (cost=0.00..1957.56 rows=97878 width=24) (never executed)
+	  ->  Nested Loop  (cost=2.56..39.75 rows=100 width=68) (actual rows=100 loops=1)
+	        Buffers: shared hit=114
+	        ->  CTE Scan on n n_1  (cost=0.00..0.02 rows=1 width=4) (actual rows=1 loops=1)
+	              Filter: (c > 24)
+	        ->  Subquery Scan on t  (cost=2.56..38.48 rows=100 width=499) (actual rows=100 loops=1)
+	              Buffers: shared hit=114
+	              ->  Limit  (cost=2.56..37.48 rows=100 width=483) (actual rows=100 loops=1)
+	                    Buffers: shared hit=114
+	                    ->  Incremental Sort  (cost=2.56..34178.30 rows=97878 width=483) (actual rows=100 loops=1)
+	                          Full-sort Groups: 3  Sort Method: quicksort  Average Memory: 45kB  Peak Memory: 45kB
+	                          Buffers: shared hit=114
+	                          ->  Index Scan using places_representative_price_idx on places  (cost=0.29..31313.15 rows=97878 width=483) (actual rows=103 loops=1)
+	                                Rows Removed by Filter: 3
+	                                Buffers: shared hit=108
+	  ->  Nested Loop  (cost=150223.79..158298.75 rows=97878 width=68) (actual rows=559 loops=1)
+	        Buffers: shared hit=3, temp read=22615 written=15101
+	        ->  CTE Scan on n n_2  (cost=0.00..0.02 rows=1 width=4) (actual rows=1 loops=1)
+	              Filter: (c > 24)
+	        ->  Subquery Scan on p  (cost=150223.79..157075.25 rows=97878 width=1644) (actual rows=559 loops=1)
+	              Buffers: shared hit=3, temp read=22615 written=15101
+	              ->  WindowAgg  (cost=150223.79..156096.47 rows=97878 width=1676) (actual rows=559 loops=1)
+	                    Buffers: shared hit=3, temp read=22615 written=15101
+	                    ->  Sort  (cost=150223.79..150468.48 rows=97878 width=1636) (actual rows=98020 loops=1)
+	                          Sort Method: external sort  Disk: 50064kB
+	                          Buffers: shared hit=3, temp read=18510 written=12524
+	                          ->  CTE Scan on f f_1  (cost=0.00..2936.34 rows=97878 width=1636) (actual rows=98020 loops=1)
+	                                Buffers: temp read=6000 written=1
+	  ->  Nested Loop  (cost=6117.38..6704.68 rows=9788 width=68) (actual rows=123 loops=1)
+	        Buffers: temp read=6000
+	        ->  CTE Scan on n n_3  (cost=0.00..0.02 rows=1 width=4) (actual rows=1 loops=1)
+	              Filter: (c > 24)
+	        ->  HashAggregate  (cost=6117.38..6435.48 rows=9788 width=72) (actual rows=123 loops=1)
+	              Buffers: temp read=6000
+	              ->  CTE Scan on f f_2  (cost=0.00..3425.73 rows=97878 width=36) (actual rows=98020 loops=1)
+	                    Buffers: temp read=6000
+	JIT: 
+----
+	Query Text: 
+	Aggregate  (cost=48746.33..48746.35 rows=1 width=16) (actual rows=1 loops=1)
+	  Buffers: shared hit=577 read=30045, temp read=585 written=587
+	  ->  Sort  (cost=45995.56..46207.16 rows=84639 width=49) (actual rows=80802 loops=1)
+	        Sort Method: external merge  Disk: 4680kB
+	        Buffers: shared hit=577 read=30045, temp read=585 written=587
+	        ->  Bitmap Heap Scan on visit_activity  (cost=952.39..36173.77 rows=84639 width=49) (actual rows=80802 loops=1)
+	              Heap Blocks: exact=30546
+	              Buffers: shared hit=574 read=30045
+	              ->  Bitmap Index Scan on visit_activity_date_source_idx  (cost=0.00..931.23 rows=84639 width=0) (actual rows=80802 loops=1)
+	                    Buffers: shared read=73 
+----
+	Query Text: 
+	Aggregate  (cost=15904.15..15904.17 rows=1 width=8) (actual rows=1 loops=1)
+	  Buffers: shared hit=3114 read=641, temp read=574 written=575
+	  ->  GroupAggregate  (cost=13709.04..14911.22 rows=56739 width=49) (actual rows=55342 loops=1)
+	        Buffers: shared hit=3114 read=641, temp read=574 written=575
+	        ->  Sort  (cost=13709.04..13920.64 rows=84639 width=45) (actual rows=80802 loops=1)
+	              Sort Method: external merge  Disk: 4592kB
+	              Buffers: shared hit=3114 read=641, temp read=574 written=575
+	              ->  Index Only Scan using visit_activity_date_actor_idx on visit_activity  (cost=0.56..4177.74 rows=84639 width=45) (actual rows=80802 loops=1)
+	                    Buffers: shared hit=3111 read=641 
+----
+	Query Text: select "id", "slug", "name", "business_name", "description", "note", "road_address", "district", "latitude", "longitude", "primary_category_slug", "representative_price_amount", "representative_pri
+	Limit  (cost=2.72..746.49 rows=2001 width=487) (actual rows=2001 loops=1)
+	  Buffers: shared hit=99640, temp read=5875 written=6096
+	  ->  Incremental Sort  (cost=2.72..36398.36 rows=97917 width=487) (actual rows=2001 loops=1)
+	        Full-sort Groups: 57  Sort Method: quicksort  Average Memory: 46kB  Peak Memory: 46kB
+	        Buffers: shared hit=99640, temp read=5875 written=6096
+	        ->  WindowAgg  (cost=0.29..33531.90 rows=97917 width=487) (actual rows=2003 loops=1)
+	              Buffers: shared hit=99631, temp read=5875 written=6096
+	              ->  Index Scan using places_representative_price_idx on places  (cost=0.29..32063.15 rows=97917 width=483) (actual rows=98020 loops=1)
+	                    Rows Removed by Filter: 1980
+	                    Buffers: shared hit=99631 
+----
+=====
+stats.users                        p50=   33.62ms p95=   38.48 n=5 rows=1 buf=2469 idx=['SEQ:users'] disksortKB=[] jit=False
+stats.recent                       p50=   41.02ms p95=   48.29 n=5 rows=5 buf=2506 idx=['SEQ:users'] disksortKB=[] jit=False
+stats.sessions                     p50=   19.23ms p95=   19.99 n=5 rows=1 buf=4616 idx=['SEQ:auth_sessions'] disksortKB=[] jit=False
+stats.visits                       p50=  261.82ms p95=  265.56 n=5 rows=1 buf=30619 idx=['visit_activity_date_source_idx'] disksortKB=[4680] jit=False
+stats.returning                    p50=  120.65ms p95=  143.20 n=5 rows=1 buf=3752 idx=['visit_activity_date_actor_idx'] disksortKB=[4592] jit=False
+stats.shares                       p50=    8.85ms p95=    9.06 n=5 rows=2 buf=3916 idx=['visit_activity_date_ref_idx'] disksortKB=[] jit=False
+stats.prices                       p50=    8.24ms p95=   12.23 n=5 rows=1 buf=6164 idx=['price_reports_created_at_idx'] disksortKB=[] jit=False
+NEW.stats.visits+returning merged  p50=  236.05ms p95=  237.32 n=5 rows=1 buf=30619 idx=['visit_activity_date_source_idx'] disksortKB=[4912] jit=False
+prices.count                       p50=   31.92ms p95=   33.81 n=5 rows=1 buf=9175 idx=['SEQ:places', 'price_reports_status_created_at_idx'] disksortKB=[] jit=False
+prices.p1                          p50=    0.96ms p95=    1.18 n=5 rows=50 buf=497 idx=['places_pkey', 'price_items_pkey', 'price_reports_status_created_at_idx'] disksortKB=[] jit=False
+prices.deep                        p50=   85.03ms p95=   86.86 n=5 rows=0 buf=12719 idx=['SEQ:places', 'SEQ:price_items', 'price_reports_status_created_at_idx'] disksortKB=[] jit=False
+reports.all                        p50=   55.10ms p95=   56.30 n=5 rows=16666 buf=7677 idx=['SEQ:content_reports', 'SEQ:places'] disksortKB=[] jit=False
+NEW.reports.p1                     p50=   48.78ms p95=   73.63 n=5 rows=50 buf=7677 idx=['SEQ:content_reports', 'SEQ:places'] disksortKB=[] jit=False
+NEW.reports.p1 open                p50=    0.56ms p95=    0.62 n=5 rows=50 buf=352 idx=['content_reports_status_created_at_idx', 'places_pkey'] disksortKB=[] jit=False
+NEW.reports.counts                 p50=    5.29ms p95=    8.17 n=5 rows=4 buf=667 idx=['SEQ:content_reports'] disksortKB=[] jit=False
+bookmarks.10000                    p50=   38.78ms p95=   57.90 n=5 rows=10000 buf=7157 idx=['SEQ:places', 'bookmarks_pk'] disksortKB=[] jit=False
+NEW.bookmarks.page100 full preview p50=    0.79ms p95=    1.09 n=5 rows=100 buf=406 idx=['bookmarks_pk', 'places_pkey'] disksortKB=[] jit=False
+detail.hot.history                 p50=   83.86ms p95=   92.88 n=5 rows=1 buf=435 idx=['price_reports_place_label_amount_idx'] disksortKB=[] jit=False
+detail.hot.comments                p50=   93.20ms p95=  124.86 n=5 rows=1 buf=3055 idx=['SEQ:users', 'comments_place_status_idx'] disksortKB=[] jit=False
+NEW.detail.hot.history limit20     p50=    0.57ms p95=    0.92 n=5 rows=1 buf=580 idx=['price_reports_status_created_at_idx'] disksortKB=[] jit=False
+NEW.detail.hot.comments limit50    p50=    9.63ms p95=   11.38 n=5 rows=1 buf=591 idx=['comments_place_status_idx', 'users_pkey'] disksortKB=[] jit=False
+NEW.detail.hot.comments count      p50=    4.69ms p95=    5.06 n=5 rows=1 buf=475 idx=['comments_place_status_idx'] disksortKB=[] jit=False
+=====
+CREATE INDEX comments_place_status_idx ON public.comments USING btree (place_id, status)
+CREATE INDEX price_reports_place_label_amount_idx ON public.price_reports USING btree (place_id, normalized_label, amount)
+CREATE INDEX visit_activity_date_actor_idx ON public.visit_activity USING btree (visit_date, actor_key)
+insert into visit_activity(actor p50 ms 153.911
+insert into price_reports(place_ p50 ms 126.957
+insert into comments(place_id,vi p50 ms 82.799
+insert into content_reports(targ p50 ms 48.795
+update places set like_count=lik p50 ms 330.112
+update places set name=name||'x' p50 ms 393.359
+Timing is on.
+CREATE INDEX
+Time: 1555.779 ms (00:01.556)
+CREATE INDEX
+Time: 73.173 ms
+CREATE INDEX
+Time: 44.778 ms
+CREATE INDEX
+Time: 246.174 ms
+CREATE INDEX
+Time: 154.720 ms
+VACUUM
+Time: 256.731 ms
+VACUUM
+Time: 127.578 ms
+VACUUM
+Time: 65.817 ms
+VACUUM
+Time: 284.799 ms
+VACUUM
+Time: 161.636 ms
+     relname     | pg_size_pretty 
+-----------------+----------------
+ x_comments      | 8744 kB
+ x_creports      | 2448 kB
+ x_preports      | 19 MB
+ x_users_created | 4408 kB
+ x_visit_cov     | 111 MB
+(5 rows)
+
+Time: 0.727 ms
+stats.users                        p50=   27.79ms p95=   36.26 n=5 rows=1 buf=2469 idx=['SEQ:users'] disksortKB=[] jit=False
+stats.recent                       p50=    0.08ms p95=    0.09 n=5 rows=5 buf=7 idx=['x_users_created'] disksortKB=[] jit=False
+stats.sessions                     p50=   23.55ms p95=   25.79 n=5 rows=1 buf=4616 idx=['SEQ:auth_sessions'] disksortKB=[] jit=False
+stats.visits                       p50=  122.24ms p95=  179.32 n=5 rows=1 buf=3870 idx=['x_visit_cov'] disksortKB=[4680] jit=False
+stats.returning                    p50=   97.26ms p95=  106.66 n=5 rows=1 buf=3875 idx=['visit_activity_date_actor_idx'] disksortKB=[4592] jit=False
+
+insert into visit_activity(actor p50 ms 193.185
+insert into price_reports(place_ p50 ms 117.064
+insert into comments(place_id,vi p50 ms 99.776
+insert into content_reports(targ p50 ms 40.389
+update places set like_count=lik p50 ms 275.157
+update places set name=name||'x' p50 ms 311.477
+z11          old p50=23 p95=25 KB=100 gz=18 | new p50=22 p95=24 KB=100 gz=18 n=7 items 100->100 count 500/500 markersEqual=true top100same=true 
+z13          old p50=22 p95=23 KB=104 gz=18 | new p50=21 p95=23 KB=104 gz=18 n=7 items 100->100 count 144/144 markersEqual=true top100same=true 
+z15          old p50=15 p95=19 KB=24 gz=3 | new p50=17 p95=18 KB=24 gz=3 n=7 items 22->22 count 22/22 markersEqual=true top100same=true 
+z17          old p50=15 p95=16 KB=0 gz=0 | new p50=15 p95=16 KB=0 gz=0 n=7 items 0->0 count 0/0 markersEqual=true top100same=true 
+z7           old p50=29 p95=38 KB=333 gz=57 | new p50=29 p95=33 KB=333 gz=57 n=7 items 100->100 count 1000/1000 markersEqual=true top100same=true 
+z11 cat      old p50=21 p95=23 KB=110 gz=18 | new p50=20 p95=21 KB=110 gz=18 n=7 items 100->100 count 233/233 markersEqual=true top100same=true 
+G 김밥         old p50=23 p95=26 KB=70 gz=11 | new p50=37 p95=41 KB=70 gz=11 n=7 items 55->55 count 55/55 markersEqual=true top100same=true 
+G 서울         old p50=30 p95=32 KB=569 gz=94 | new p50=42 p95=46 KB=351 gz=58 n=7 items 502->100 count 502/502 markersEqual=true top100same=false 
+G 가          old p50=41 p95=44 KB=1162 gz=196 | new p50=54 p95=60 KB=673 gz=111 n=7 items 1000->100 count 1000/1000 markersEqual=true top100same=false 
+G 뷁뷁         old p50=23 p95=24 KB=0 gz=0 | new p50=25 p95=27 KB=0 gz=0 n=7 items 0->0 count 0/0 markersEqual=true top100same=true 
+G 미용실        old p50=24 p95=26 KB=80 gz=12 | new p50=33 p95=41 KB=80 gz=12 n=7 items 62->62 count 62/62 markersEqual=true top100same=true 
+V 김밥 z11     old p50=20 p95=23 KB=37 gz=4 | new p50=22 p95=25 KB=32 gz=4 n=7 items 34->34 count 34/34 markersEqual=false top100same=false 
+
+z11          old p50=249 p95=322 KB=115 gz=18 | new p50=89 p95=123 KB=115 gz=18 n=4 items 100->100 count 48576/48576 markersEqual=true top100same=true 
+z13          old p50=76 p95=103 KB=55 gz=10 | new p50=42 p95=49 KB=55 gz=10 n=4 items 100->100 count 12973/12973 markersEqual=true top100same=true 
+z15          old p50=26 p95=28 KB=56 gz=10 | new p50=25 p95=26 KB=56 gz=10 n=4 items 100->100 count 835/835 markersEqual=true top100same=true 
+z17          old p50=16 p95=19 KB=52 gz=9 | new p50=19 p95=22 KB=52 gz=9 n=4 items 47->47 count 47/47 markersEqual=true top100same=true 
+z7           old p50=427 p95=452 KB=392 gz=46 | new p50=136 p95=207 KB=392 gz=46 n=4 items 100->100 count 98020/98020 markersEqual=true top100same=true 
+z11 cat      old p50=159 p95=169 KB=87 gz=14 | new p50=61 p95=75 KB=87 gz=14 n=4 items 100->100 count 22587/22587 markersEqual=true top100same=true 
+G 김밥         old p50=679 p95=906 KB=2234 gz=243 | new p50=495 p95=727 KB=1789 gz=152 n=4 items 2000->100 count 5302/5302 markersEqual=false top100same=true 
+G 서울         old p50=613 p95=714 KB=2118 gz=359 | new p50=420 p95=641 KB=776 gz=87 n=4 items 2000->100 count 48814/48814 markersEqual=false top100same=true 
+G 가          old p50=682 p95=745 KB=2369 gz=406 | new p50=656 p95=932 KB=7323 gz=699 n=4 items 2000->100 count 98020/98020 markersEqual=false top100same=true 
+G 뷁뷁         old p50=153 p95=159 KB=0 gz=0 | new p50=157 p95=161 KB=0 gz=0 n=4 items 0->0 count 0/0 markersEqual=true top100same=true 
+G 미용실        old p50=642 p95=692 KB=2283 gz=238 | new p50=135 p95=190 KB=2994 gz=238 n=4 items 2000->100 count 6101/6101 markersEqual=false top100same=true 
+V 김밥 z11     old p50=140 p95=150 KB=1913 gz=190 | new p50=147 p95=176 KB=812 gz=75 n=4 items 2000->100 count 3202/3202 markersEqual=false top100same=true

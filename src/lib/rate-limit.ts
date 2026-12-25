@@ -37,6 +37,12 @@ export const RATE_LIMIT_POLICIES = {
     limit: 40,
     windowMs: 5 * 60 * 1000,
   },
+  // 일반 탐색에는 닿지 않는 값. 쿠키 없는 반복 요청으로 방문 행이 끝없이 늘지 않게 한다.
+  telemetryVisit: {
+    scope: "telemetry_visit",
+    limit: 120,
+    windowMs: 30 * 60 * 1000,
+  },
   authSignup: {
     scope: "auth_signup",
     limit: 3,
@@ -47,6 +53,15 @@ export const RATE_LIMIT_POLICIES = {
     limit: 10,
     windowMs: 15 * 60 * 1000,
   },
+} as const;
+
+/**
+ * 이메일을 바꿔 가며 시도해도 묶이는 IP 단위 상한(창 길이는 같은 이름의 정책을 따른다).
+ * 학교·회사처럼 IP를 함께 쓰는 환경을 고려해 개인 한도보다 넉넉하게 둔다.
+ */
+export const AUTH_IP_LIMITS = {
+  authLogin: 50,
+  authSignup: 10,
 } as const;
 
 export type RateLimitPolicyName = keyof typeof RATE_LIMIT_POLICIES;

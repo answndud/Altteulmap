@@ -4,6 +4,8 @@ import { adminActions, places, priceItems } from "@/db/schema";
 import { normalizePriceLabel } from "@/features/places/normalization";
 import type { AdminPriceItemUpdateInput } from "@/features/places/write-schema";
 import {
+  placePricingLock,
+  rethrowPlaceBusy,
   refreshWorkerPlacePricingSummary,
   toAdminActionUserId,
   toAdminPriceItemRecord,
@@ -12,7 +14,6 @@ import { DomainError } from "@/worker/http/api-error";
 import { getWorkerDb, type WorkerDatabaseBindings } from "@/worker/db";
 import { VERIFICATION_REPORTER_THRESHOLD } from "@/worker/services/price-report-rules";
 
-type DataSource = "database";
 type AdminUser = {
   id: string;
 };
@@ -26,6 +27,12 @@ export async function updateWorkerPriceItem(
   const db = getWorkerDb(env);
 
   return await db.transaction(async (tx) => {
+    // 잠금을 기다린 뒤의 값을 읽도록 조회와 다른 statement로 잡는다.
+    await tx
+      .select({ lock: placePricingLock(priceItems.placeId) })
+      .from(priceItems)
+      .where(eq(priceItems.id, itemId));
+
     const [existingItem] = await tx
       .select({
         id: priceItems.id,
@@ -59,6 +66,29 @@ export async function updateWorkerPriceItem(
 
     if (duplicateItem) {
       throw new DomainError("CONFLICT", "같은 이름의 가격 항목이 이미 있습니다.");
+    }
+
+    // 확인된 항목이 있으면 대표 가격은 그중에서 정해지므로, 저장하고도 다른 항목이 대표가 되는 일이 없게 막는다.
+    if (input.isActive && input.isRepresentative && input.verificationStatus !== "verified") {
+      const [verifiedItem] = await tx
+        .select({ id: priceItems.id })
+        .from(priceItems)
+        .where(
+          and(
+            eq(priceItems.placeId, existingItem.placeId),
+            eq(priceItems.isActive, true),
+            eq(priceItems.verificationStatus, "verified"),
+            ne(priceItems.id, existingItem.id),
+          ),
+        )
+        .limit(1);
+
+      if (verifiedItem) {
+        throw new DomainError(
+          "VALIDATION_FAILED",
+          "확인된 가격 항목이 있어 확인 전 항목은 대표 가격으로 지정할 수 없습니다.",
+        );
+      }
     }
 
     const changedAt = new Date();
@@ -131,9 +161,9 @@ export async function updateWorkerPriceItem(
       message: updatedItem.isActive
         ? "가격 항목을 업데이트했습니다."
         : "가격 항목을 숨겼습니다.",
-      source: "database" as DataSource,
+      source: "database" as const,
       item: toAdminPriceItemRecord(updatedItem),
       placeId: existingItem.placeSlug,
     };
-  });
+  }).catch(rethrowPlaceBusy);
 }

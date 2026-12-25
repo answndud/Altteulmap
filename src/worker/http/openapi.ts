@@ -57,7 +57,7 @@ export const apiOperationDocs: Record<string, ApiOperationDoc> = {
     tag: "운영",
     access: "public",
     body: visitPayloadSchema,
-    notes: "집계용이라 실패해도 화면 동작에 영향이 없다.",
+    notes: "집계용이라 실패해도 화면 동작에 영향이 없다. IP 단위 rate limit이 적용된다(429).",
   },
   "GET /api/categories": { summary: "업종 목록", tag: "장소", access: "public" },
   "GET /api/places/map": {
@@ -67,10 +67,16 @@ export const apiOperationDocs: Record<string, ApiOperationDoc> = {
     notes: "쿼리: minLat·maxLat·minLng·maxLng·zoom·category·item·sort·query·scope. `item`(품목 slug)을 주면 대표 가격 자리에 그 품목의 가장 싼 가격이 오고, `sort=value`는 보통 가격보다 싼 순이다(기본 `price`). 익명 viewport 응답은 엣지에서 60초 신선 + 180초 stale-while-revalidate 캐시된다(`X-Altteulmap-Map-Cache`). `Server-Timing: db`로 DB 구간을 알 수 있다.",
   },
   "GET /api/places/:id": {
-    summary: "장소 상세(가격·이력·댓글·내 반응을 쿼리 1개로 조회)",
+    summary: "장소 상세(가격·최근 이력·최신 댓글·내 반응을 쿼리 1개로 조회)",
     tag: "장소",
     access: "public",
-    notes: "쿠키 없는 익명 응답은 엣지에서 20초 캐시된다(`X-Altteulmap-Detail-Cache`).",
+    notes: "`history`는 최신 20건, `comments`는 최신 50건이다(`commentCount`는 전체, `commentsNextCursor`는 다음 페이지). 쿠키 없는 익명 응답은 엣지에서 20초 신선 + 180초 stale-while-revalidate 캐시된다(`X-Altteulmap-Detail-Cache`).",
+  },
+  "GET /api/places/:id/comments": {
+    summary: "댓글 다음 페이지(최신순 keyset)",
+    tag: "장소",
+    access: "public",
+    notes: "쿼리: `cursor`(상세의 `commentsNextCursor` 또는 직전 `nextCursor`). 50건씩. `canDelete`는 요청자 기준이라 캐시하지 않는다.",
   },
   "POST /api/places": {
     summary: "장소 등록 제안(운영자 승인 전에는 공개되지 않음)",
@@ -120,6 +126,12 @@ export const apiOperationDocs: Record<string, ApiOperationDoc> = {
     notes: PUBLIC_WRITE_NOTE,
   },
   "GET /api/bookmarks": { summary: "내 북마크 목록", tag: "북마크", access: "user" },
+  "GET /api/bookmarks/places": {
+    summary: "내 북마크 목록 화면용 장소 페이지(keyset 페이지네이션)",
+    tag: "북마크",
+    access: "user",
+    notes: "query: limit(1~100, 기본 50), cursor(직전 응답의 nextCursor). 저장한 순서대로이며 비활성 장소는 빠진다.",
+  },
   "PUT /api/bookmarks/:id": {
     summary: "북마크 설정·해제",
     tag: "북마크",
@@ -170,7 +182,12 @@ export const apiOperationDocs: Record<string, ApiOperationDoc> = {
     access: "admin",
     body: adminPriceItemUpdateSchema,
   },
-  "GET /api/admin/reports": { summary: "신고 큐", tag: "관리자", access: "admin" },
+  "GET /api/admin/reports": {
+    summary: "신고 큐(offset 페이지네이션)",
+    tag: "관리자",
+    access: "admin",
+    notes: "쿼리: page·limit(최대 100)·status(open|reviewing|resolved|dismissed). 응답: items·count·returnedCount·truncated·page·limit·statusCounts.",
+  },
   "PATCH /api/admin/reports/:id": {
     summary: "신고 처리",
     tag: "관리자",

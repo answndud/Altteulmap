@@ -1,0 +1,7 @@
+search 2ch 7xILIKE filter count    p50=  144.25ms p95=  191.70 n=5 rows=1 buf=7010 idx=['SEQ:places'] disksortKB=[] jit=False
+search 2ch rare 7xILIKE            p50=  169.21ms p95=  185.63 n=5 rows=1 buf=7010 idx=['SEQ:places'] disksortKB=[] jit=False
+NEW like on search_text 김밥         p50=  118.39ms p95=  135.01 n=5 rows=1 buf=21274 idx=['SEQ:x_ps'] disksortKB=[] jit=False
+NEW like on search_text rare       p50=  159.62ms p95=  163.85 n=5 rows=1 buf=21274 idx=['SEQ:x_ps'] disksortKB=[] jit=False
+NEW bigram gin 김밥                  p50=    3.80ms p95=    4.06 n=5 rows=1 buf=1726 idx=['x_ps_g'] disksortKB=[] jit=False
+NEW bigram gin rare                p50=    0.10ms p95=    0.15 n=5 rows=1 buf=4 idx=['x_ps_g'] disksortKB=[] jit=False
+NEW bigram gin 1ch 가               p50=  578.37ms p95=  642.94 n=5 rows=1 buf=21872 idx=['SEQ:x_ps'] disksortKB=[] jit=False

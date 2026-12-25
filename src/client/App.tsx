@@ -1,7 +1,10 @@
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 
 import { HeaderSearch } from "@/client/components/HeaderSearch";
+import { RouteErrorBoundary } from "@/client/components/RouteErrorBoundary";
+import { VisitNotice } from "@/client/components/VisitNotice";
 import { useSession } from "@/client/lib/useSession";
+import { useVisitTracking } from "@/client/lib/useVisitTracking";
 import { BookmarksRoute } from "@/client/routes/BookmarksRoute";
 import { MapRoute } from "@/client/routes/MapRoute";
 import { LoginRoute } from "@/client/routes/LoginRoute";
@@ -29,8 +32,9 @@ function getNavLinkClassName({ isActive }: { isActive: boolean }) {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  const { clearSession, sessionUser } = useSession();
+  const { clearSession, sessionUnknown, sessionUser } = useSession();
   const { pathname } = useLocation();
+  useVisitTracking(pathname);
   // 지도 화면은 창 높이에 맞추고 목록만 따로 스크롤한다. 나머지 화면은 문서처럼 길어진다.
   const isMapScreen = pathname === "/" || pathname === "/map";
 
@@ -106,6 +110,13 @@ function Shell({ children }: { children: React.ReactNode }) {
                   로그아웃
                 </button>
               </>
+            ) : sessionUnknown ? (
+              <span
+                data-testid="session-unknown"
+                className="text-sm text-[var(--altteul-text-secondary)]"
+              >
+                로그인 상태 확인 불가
+              </span>
             ) : (
               <Link
                 to="/login"
@@ -118,7 +129,13 @@ function Shell({ children }: { children: React.ReactNode }) {
           </nav>
         </div>
       </header>
-      {children}
+      <RouteErrorBoundary resetKey={pathname}>{children}</RouteErrorBoundary>
+      {/* 지도 화면에서는 목록 아래에 같은 안내가 있다. */}
+      {isMapScreen ? null : (
+        <footer className="mt-auto border-t border-[var(--altteul-surface-border)] px-5 py-1">
+          <VisitNotice />
+        </footer>
+      )}
     </div>
   );
 }

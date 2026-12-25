@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { moderationActionMap } from "@/client/routes/admin/labels";
-import type { ModerationSuggestion } from "@/client/routes/admin/types";
+import type { ModerationSuggestion } from "@/shared/admin-contracts";
 
 export const ADMIN_PRIMARY_BUTTON_CLASS_NAME =
   "altteulmap-button altteulmap-accent-solid inline-flex min-h-11 items-center justify-center px-5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60";

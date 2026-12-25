@@ -18,8 +18,6 @@ test("데스크톱 첫 화면은 검색 한 줄 아래에서 지도가 화면 �
       }),
     )
     .toBeGreaterThanOrEqual(0.7);
-  // 지도 위에 소개 문구·제목 블록이 없다.
-  await expect(page.getByText("가격이 보이는 동네 지도")).toHaveCount(0);
 });
 
 test("지도 화면은 창 높이를 넘지 않고 목록만 스크롤한다", async ({ page }) => {

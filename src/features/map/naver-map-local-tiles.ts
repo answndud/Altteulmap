@@ -3,7 +3,7 @@ export type TilePoint = {
   y: number;
 };
 
-type LocalFallbackTile = TilePoint & {
+type LocalFallbackTile = {
   key: string;
   left: string;
   top: string;
@@ -85,8 +85,6 @@ export function getLocalFallbackTiles(
       const y = clampTileY(centerTileY + yOffset, zoom);
 
       tiles.push({
-        x,
-        y,
         key: `${zoom}:${rawX}:${y}`,
         left: `calc(50% + ${(xOffset * LOCAL_FALLBACK_TILE_SIZE - offsetX).toFixed(2)}px)`,
         top: `calc(50% + ${(yOffset * LOCAL_FALLBACK_TILE_SIZE - offsetY).toFixed(2)}px)`,

@@ -3,19 +3,11 @@ import { useRef, useState, useTransition } from "react";
 import { getRateLimitFeedbackMessage } from "@/lib/rate-limit-feedback";
 import type { PlaceReactionType } from "@/features/places/types";
 
-type PlaceReactionUpdate = {
-  placeId: string;
-  likeCount: number;
-  dislikeCount: number;
-  viewerReaction: PlaceReactionType | null;
-};
-
 type VitePlaceReactionButtonsProps = {
   placeId: string;
   initialDislikeCount: number;
   initialLikeCount: number;
   initialViewerReaction: PlaceReactionType | null;
-  onUpdate?: (nextState: PlaceReactionUpdate) => void;
 };
 
 type ReactionState = {
@@ -79,7 +71,6 @@ export function VitePlaceReactionButtons({
   initialDislikeCount,
   initialLikeCount,
   initialViewerReaction,
-  onUpdate,
 }: VitePlaceReactionButtonsProps) {
   const [reactionState, setReactionState] = useState<ReactionState>({
     dislikeCount: initialDislikeCount,
@@ -124,15 +115,11 @@ export function VitePlaceReactionButtons({
         };
 
         if (result.ok) {
-          const nextState = {
-            placeId,
+          setReactionState({
             likeCount: result.likeCount,
             dislikeCount: result.dislikeCount,
             viewerReaction: result.reaction,
-          };
-
-          setReactionState(nextState);
-          onUpdate?.(nextState);
+          });
         }
 
         setMessage(
@@ -162,6 +149,7 @@ export function VitePlaceReactionButtons({
           onClick={() => submitReaction("like")}
           disabled={isPending}
           aria-label="좋아요"
+          aria-pressed={isLiked}
           data-testid="reaction-like-button"
           className={`flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap border px-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${
             isLiked
@@ -183,6 +171,7 @@ export function VitePlaceReactionButtons({
           onClick={() => submitReaction("dislike")}
           disabled={isPending}
           aria-label="아쉬워요"
+          aria-pressed={isDisliked}
           data-testid="reaction-dislike-button"
           className={`flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap border px-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${
             isDisliked

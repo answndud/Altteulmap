@@ -1,15 +1,16 @@
-"use client";
-
 import { useState, useTransition, type FormEvent } from "react";
 
 import { PublicWriteTurnstile } from "@/client/components/PublicWriteTurnstile";
-import { FormField } from "@/components/form-feedback";
+import { FormError, FormField } from "@/components/form-feedback";
 import { getRateLimitFeedbackMessage } from "@/lib/rate-limit-feedback";
 import type { PlaceComment } from "@/features/places/types";
 
 type PlaceCommentsSectionProps = {
   placeId: string;
   initialComments: PlaceComment[];
+  /** 아직 불러오지 않은 메모까지 포함한 전체 개수. */
+  initialCount: number;
+  initialNextCursor: string | null;
 };
 
 type CommentActionResponse = {
@@ -23,6 +24,8 @@ type CommentActionResponse = {
 export function PlaceCommentsSection({
   placeId,
   initialComments,
+  initialCount,
+  initialNextCursor,
 }: PlaceCommentsSectionProps) {
   const [comments, setComments] = useState(initialComments);
   const [body, setBody] = useState("");
@@ -31,6 +34,49 @@ export function PlaceCommentsSection({
   const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [isPending, startTransition] = useTransition();
+  const [totalCount, setTotalCount] = useState(initialCount);
+  const [nextCursor, setNextCursor] = useState(initialNextCursor);
+  const [more, setMore] = useState<{ loading: boolean; error: string | null }>({
+    loading: false,
+    error: null,
+  });
+
+  const loadMore = async () => {
+    if (!nextCursor || more.loading) {
+      return;
+    }
+
+    setMore({ loading: true, error: null });
+
+    try {
+      const response = await fetch(
+        `/api/places/${encodeURIComponent(placeId)}/comments?${new URLSearchParams({ cursor: nextCursor })}`,
+        { cache: "no-store" },
+      );
+
+      if (!response.ok) {
+        throw new Error(`Comments failed with ${response.status}.`);
+      }
+
+      const page = (await response.json()) as {
+        items: PlaceComment[];
+        nextCursor: string | null;
+      };
+
+      setComments((currentComments) => {
+        const seen = new Set(currentComments.map((comment) => comment.id));
+
+        return [
+          ...currentComments,
+          ...page.items.filter((comment) => !seen.has(comment.id)),
+        ];
+      });
+      setNextCursor(page.nextCursor);
+      setMore({ loading: false, error: null });
+    } catch {
+      setMore({ loading: false, error: "다음 메모를 불러오지 못했습니다." });
+    }
+  };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -56,6 +102,7 @@ export function PlaceCommentsSection({
         }
 
         setComments((currentComments) => [result.item!, ...currentComments]);
+        setTotalCount((count) => count + 1);
         setBody("");
       } catch {
         setMessage("네트워크 연결을 확인한 뒤 다시 시도해주세요. 입력 내용은 유지됩니다.");
@@ -82,6 +129,7 @@ export function PlaceCommentsSection({
         setComments((currentComments) =>
           currentComments.filter((comment) => comment.id !== result.deletedCommentId),
         );
+        setTotalCount((count) => Math.max(0, count - 1));
       } catch {
         setMessage("네트워크 연결을 확인한 뒤 다시 시도해주세요.");
       }
@@ -91,7 +139,7 @@ export function PlaceCommentsSection({
   return (
     <section data-testid="place-comments-section">
       <h2 className="text-base font-bold text-[var(--altteul-text-strong)]">
-        이용 메모{comments.length > 0 ? ` ${comments.length}` : ""}
+        이용 메모{totalCount > 0 ? ` ${totalCount}` : ""}
       </h2>
 
       {comments.length > 0 ? (
@@ -125,11 +173,26 @@ export function PlaceCommentsSection({
             </li>
           ))}
         </ul>
-      ) : (
+      ) : nextCursor ? null : (
         <p className="mt-1 text-sm leading-6 text-[var(--altteul-text-secondary)]">
           아직 메모가 없습니다. 가 본 사람만 아는 것을 남겨 주세요.
         </p>
       )}
+
+      {nextCursor ? (
+        <div className="mt-4 grid justify-items-start gap-3">
+          {more.error ? <FormError>{more.error}</FormError> : null}
+          <button
+            type="button"
+            onClick={() => void loadMore()}
+            disabled={more.loading}
+            data-testid="comments-more"
+            className="altteulmap-button min-h-11 px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {more.loading ? "불러오는 중" : more.error ? "다시 시도" : "더 보기"}
+          </button>
+        </div>
+      ) : null}
 
       <form onSubmit={handleSubmit} className="mt-4 grid gap-4">
         <FormField label="메모 남기기">

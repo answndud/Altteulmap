@@ -3,11 +3,12 @@ import { useNavigate } from "react-router-dom";
 
 type ViteBookmarkToggleButtonProps = {
   placeId: string;
-  initialBookmarked: boolean;
+  /** 저장 여부는 부모가 갖는다. 바뀌면 onUpdate로 알린다. */
+  bookmarked: boolean;
   /** 다른 행동 버튼과 한 줄에 나란히 놓을 때 칸을 가득 채운다. */
   fullWidth?: boolean;
   loginHref?: string;
-  onUpdate?: (nextBookmarked: boolean) => void;
+  onUpdate: (nextBookmarked: boolean) => void;
 };
 
 function BookmarkIcon({ active }: { active: boolean }) {
@@ -29,13 +30,12 @@ function BookmarkIcon({ active }: { active: boolean }) {
 
 export function ViteBookmarkToggleButton({
   placeId,
-  initialBookmarked,
+  bookmarked,
   fullWidth = false,
   loginHref,
   onUpdate,
 }: ViteBookmarkToggleButtonProps) {
   const navigate = useNavigate();
-  const [bookmarked, setBookmarked] = useState(initialBookmarked);
   const [message, setMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -74,8 +74,7 @@ export function ViteBookmarkToggleButton({
         }
 
         if (result.ok) {
-          setBookmarked(result.bookmarked);
-          onUpdate?.(result.bookmarked);
+          onUpdate(result.bookmarked);
           return;
         }
 
@@ -92,7 +91,7 @@ export function ViteBookmarkToggleButton({
       <button
         type="button"
         onClick={toggleBookmark}
-        aria-label={bookmarked ? "저장 해제" : "장소 저장"}
+        aria-label={bookmarked ? "저장 해제" : "가게 저장"}
         disabled={isPending}
         data-testid={`bookmark-toggle-${placeId}`}
         className={`altteulmap-button inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${
@@ -108,8 +107,9 @@ export function ViteBookmarkToggleButton({
       </button>
       {message ? (
         <p
+          role="alert"
           data-testid={`bookmark-message-${placeId}`}
-          className="text-sm text-[var(--altteul-text-secondary)]"
+          className="text-sm text-[var(--altteul-danger-text)]"
         >
           {message}
         </p>

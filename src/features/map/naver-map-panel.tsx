@@ -1,5 +1,3 @@
-"use client";
-
 import {
   Component,
   useCallback,
@@ -169,12 +167,6 @@ function NaverMapPanelContent({
     },
     [controlledActivePlaceId, naverMapKeyId, onSelectPlace, setShouldBootMap],
   );
-  const emitPlaceSelect = useCallback(
-    (place: PlacePreviewRecord) => {
-      selectPlace(place);
-    },
-    [selectPlace],
-  );
   const requestMapBoot = useCallback(() => {
     if (!naverMapKeyId) {
       return false;
@@ -229,9 +221,9 @@ function NaverMapPanelContent({
     currentLocationMarkerRef,
     emitViewportChange,
     failMap,
+    hasMapFailed: status === "error",
     isReady: status === "ready",
     mapInstanceRef,
-    markerInstancesRef,
     onClusterFocusViewport,
     pendingClusterFocusRef,
     pendingLocateCurrentPositionRef,
@@ -272,7 +264,7 @@ function NaverMapPanelContent({
     mapInstanceRef,
     markerInstancesRef,
     onClusterClick: focusCluster,
-    onPlaceClick: emitPlaceSelect,
+    onPlaceClick: selectPlace,
   });
 
   useNaverMapWindowResizeSync({

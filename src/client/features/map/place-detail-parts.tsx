@@ -13,8 +13,8 @@ import type {
 import {
   createDirectionsHref,
   createPhoneHref,
-  formatPriceOrUnknown,
 } from "./map-format";
+import { formatPriceOrUnknown } from "@/features/places/price";
 import { PriceLeaderRow } from "./PriceLeaderRow";
 
 export function PlacePriceSummary({
@@ -38,12 +38,14 @@ export function PlacePriceSummary({
       >
         {place.name}
       </h1>
-      <p className="mt-1 text-sm text-[var(--altteul-text-secondary)]">
-        {place.representativePriceLabel}
-      </p>
+      {place.representativePriceAmount ? (
+        <p className="mt-1 text-sm text-[var(--altteul-text-secondary)]">
+          {place.representativePriceLabel}
+        </p>
+      ) : null}
       <p className="altteulmap-price-number mt-3 text-[2.5rem] leading-none">
         {formatPriceOrUnknown(place.representativePriceAmount)}
-        {place.representativePriceAmount > 0 ? "원" : ""}
+        {place.representativePriceAmount ? "원" : ""}
       </p>
       {difference === null ? null : (
         <p
@@ -126,9 +128,8 @@ export function PlaceActions({
         </a>
       ) : null}
       <ViteBookmarkToggleButton
-        key={`${place.id}:${bookmarked}`}
         fullWidth
-        initialBookmarked={bookmarked}
+        bookmarked={bookmarked}
         loginHref={loginHref}
         placeId={place.id}
         onUpdate={(nextBookmarked) => onBookmarkUpdate(place.id, nextBookmarked)}

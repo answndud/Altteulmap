@@ -7,14 +7,17 @@ import {
   ADMIN_PRIMARY_BUTTON_CLASS_NAME,
   ADMIN_SECONDARY_BUTTON_CLASS_NAME,
   AdminActionMessage,
-  AdminAiReviewPanel,
   AdminQueue,
   AdminQueueItem,
   EmptyPanel,
 } from "@/client/routes/admin/AdminShared";
-import { formatKrw } from "@/client/routes/admin/labels";
+import { formatKrw } from "@/features/places/price";
 import { useAdminData } from "@/client/routes/admin/useAdminData";
-import type { AdminActionResult, AdminListResponse, PendingPlace } from "@/client/routes/admin/types";
+import type {
+  AdminActionResult,
+  AdminListResponse,
+  PendingPlace,
+} from "@/shared/admin-contracts";
 import { FormField } from "@/components/form-feedback";
 
 export function AdminPlacesRoute() {
@@ -80,18 +83,12 @@ function PendingPlaceItem({
   const [status, setStatus] = useState<string | null>(null);
 
   async function submit(decision: "approve" | "reject") {
-    // 빈 칸은 숫자 0이 되어 엉뚱한 위치로 승인될 수 있다.
-    if (decision === "approve" && (!latitude.trim() || !longitude.trim())) {
-      setStatus("위도와 경도를 적어야 승인할 수 있습니다.");
-      return;
-    }
-
     setStatus("처리하고 있습니다.");
 
     try {
       const body =
         decision === "approve"
-          ? { decision, latitude: Number(latitude), longitude: Number(longitude) }
+          ? { decision, latitude, longitude }
           : { decision };
       const result = await fetchJson<AdminActionResult<PendingPlace>>(
         `/api/admin/places/${place.id}`,
@@ -186,7 +183,6 @@ function PendingPlaceItem({
       {place.note ? (
         <p className="whitespace-pre-line text-base leading-7">{place.note}</p>
       ) : null}
-      <AdminAiReviewPanel fallback="주소, 업종, 가격을 직접 확인한 뒤 승인해 주세요." />
     </AdminQueueItem>
   );
 }

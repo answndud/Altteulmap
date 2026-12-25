@@ -19,29 +19,40 @@ umask 077
 mkdir -p "$DEST"
 chmod 700 "$ROOT/backups" "$DEST"
 
-latest="$(ssh "${SSH_OPTS[@]}" "$REMOTE" "ls -1t $REMOTE_DIR/altteulmap-*.dump 2>/dev/null | head -1")"
-[ -n "$latest" ] || { echo "no backup found in $REMOTE_DIR" >&2; exit 1; }
+# 체크섬 파일이 있는 덤프만 완성본으로 본다.
+latest="$(ssh "${SSH_OPTS[@]}" "$REMOTE" "ls -1t $REMOTE_DIR/altteulmap-*.dump 2>/dev/null | while read -r f; do if [ -s \"\$f.sha256\" ]; then echo \"\$f\"; break; fi; done")"
+[ -n "$latest" ] || { echo "no backup with checksum found in $REMOTE_DIR" >&2; exit 1; }
 name="$(basename "$latest")"
 
-if [ -f "$DEST/$name" ]; then
+verify_checksum() {
+  [ -s "$1" ] && [ -s "$1.sha256" ] &&
+    [ "$(cut -d' ' -f1 "$1.sha256")" = "$(shasum -a 256 "$1" | cut -d' ' -f1)" ]
+}
+
+work=""
+trap '[ -z "$work" ] || rm -rf "$work"' EXIT
+
+# 임시 디렉터리에 받아 검증한 뒤에만 최종 이름으로 옮긴다. 체크섬이 맞지 않는 사본은 다시 받는다.
+if verify_checksum "$DEST/$name"; then
   echo "already have $name"
+  checked="$DEST/$name"
 else
-  scp "${SCP_OPTS[@]}" "$REMOTE:$latest" "$REMOTE:$latest.sha256" "$DEST/"
+  work="$(mktemp -d "$DEST/.pull.XXXXXX")"
+  scp "${SCP_OPTS[@]}" "$REMOTE:$latest" "$REMOTE:$latest.sha256" "$work/"
+  checked="$work/$name"
+  verify_checksum "$checked" || { echo "checksum mismatch for $name" >&2; exit 1; }
 fi
 
-# 체크섬과 덤프 구조를 검증한다(실패하면 가져온 파일을 지우고 종료).
-expected="$(cut -d' ' -f1 "$DEST/$name.sha256")"
-actual="$(shasum -a 256 "$DEST/$name" | cut -d' ' -f1)"
-if [ "$expected" != "$actual" ]; then
-  rm -f "$DEST/$name" "$DEST/$name.sha256"
-  echo "checksum mismatch for $name" >&2
-  exit 1
-fi
 if docker info >/dev/null 2>&1; then
-  docker run --rm -i postgres:17-alpine pg_restore --list < "$DEST/$name" > /dev/null
+  docker run --rm -i postgres:17-alpine pg_restore --list < "$checked" > /dev/null
 else
   # Docker가 꺼져 있으면(예: 예약 실행) 체크섬 검증만 하고 구조 검증은 건너뛴다.
   echo "warning: docker is not running; skipped pg_restore --list (checksum verified)" >&2
+fi
+
+if [ "$checked" != "$DEST/$name" ]; then
+  mv -f "$checked.sha256" "$DEST/$name.sha256"
+  mv -f "$checked" "$DEST/$name"
 fi
 
 # 오래된 사본 정리(최근 KEEP개 유지)

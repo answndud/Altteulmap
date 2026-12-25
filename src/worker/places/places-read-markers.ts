@@ -26,7 +26,7 @@ export function getBoundsFromPlaces(
 export const MAP_LIST_ITEM_LIMIT = 100;
 
 export function getCappedMapListItems(items: PlacePreviewRecord[]) {
-  return items;
+  return items.slice(0, MAP_LIST_ITEM_LIMIT);
 }
 
 export function toMapPlaceMarkerRecord(
@@ -126,7 +126,6 @@ export function getStableClusterCellSize(
 
 export function getClusterOnlyMapMarkers(
   items: PlacePreviewRecord[],
-  _bounds: PlaceBounds,
   query: string | null,
   zoom: number | null,
 ): PlaceMapMarkerRecord[] {
@@ -148,7 +147,7 @@ export function getClusterOnlyMapMarkers(
     .map(([cellKey, bucket]) => {
       const prices = bucket
         .map((place) => place.representativePriceAmount)
-        .filter((amount) => amount > 0);
+        .filter((amount) => amount !== null);
 
       return {
         kind: "cluster",

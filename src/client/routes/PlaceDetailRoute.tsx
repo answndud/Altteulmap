@@ -168,6 +168,8 @@ function PlacePage({ place }: { place: PlaceRecord }) {
           key={`${place.id}-comments`}
           placeId={place.id}
           initialComments={place.comments}
+          initialCount={place.commentCount ?? place.comments.length}
+          initialNextCursor={place.commentsNextCursor ?? null}
         />
       </div>
     </div>

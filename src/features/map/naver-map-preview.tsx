@@ -1,5 +1,3 @@
-"use client";
-
 import {
   useCallback,
   useEffect,
@@ -190,10 +188,6 @@ export function PreviewMap({
     }
 
     const handleWheel = (event: globalThis.WheelEvent) => {
-      if (!shouldShowLocalTiles || !enableLocalWheelZoom) {
-        return;
-      }
-
       event.preventDefault();
       zoomLocalFallback(event.deltaY);
     };
@@ -237,12 +231,7 @@ export function PreviewMap({
     (event: PointerEvent<HTMLDivElement>) => {
       const dragState = dragStateRef.current;
 
-      if (
-        !dragState ||
-        dragState.pointerId !== event.pointerId ||
-        !shouldShowLocalTiles ||
-        !enableLocalWheelZoom
-      ) {
+      if (!dragState || dragState.pointerId !== event.pointerId) {
         return;
       }
 
@@ -257,7 +246,7 @@ export function PreviewMap({
         getPointFromTilePoint(nextCenterTile, localFallbackZoom),
       );
     },
-    [enableLocalWheelZoom, localFallbackZoom, shouldShowLocalTiles],
+    [localFallbackZoom],
   );
 
   const finishLocalPointerDrag = useCallback(

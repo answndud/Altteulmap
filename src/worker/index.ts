@@ -2,6 +2,7 @@ import type { AssetFetcher } from "@/worker/http/bindings";
 import { Hono } from "hono";
 
 import { invalidateMapPreviewCache } from "@/features/places/map-preview-cache";
+import { invalidatePlacesSnapshot } from "@/worker/places/places-snapshot";
 import {
   WorkerDatabaseUnavailableError,
   withExistingOrNewWorkerDatabaseConnection,
@@ -17,6 +18,7 @@ import {
   applySecurityHeaders,
 } from "@/worker/http/security-headers";
 import { deleteExpiredSessions } from "@/worker/auth/session";
+import { deleteExpiredVisitActivity } from "@/worker/telemetry/telemetry-repository";
 import { deleteExpiredRateLimits } from "@/worker/abuse/rate-limit-repository";
 import { DomainError, normalizeErrorBody } from "@/worker/http/api-error";
 import { rejectCrossSiteMutation } from "@/worker/http/csrf";
@@ -36,8 +38,9 @@ import {
 } from "@/worker/routes/public-write-support";
 import { registerStaticRoutes } from "@/worker/routes/static";
 import { registerTelemetryRoutes } from "@/worker/routes/telemetry";
+import type { WorkerDatabaseBindings } from "@/worker/db";
 
-type CloudflareBindings = {
+type CloudflareBindings = WorkerDatabaseBindings & {
   ASSETS: AssetFetcher;
   AUTH_ADMIN_PASSWORD?: string;
   AUTH_DEMO_PASSWORD?: string;
@@ -46,17 +49,12 @@ type CloudflareBindings = {
   AUTH_KAKAO_CLIENT_SECRET?: string;
   AUTH_NAVER_CLIENT_ID?: string;
   AUTH_NAVER_CLIENT_SECRET?: string;
-  DATABASE_URL?: string;
-  HYPERDRIVE?: {
-    connectionString?: string;
-  };
   NAVER_MAP_CLIENT_ID?: string;
   NAVER_MAP_KEY_ID?: string;
   TURNSTILE_SITE_KEY?: string;
   SITE_URL?: string;
   TURNSTILE_BYPASS_TOKEN?: string;
   TURNSTILE_SECRET_KEY?: string;
-  USE_MOCK_DATA?: string;
 };
 type WorkerVariables = {
   requestId: string;
@@ -148,7 +146,6 @@ app.use("/api/*", async (c, next) => {
   }
 
   const headers = new Headers(c.res.headers);
-  headers.delete("content-length");
   c.res = new Response(JSON.stringify(normalized), {
     status: c.res.status,
     headers,
@@ -217,6 +214,11 @@ app.use("/api/*", async (c, next) => {
 
   if (c.req.method !== "GET" && c.req.method !== "HEAD" && c.res.ok) {
     invalidateMapPreviewCache();
+
+    // 방문 기록은 장소를 바꾸지 않는다. 여기서 버리면 방문자마다 스냅샷이 사라진다.
+    if (!c.req.path.startsWith("/api/telemetry/")) {
+      invalidatePlacesSnapshot();
+    }
   }
 });
 
@@ -240,8 +242,12 @@ function databaseUnavailableResponse(message: string) {
   });
 }
 
+const kstDateFormatter = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Seoul",
+});
+
 function formatDate(date: Date) {
-  return date.toISOString().slice(0, 10);
+  return kstDateFormatter.format(date);
 }
 
 registerHealthRoute(app, {
@@ -301,6 +307,7 @@ export default {
       runWorkerDatabaseRoute(env, async () => {
         const deletedRateLimits = await deleteExpiredRateLimits(env);
         const deletedSessions = await deleteExpiredSessions(env);
+        const deletedVisits = await deleteExpiredVisitActivity(env);
 
         console.log(
           JSON.stringify({
@@ -308,6 +315,7 @@ export default {
             event: "scheduled_cleanup",
             deletedRateLimits,
             deletedSessions,
+            deletedVisits,
           }),
         );
       }),

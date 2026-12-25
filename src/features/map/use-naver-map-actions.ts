@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useState, type MutableRefObject } from "react";
 
 import {
@@ -20,9 +18,9 @@ type UseNaverMapActionsOptions = {
   currentLocationMarkerRef: MutableRefObject<NaverMarkerInstance | null>;
   emitViewportChange: () => unknown;
   failMap: (message: string, error?: unknown) => void;
+  hasMapFailed: boolean;
   isReady: boolean;
   mapInstanceRef: MutableRefObject<NaverMapInstance | null>;
-  markerInstancesRef: MutableRefObject<NaverMarkerInstance[]>;
   onClusterFocusViewport?: (
     viewport: MapViewport,
     previewPlaces?: PlacePreviewRecord[],
@@ -36,9 +34,9 @@ export function useNaverMapActions({
   currentLocationMarkerRef,
   emitViewportChange,
   failMap,
+  hasMapFailed,
   isReady,
   mapInstanceRef,
-  markerInstancesRef,
   onClusterFocusViewport,
   pendingClusterFocusRef,
   pendingLocateCurrentPositionRef,
@@ -72,16 +70,11 @@ export function useNaverMapActions({
         mapInstanceRef.current.setCenter?.(nextCenter);
         mapInstanceRef.current.setZoom?.(nextZoom);
         mapInstanceRef.current.panTo?.(nextCenter);
-
-        markerInstancesRef.current.forEach((markerInstance) =>
-          markerInstance.setMap?.(null),
-        );
-        markerInstancesRef.current = [];
       } catch (error) {
         failMap("Failed to focus the NAVER map cluster.", error);
       }
     },
-    [failMap, isReady, mapInstanceRef, markerInstancesRef, onClusterFocusViewport],
+    [failMap, isReady, mapInstanceRef, onClusterFocusViewport],
   );
 
   const runLocateCurrentPosition = useCallback(() => {
@@ -105,7 +98,8 @@ export function useNaverMapActions({
       if (!isReady || !mapInstanceRef.current) {
         pendingClusterFocusRef.current = marker;
 
-        if (!canBootMap) {
+        // 로드에 실패한 지도는 기다려도 준비되지 않는다.
+        if (!canBootMap || hasMapFailed) {
           onClusterFocusViewport?.(
             getClusterViewport(marker, 16),
             marker.previewPlaces,
@@ -119,6 +113,7 @@ export function useNaverMapActions({
     },
     [
       focusCluster,
+      hasMapFailed,
       isReady,
       mapInstanceRef,
       onClusterFocusViewport,

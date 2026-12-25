@@ -1,0 +1,4 @@
+base_wk unique viewports n 59 first 1161 p50 948.7 p95 1159.2 max 1183.1 dbConns 59 dbMB 5.10 cpu/req 23.08 non200 0
+base_wk search 서울 bytes 786845 p50 1211.2 p95 1216.8 dbConns 8 n 8
+base_wk search 김밥 bytes 93532 p50 956.5 p95 959.5 dbConns 8 n 8
+base_wk search 칼국수 bytes 147001 p50 974.7 p95 977.4 dbConns 8 n 8

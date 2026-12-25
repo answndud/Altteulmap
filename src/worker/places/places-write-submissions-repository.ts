@@ -16,7 +16,6 @@ import { getWorkerDb, type WorkerDatabaseBindings } from "@/worker/db";
 import type { WorkerPublicWriteActor } from "@/worker/abuse/public-write-actor";
 import { getPriceReportSubmissionKey } from "@/worker/places/price-report-identity";
 import {
-  type DataSource,
   type WorkerDbExecutor,
 } from "@/worker/places/places-write-support";
 
@@ -44,7 +43,43 @@ async function createUniquePlaceSlug(
   }
 }
 
+const SLUG_ATTEMPTS = 8;
+
+/** 조회와 삽입 사이에 다른 등록이 같은 slug를 차지한 경우만 골라낸다. */
+function isSlugConflict(error: unknown) {
+  let current = error;
+
+  // drizzle은 원래 오류를 cause에 담아 감싼다.
+  for (let depth = 0; depth < 5 && current && typeof current === "object"; depth += 1) {
+    const { code, constraint_name, cause } = current as Record<string, unknown>;
+
+    if (code === "23505") {
+      return constraint_name === "places_slug_unique";
+    }
+
+    current = cause;
+  }
+
+  return false;
+}
+
 export async function createDatabasePlaceSubmission(
+  env: WorkerDatabaseBindings,
+  input: PlaceSubmissionInput,
+  actor: WorkerPublicWriteActor,
+) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await insertPlaceSubmission(env, input, actor);
+    } catch (error) {
+      if (attempt >= SLUG_ATTEMPTS || !isSlugConflict(error)) {
+        throw error;
+      }
+    }
+  }
+}
+
+async function insertPlaceSubmission(
   env: WorkerDatabaseBindings,
   input: PlaceSubmissionInput,
   actor: WorkerPublicWriteActor,
@@ -161,7 +196,7 @@ export async function createDatabasePlaceSubmission(
       ok: true,
       message: "장소 등록 요청이 접수되었습니다. 검토 후 공개 목록에 반영됩니다.",
       mock: false,
-      source: "database" as DataSource,
+      source: "database" as const,
       preview: {
         id: createdPlace.slug,
         name: input.name,

@@ -3,7 +3,6 @@ import { and, eq } from "drizzle-orm";
 import { places } from "@/db/schema";
 import { getWorkerDb } from "@/worker/db";
 
-export type DataSource = "database";
 export type WorkerDb = ReturnType<typeof getWorkerDb>;
 export type WorkerDbTransaction = Parameters<
   Parameters<WorkerDb["transaction"]>[0]
@@ -19,7 +18,6 @@ export async function getActivePlaceIdentityBySlug(
       id: places.id,
       slug: places.slug,
       name: places.name,
-      district: places.district,
     })
     .from(places)
     .where(and(eq(places.slug, slug), eq(places.status, "active")))

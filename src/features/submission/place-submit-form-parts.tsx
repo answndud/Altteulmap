@@ -18,11 +18,8 @@ export type SubmitResult = {
   ok: boolean;
   message: string;
   retryAfterMs?: number;
-  source?: "mock" | "database";
   preview?: {
-    id: string;
     name: string;
-    categorySlug: string;
     roadAddress: string;
     district: string;
     priceItems: Array<{
@@ -31,7 +28,6 @@ export type SubmitResult = {
       unitLabel?: string;
     }>;
   };
-  mock?: boolean;
 };
 
 type PriceItemFieldsProps = {
@@ -120,14 +116,22 @@ export function PlaceSubmitPreview({
     control,
     name: ["name", "categorySlug", "district", "roadAddress", "priceItems"],
   });
-  const amount = Number(priceItems[0]?.amount);
+  // 서버와 같이 가장 싼 가격을 대표로 보여 준다.
+  const cheapest = priceItems
+    .map((item) => ({ amount: Number(item.amount), label: item.label }))
+    .filter((item) => Number.isFinite(item.amount) && item.amount > 0)
+    .reduce<{ amount: number; label: string } | null>(
+      (lowest, item) => (!lowest || item.amount < lowest.amount ? item : lowest),
+      null,
+    );
   const place = {
     address: roadAddress,
     categorySlug,
     district: district.trim() || "동네",
     name: name.trim() || "가게 이름",
-    representativePriceAmount: Number.isFinite(amount) && amount > 0 ? amount : 0,
-    representativePriceLabel: priceItems[0]?.label.trim() || "품목",
+    representativePriceAmount: cheapest?.amount ?? null,
+    representativePriceLabel:
+      (cheapest ?? priceItems[0])?.label.trim() || "품목",
   };
   const tag = getPlaceMarkerTag(place, true);
 
@@ -147,7 +151,7 @@ export function PlaceSubmitPreview({
               <div
                 className={`${getPlaceMarkerClassName({ isActive: false, isDot: false, tag })} !cursor-default px-2.5`}
               >
-                {place.representativePriceAmount > 0
+                {place.representativePriceAmount
                   ? tag.text
                   : `${place.representativePriceLabel} 가격`}
               </div>

@@ -1,10 +1,11 @@
 import { memo } from "react";
 import { Link } from "react-router-dom";
 
+import { VisitNotice } from "@/client/components/VisitNotice";
+import { formatKrw } from "@/features/places/price";
 import { getPriceGroup, PRICE_GROUPS } from "@/features/places/price-catalog";
 import type { PlacePreviewRecord, PlaceSort } from "@/features/places/types";
 
-import { formatKrw } from "./map-format";
 import { createMapHref } from "./map-query";
 import { PlacePriceRow } from "./PlacePriceRow";
 
@@ -192,15 +193,26 @@ function PlaceListPanelBase({
             범위를 좁혀 볼 수 있습니다.
           </p>
         ) : null}
-        <p className="border-t border-[var(--altteul-surface-border)] px-5 py-4 text-xs leading-5 text-[var(--altteul-text-secondary)] lg:hidden">
-          {NORMAL_PRICE_NOTE}
-        </p>
+        <div className="border-t border-[var(--altteul-surface-border)] px-5 pt-4 lg:hidden">
+          <ListNotes />
+        </div>
       </div>
 
-      <p className="hidden shrink-0 border-t border-[var(--altteul-surface-border)] px-5 py-2.5 text-xs leading-5 text-[var(--altteul-text-secondary)] lg:block">
+      <div className="hidden shrink-0 border-t border-[var(--altteul-surface-border)] px-5 pt-2.5 lg:block">
+        <ListNotes />
+      </div>
+    </div>
+  );
+}
+
+function ListNotes() {
+  return (
+    <>
+      <p className="text-xs leading-5 text-[var(--altteul-text-secondary)]">
         {NORMAL_PRICE_NOTE}
       </p>
-    </div>
+      <VisitNotice />
+    </>
   );
 }
 

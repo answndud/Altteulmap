@@ -12,31 +12,26 @@ import type { PlaceModerationInput } from "@/features/submission/schema";
 import type { PendingPlace } from "@/shared/admin-contracts";
 import { DomainError } from "@/worker/http/api-error";
 import { getWorkerDb, type WorkerDatabaseBindings } from "@/worker/db";
-import { refreshWorkerPlacePricingSummary } from "@/worker/admin/admin-price-helpers";
+import {
+  placePricingLock,
+  rethrowPlaceBusy,
+  refreshWorkerPlacePricingSummary,
+} from "@/worker/admin/admin-price-helpers";
 import {
   ADMIN_QUEUE_MAX_PAGE_SIZE,
   ADMIN_QUEUE_PAGE_SIZE,
 } from "@/worker/admin/admin-queue-config";
+import type { WorkerDbExecutor } from "@/worker/places/places-write-support";
 
-type DataSource = "database";
-type WorkerDb = ReturnType<typeof getWorkerDb>;
-type WorkerDbTransaction = Parameters<Parameters<WorkerDb["transaction"]>[0]>[0];
-type WorkerDbExecutor = WorkerDb | WorkerDbTransaction;
 type VerificationStatus = "verified" | "unverified";
 type AdminUser = {
   id: string;
 };
 
 type PendingPlacePriceItem = PendingPlace["priceItems"][number] & {
-  id: string;
-  label: string;
-  amount: number;
-  unitLabel?: string;
   verificationStatus: VerificationStatus;
   reportedAt: string;
 };
-
-type PendingPlaceRecord = PendingPlace;
 
 const dateFormatter = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Asia/Seoul",
@@ -84,7 +79,7 @@ function toPendingPlaceRecord(
   },
   categorySlug: string | null | undefined,
   items: PendingPlacePriceItem[],
-): PendingPlaceRecord {
+): PendingPlace {
   return {
     id: row.slug,
     name: row.name,
@@ -95,7 +90,7 @@ function toPendingPlaceRecord(
     note:
       row.note ??
       "운영 검토 전 단계이거나 추가 메모가 아직 등록되지 않았습니다.",
-    representativePriceAmount: row.representativePriceAmount ?? 0,
+    representativePriceAmount: row.representativePriceAmount,
     representativePriceLabel: row.representativePriceLabel ?? "가격 정보 준비 중",
     createdAt: formatDate(row.createdAt),
     latitude: row.latitude ?? undefined,
@@ -210,7 +205,7 @@ export async function listWorkerPendingPlaces(
     count: Number(countRow?.count ?? 0),
     page: safePage,
     limit: safeLimit,
-    source: "database" as DataSource,
+    source: "database" as const,
   };
 }
 
@@ -238,6 +233,7 @@ export async function moderateWorkerPlaceSubmission(
         representativePriceAmount: places.representativePriceAmount,
         representativePriceLabel: places.representativePriceLabel,
         createdAt: places.createdAt,
+        lock: placePricingLock(places.id),
       })
       .from(places)
       .where(and(eq(places.slug, slug), eq(places.status, "pending_review")))
@@ -323,7 +319,7 @@ export async function moderateWorkerPlaceSubmission(
         input.decision === "approve"
           ? "장소 제보를 승인했습니다."
           : "장소 제보를 반려했습니다.",
-      source: "database" as DataSource,
+      source: "database" as const,
       item: toPendingPlaceRecord(
         {
           ...existing,
@@ -340,5 +336,5 @@ export async function moderateWorkerPlaceSubmission(
         })),
       ),
     };
-  });
+  }).catch(rethrowPlaceBusy);
 }

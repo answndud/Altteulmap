@@ -10,17 +10,13 @@ import { appendCookie, getCookieValue } from "@/worker/http/cookies";
 import {
   decodeSignedPayload,
   encodeSignedPayload,
+  type LocalSession,
 } from "@/worker/auth/session";
 
 const VISITOR_ID_COOKIE_NAME = "altteulmap_visitor_id";
 const VISITOR_ID_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
-type WorkerSessionUser = {
-  id: string;
-  email: string;
-  name: string;
-  role: "user" | "admin";
-};
+type WorkerSessionUser = LocalSession["user"];
 
 export type WorkerPublicWriteActor = {
   user: WorkerSessionUser | null;

@@ -1,14 +1,5 @@
 import type { PlacePreviewRecord } from "@/features/places/types";
 
-export function formatKrw(amount: number) {
-  return amount.toLocaleString("ko-KR");
-}
-
-/** 가격을 모르는 곳(0원)은 숫자 대신 말로 알린다. */
-export function formatPriceOrUnknown(amount: number) {
-  return amount > 0 ? formatKrw(amount) : "가격 모름";
-}
-
 /** 목록에 쓰는 짧은 동네 이름. 주소 끝 괄호에 적힌 법정동을 쓰고, 없으면 자치구를 쓴다. */
 export function getNeighborhoodName(address: string, district: string) {
   const dongNames = [...address.matchAll(/\(([^)]*)\)/gu)]

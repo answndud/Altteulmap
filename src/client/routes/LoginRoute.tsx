@@ -21,11 +21,16 @@ const errorMessageMap: Record<string, string> = {
     "이메일을 확인할 수 없는 계정입니다. 이메일 제공에 동의하거나 이메일로 로그인해 주세요.",
   OAuthAccountSyncFailed:
     "계정을 연결하지 못했습니다. 잠시 후 다시 시도해주세요.",
+  OAuthPasswordAccountExists:
+    "이미 이메일·비밀번호로 가입한 계정입니다. 이메일과 비밀번호로 로그인해 주세요.",
   OAuthSignin: "지금은 이 방법으로 로그인할 수 없습니다. 이메일로 로그인해 주세요.",
   OAuthCallback:
     "카카오·네이버 로그인을 마치지 못했습니다. 다시 시도해 주세요.",
   default: "로그인 처리에 실패했습니다. 잠시 후 다시 시도해주세요.",
 };
+
+const NETWORK_ERROR_MESSAGE =
+  "요청을 보내지 못했습니다. 네트워크 연결을 확인한 뒤 다시 시도해주세요.";
 
 type CredentialsCallbackResponse = {
   url?: string;
@@ -70,39 +75,43 @@ export function LoginRoute() {
   async function onSubmit(values: LoginFormValues) {
     startTransition(async () => {
       setMessage("");
-      const csrfResponse = await fetch("/api/auth/csrf", { cache: "no-store" });
-      const csrfPayload = (await csrfResponse.json().catch(() => null)) as
-        | { csrfToken?: string }
-        | null;
-      if (!csrfResponse.ok || !csrfPayload?.csrfToken) {
-        setMessage("로그인 보안 확인을 준비하지 못했습니다. 다시 시도해주세요.");
-        return;
+      try {
+        const csrfResponse = await fetch("/api/auth/csrf", { cache: "no-store" });
+        const csrfPayload = (await csrfResponse.json().catch(() => null)) as
+          | { csrfToken?: string }
+          | null;
+        if (!csrfResponse.ok || !csrfPayload?.csrfToken) {
+          setMessage("로그인 보안 확인을 준비하지 못했습니다. 다시 시도해주세요.");
+          return;
+        }
+        const body = new URLSearchParams({
+          csrfToken: csrfPayload.csrfToken,
+          email: values.email,
+          password: values.password,
+          callbackUrl,
+          json: "true",
+        });
+        const response = await fetch("/api/auth/callback/credentials", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body,
+        });
+        const result =
+          (await response
+            .json()
+            .catch(() => null)) as CredentialsCallbackResponse | null;
+        if (!response.ok) {
+          const errorUrl = result?.url
+            ? new URL(result.url, window.location.origin)
+            : null;
+          const error = errorUrl?.searchParams.get("error");
+          setMessage(errorMessageMap[error ?? ""] ?? errorMessageMap.default);
+          return;
+        }
+        window.location.assign(result?.url ?? callbackUrl);
+      } catch {
+        setMessage(NETWORK_ERROR_MESSAGE);
       }
-      const body = new URLSearchParams({
-        csrfToken: csrfPayload.csrfToken,
-        email: values.email,
-        password: values.password,
-        callbackUrl,
-        json: "true",
-      });
-      const response = await fetch("/api/auth/callback/credentials", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body,
-      });
-      const result =
-        (await response
-          .json()
-          .catch(() => null)) as CredentialsCallbackResponse | null;
-      if (!response.ok) {
-        const errorUrl = result?.url
-          ? new URL(result.url, window.location.origin)
-          : null;
-        const error = errorUrl?.searchParams.get("error");
-        setMessage(errorMessageMap[error ?? ""] ?? errorMessageMap.default);
-        return;
-      }
-      window.location.assign(result?.url ?? callbackUrl);
     });
   }
 

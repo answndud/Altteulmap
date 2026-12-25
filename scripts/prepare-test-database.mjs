@@ -6,7 +6,6 @@ import postgres from "postgres";
 import { loadEnvFilesWithShellPrecedence } from "./lib/load-env-files.mjs";
 
 loadEnvFilesWithShellPrecedence({
-  cwd: process.cwd(),
   filenames: [".env", ".env.local"],
 });
 
@@ -49,6 +48,7 @@ const env = {
   ...process.env,
   DATABASE_URL: testDatabaseUrl,
   ALLOW_LOCAL_MIGRATION: "1",
+  ALLOW_LOCAL_SEED: "1",
 };
 delete env.PRODUCTION_DATABASE_URL;
 

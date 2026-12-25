@@ -1,5 +1,5 @@
 /* global __ENV */
-// 운영 읽기 전용 저강도 부하. 쓰기는 보내지 않고, 에러율 1% 초과 또는 p95 3초 초과가 10초 이상 이어지면 즉시 중단한다.
+// 운영 읽기 전용 저강도 부하. 쓰기는 보내지 않고, 시작 10초 뒤부터 에러율 1% 이상 또는 p95 3초 이상이면 중단한다.
 //   k6 run perf/k6/prod-read.js
 import http from "k6/http";
 import { check } from "k6";

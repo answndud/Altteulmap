@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import process from "node:process";
 
 import postgres from "postgres";
@@ -5,7 +7,6 @@ import postgres from "postgres";
 import { loadEnvFilesWithShellPrecedence } from "./lib/load-env-files.mjs";
 
 loadEnvFilesWithShellPrecedence({
-  cwd: process.cwd(),
   filenames: [".env", ".env.production", ".env.local", ".env.production.local"],
 });
 
@@ -46,24 +47,22 @@ function decodeIfNeeded(value) {
 
 function parseDatabaseUrl(rawUrl) {
   const match = rawUrl.match(
-    /^(postgres(?:ql)?):\/\/([^:]+):(.+)@([^:/?#]+)(?::(\d+))?\/([^?#]+)(\?[^#]*)?$/,
+    /^postgres(?:ql)?:\/\/([^:]+):(.+)@([^:/?#]+)(?::(\d+))?\/([^?#]+)(?:\?[^#]*)?$/,
   );
 
   if (!match) {
     throw new Error("DATABASE_URL format could not be parsed");
   }
 
-  const [, scheme, rawUsername, rawPassword, host, rawPort, rawDatabase, search = ""] =
+  const [, rawUsername, rawPassword, host, rawPort, rawDatabase] =
     match;
 
   return {
-    scheme,
     username: decodeIfNeeded(rawUsername),
     password: decodeIfNeeded(rawPassword),
     host,
     port: rawPort ? Number(rawPort) : 5432,
     database: decodeIfNeeded(rawDatabase),
-    search,
   };
 }
 
@@ -77,24 +76,7 @@ function detectReservedCharacters(password) {
 }
 
 function formatMigrationCreatedAt(value) {
-  const timestamp =
-    typeof value === "number"
-      ? value
-      : typeof value === "bigint"
-        ? Number(value)
-        : Number.parseInt(String(value), 10);
-
-  if (!Number.isFinite(timestamp)) {
-    return String(value);
-  }
-
-  const date = new Date(timestamp);
-
-  if (Number.isNaN(date.getTime())) {
-    return String(value);
-  }
-
-  return date.toISOString();
+  return new Date(Number(value)).toISOString();
 }
 
 function buildClientOptions(connection) {
@@ -111,6 +93,33 @@ function buildClientOptions(connection) {
   };
 }
 
+// journal의 migration이 모두 같은 내용으로 적용됐는지 비교해 다른 점을 돌려준다.
+function findMigrationProblems(applied) {
+  const journal = JSON.parse(readFileSync("drizzle/meta/_journal.json", "utf8"));
+  const appliedByTime = new Map(applied.map((row) => [Number(row.created_at), row.hash]));
+  const problems = [];
+
+  for (const entry of journal.entries) {
+    const hash = createHash("sha256")
+      .update(readFileSync(`drizzle/${entry.tag}.sql`, "utf8"))
+      .digest("hex");
+
+    if (!appliedByTime.has(entry.when)) {
+      problems.push(`not applied: ${entry.tag}`);
+    } else if (appliedByTime.get(entry.when) !== hash) {
+      problems.push(`content differs from the applied migration: ${entry.tag}`);
+    }
+
+    appliedByTime.delete(entry.when);
+  }
+
+  for (const createdAt of appliedByTime.keys()) {
+    problems.push(`applied but not in the journal: created_at ${createdAt}`);
+  }
+
+  return problems;
+}
+
 async function readMigrationStatus(sql) {
   const drizzleTableRows = await sql`
     select exists (
@@ -125,19 +134,20 @@ async function readMigrationStatus(sql) {
     return {
       hasDrizzleTable: false,
       latestMigrations: [],
+      problems: ["drizzle migrations table is missing"],
     };
   }
 
-  const latestMigrations = await sql`
+  const migrations = await sql`
     select hash, created_at
     from drizzle.__drizzle_migrations
     order by created_at desc
-    limit 5
   `;
 
   return {
     hasDrizzleTable: true,
-    latestMigrations,
+    latestMigrations: migrations.slice(0, 5),
+    problems: findMigrationProblems(migrations),
   };
 }
 
@@ -216,15 +226,7 @@ async function main() {
         and typname = any(${MODERATION_TYPES})
       order by typname asc
     `;
-    const moderationTableRowsForData = await sql`
-      select exists (
-        select 1
-        from information_schema.tables
-        where table_schema = 'public'
-          and table_name = 'moderation_suggestions'
-      ) as exists
-    `;
-    const invalidModerationRows = moderationTableRowsForData[0]?.exists
+    const invalidModerationRows = moderationTableRows[0]?.exists
       ? await sql`
           select count(*)::int as invalid_rows
           from moderation_suggestions
@@ -296,6 +298,16 @@ async function main() {
       }
     }
 
+    if (migrationStatus.problems.length > 0) {
+      printSection("Conclusion");
+      printLine("migration history does not match drizzle/meta/_journal.json.");
+      for (const problem of migrationStatus.problems) {
+        printLine(`- ${problem}`);
+      }
+      process.exitCode = 1;
+      return;
+    }
+
     if (
       moderationTableRows[0]?.exists &&
       moderationTypeRows.length === MODERATION_TYPES.length &&
@@ -323,11 +335,7 @@ async function main() {
 
     printSection("Conclusion");
 
-    if (message.includes("Tenant or user not found")) {
-      printLine(
-        "current DATABASE_URL is stale or wrong. URL encoding is not the blocker; update the actual production credential source first.",
-      );
-    } else if (message.includes("ENOTFOUND")) {
+    if (message.includes("ENOTFOUND")) {
       printLine("database host could not be resolved. Check the host or network policy.");
     } else if (message.includes("password authentication failed")) {
       printLine("database user exists, but the password is wrong.");

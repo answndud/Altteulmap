@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useCallback, useState } from "react";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 
 import { fetchJson } from "@/client/routes/admin/api";
 import { AdminFrame } from "@/client/routes/admin/AdminFrame";
@@ -12,20 +12,33 @@ import {
   AdminQueueItem,
   EmptyPanel,
 } from "@/client/routes/admin/AdminShared";
-import { reportReasonMap, reportStatusMap } from "@/client/routes/admin/labels";
+import { reportStatusMap } from "@/client/routes/admin/labels";
+import { reportReasonMap } from "@/features/reports/schema";
 import { useAdminData } from "@/client/routes/admin/useAdminData";
-import type { AdminActionResult, AdminListResponse, AdminReport } from "@/client/routes/admin/types";
+import type {
+  AdminActionResult,
+  AdminReport,
+  AdminReportListResponse,
+} from "@/shared/admin-contracts";
 
 export function AdminReportsRoute() {
   const [version, setVersion] = useState(0);
+  const [result, setResult] = useState<string | null>(null);
   const [params] = useSearchParams();
   const statusFilter = params.get("status") ?? "all";
+  const page = Math.max(1, Math.floor(Number(params.get("page")) || 1));
   const loadReports = useCallback(
     () => {
       void version;
-      return fetchJson<AdminListResponse<AdminReport>>("/api/admin/reports");
+      const query = new URLSearchParams({ page: String(page) });
+
+      if (statusFilter !== "all") {
+        query.set("status", statusFilter);
+      }
+
+      return fetchJson<AdminReportListResponse>(`/api/admin/reports?${query}`);
     },
-    [version],
+    [page, statusFilter, version],
   );
   const state = useAdminData(loadReports);
 
@@ -36,28 +49,66 @@ export function AdminReportsRoute() {
       description="신고를 확인하고 상태를 고르면 바로 저장됩니다."
     >
       {(data) => {
-        const filteredItems =
-          statusFilter === "all"
-            ? data.items
-            : data.items.filter((item) => item.status === statusFilter);
+        const lastPage = Math.max(1, Math.ceil(data.count / data.limit));
+        const getPageHref = (nextPage: number) => {
+          const query = new URLSearchParams(params);
+          query.set("page", String(nextPage));
+          return `/admin/reports?${query}`;
+        };
+
+        // 처리하거나 필터를 바꿔 지금 쪽이 비면, 남은 신고가 있는 마지막 쪽으로 보낸다.
+        // 재조회 중의 이전 데이터로는 옮기지 않도록 응답의 쪽이 주소와 같을 때만 판단한다.
+        if (data.page === page && page > lastPage) {
+          return <Navigate replace to={getPageHref(lastPage)} />;
+        }
 
         return (
           <div className="grid gap-6">
-            <ReportFilterBar items={data.items} active={statusFilter} />
+            <AdminActionMessage>{result}</AdminActionMessage>
+            <ReportFilterBar statusCounts={data.statusCounts} active={statusFilter} />
             <AdminQueue testId="admin-report-list">
-              {filteredItems.length > 0 ? (
-                filteredItems.map((report) => (
+              {data.items.length > 0 ? (
+                data.items.map((report) => (
                   <ReportItem
                     key={report.id}
                     report={report}
                     disabled={data.mock}
-                    onChanged={() => setVersion((value) => value + 1)}
+                    onChanged={(message) => {
+                      setResult(`${report.placeName}: ${message}`);
+                      setVersion((value) => value + 1);
+                    }}
                   />
                 ))
               ) : (
                 <EmptyPanel message="이 상태의 신고가 없습니다." />
               )}
             </AdminQueue>
+            {data.count > data.limit ? (
+              <nav
+                aria-label="신고 쪽"
+                className="flex items-center gap-4 text-sm tabular-nums"
+              >
+                {data.page > 1 ? (
+                  <Link
+                    to={getPageHref(data.page - 1)}
+                    className={ADMIN_SECONDARY_BUTTON_CLASS_NAME}
+                  >
+                    이전
+                  </Link>
+                ) : null}
+                <span>
+                  {data.page} / {lastPage} 쪽
+                </span>
+                {data.page < lastPage ? (
+                  <Link
+                    to={getPageHref(data.page + 1)}
+                    className={ADMIN_SECONDARY_BUTTON_CLASS_NAME}
+                  >
+                    다음
+                  </Link>
+                ) : null}
+              </nav>
+            ) : null}
           </div>
         );
       }}
@@ -66,22 +117,16 @@ export function AdminReportsRoute() {
 }
 
 function ReportFilterBar({
-  items,
+  statusCounts,
   active,
 }: {
-  items: AdminReport[];
+  statusCounts: AdminReportListResponse["statusCounts"];
   active: string;
 }) {
-  const counts = useMemo(
-    () => ({
-      all: items.length,
-      open: items.filter((item) => item.status === "open").length,
-      reviewing: items.filter((item) => item.status === "reviewing").length,
-      resolved: items.filter((item) => item.status === "resolved").length,
-      dismissed: items.filter((item) => item.status === "dismissed").length,
-    }),
-    [items],
-  );
+  const counts = {
+    ...statusCounts,
+    all: Object.values(statusCounts).reduce((sum, value) => sum + value, 0),
+  };
   const filters = [
     { value: "all", label: "전체" },
     { value: "open", label: reportStatusMap.open },
@@ -130,7 +175,7 @@ function ReportItem({
 }: {
   report: AdminReport;
   disabled: boolean;
-  onChanged: () => void;
+  onChanged: (message: string) => void;
 }) {
   const [status, setStatus] = useState<AdminReport["status"]>(report.status);
   const [message, setMessage] = useState<string | null>(null);
@@ -148,8 +193,8 @@ function ReportItem({
       );
 
       setStatus(result.item?.status ?? nextStatus);
-      setMessage(result.message);
-      onChanged();
+      setMessage(null);
+      onChanged(result.message);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "처리하지 못했습니다.");
     }

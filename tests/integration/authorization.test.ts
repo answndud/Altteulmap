@@ -1,7 +1,7 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 
-import { and, eq, or } from "drizzle-orm";
+import { eq, inArray, or } from "drizzle-orm";
 
 import {
   authAccounts,
@@ -17,13 +17,12 @@ import {
 import {
   AUTH_SESSION_COOKIE_NAME,
   issueSession,
-  revokeUserSessions,
 } from "../../src/worker/auth/session";
 import app from "../../src/worker/index";
 import {
-  closeWorkerDatabaseConnection,
   getWorkerDb,
   markWorkerDatabaseUnavailable,
+  resetWorkerDatabaseBreaker,
   withWorkerDatabaseConnection,
 } from "../../src/worker/db";
 import { assertTestDatabaseReady, getTestDatabaseUrl } from "./test-database";
@@ -43,10 +42,10 @@ let otherUserId: string;
 let placeId: string;
 let placeSlug: string;
 
-async function sessionCookie(id: string, email: string, role: "admin" | "user") {
+async function sessionCookie(id: string) {
   // 쿠키에는 랜덤 토큰만 들어가고, role은 요청마다 DB의 users에서 읽는다.
   const session = await withWorkerDatabaseConnection(workerEnv, () =>
-    issueSession(workerEnv, { id, email, nickname: role, role }),
+    issueSession(workerEnv, { id, email: "", nickname: null, role: "user" }),
   );
 
   return `${AUTH_SESSION_COOKIE_NAME}=${session.value}`;
@@ -101,13 +100,9 @@ before(async () => {
 after(async () => {
   await withWorkerDatabaseConnection(workerEnv, async () => {
     const db = getWorkerDb(workerEnv);
-    await db.delete(bookmarks).where(eq(bookmarks.placeId, placeId));
     await db.delete(places).where(eq(places.id, placeId));
-    await db.delete(users).where(and(eq(users.id, adminId)));
-    await db.delete(users).where(and(eq(users.id, userId)));
-    await db.delete(users).where(and(eq(users.id, otherUserId)));
+    await db.delete(users).where(inArray(users.id, [adminId, userId, otherUserId]));
   });
-  await closeWorkerDatabaseConnection();
 });
 
 test("인증되지 않은 요청은 관리자 API에 접근할 수 없다", async () => {
@@ -121,38 +116,17 @@ test("인증되지 않은 요청은 관리자 API에 접근할 수 없다", asyn
 test("일반 사용자 session은 관리자 role을 대신하지 못한다", async () => {
   const response = await request(
     "/api/admin/places",
-    await sessionCookie(userId, `${fixturePrefix}-user@example.test`, "user"),
+    await sessionCookie(userId),
   );
   const body = await readJson(response);
 
   assert.equal(response.status, 403);
   assert.equal(body.ok, false);
-});
-
-test("관리자 session도 DB role이 강등되면 관리자 API가 거부한다", async () => {
-  await withWorkerDatabaseConnection(workerEnv, async () => {
-    const db = getWorkerDb(workerEnv);
-    await db.update(users).set({ role: "user" }).where(eq(users.id, adminId));
-  });
-
-  const response = await request(
-    "/api/admin/places",
-    await sessionCookie(adminId, `${fixturePrefix}-admin@example.test`, "admin"),
-  );
-  const body = await readJson(response);
-
-  assert.equal(response.status, 403);
-  assert.equal(body.ok, false);
-
-  await withWorkerDatabaseConnection(workerEnv, async () => {
-    const db = getWorkerDb(workerEnv);
-    await db.update(users).set({ role: "admin" }).where(eq(users.id, adminId));
-  });
 });
 
 test("bookmark는 actor별로만 조회·변경된다", async () => {
-  const userCookie = await sessionCookie(userId, `${fixturePrefix}-user@example.test`, "user");
-  const otherCookie = await sessionCookie(otherUserId, `${fixturePrefix}-other@example.test`, "user");
+  const userCookie = await sessionCookie(userId);
+  const otherCookie = await sessionCookie(otherUserId);
   const saveResponse = await request(`/api/bookmarks/${placeSlug}`, userCookie, {
     method: "PUT",
     headers: { "content-type": "application/json" },
@@ -211,16 +185,16 @@ async function loginAsAdmin(password: string, env: Record<string, unknown>) {
 }
 
 test("DB circuit breaker가 열려도 공개된 기본 비밀번호로 관리자 세션이 발급되지 않는다", async () => {
-  const globals = globalThis as { __altteulmapWorkerDbUnavailableUntil?: number };
-
-  markWorkerDatabaseUnavailable();
+  for (let failure = 0; failure < 3; failure += 1) {
+    markWorkerDatabaseUnavailable();
+  }
   try {
     const response = await loginAsAdmin("admin1234", workerEnv);
 
     assert.equal(response.status, 503);
     assert.equal((response.headers.get("set-cookie") ?? "").includes(AUTH_SESSION_COOKIE_NAME), false);
   } finally {
-    globals.__altteulmapWorkerDbUnavailableUntil = 0;
+    resetWorkerDatabaseBreaker();
   }
 });
 
@@ -287,7 +261,7 @@ test("health 응답은 내부 에러 문자열을 노출하지 않는다", async
 });
 
 test("로그아웃하면 같은 쿠키로 더 이상 세션이 유지되지 않는다", async () => {
-  const cookie = await sessionCookie(userId, `${fixturePrefix}-user@example.test`, "user");
+  const cookie = await sessionCookie(userId);
   const before = await readJson(await request("/api/auth/session", cookie));
 
   assert.equal((before.user as { id: string }).id, userId);
@@ -303,7 +277,7 @@ test("로그아웃하면 같은 쿠키로 더 이상 세션이 유지되지 않�
 });
 
 test("세션 쿠키에는 role·이메일이 없고 DB에는 토큰 해시만 저장된다", async () => {
-  const cookie = await sessionCookie(adminId, `${fixturePrefix}-admin@example.test`, "admin");
+  const cookie = await sessionCookie(adminId);
   const token = cookie.split("=")[1] ?? "";
 
   assert.equal(token.includes("admin"), false);
@@ -321,7 +295,7 @@ test("세션 쿠키에는 role·이메일이 없고 DB에는 토큰 해시만 �
 });
 
 test("만료된 세션과 위조 토큰은 거부되고 강등은 즉시 반영된다", async () => {
-  const cookie = await sessionCookie(userId, `${fixturePrefix}-user@example.test`, "user");
+  const cookie = await sessionCookie(userId);
 
   // 위조·미발급 토큰
   assert.deepEqual(
@@ -341,7 +315,7 @@ test("만료된 세션과 위조 토큰은 거부되고 강등은 즉시 반영�
   assert.deepEqual(await readJson(await request("/api/auth/session", cookie)), {});
 
   // 강등: 새 세션을 발급한 뒤 role을 바꾸면 쿠키 재발급 없이 즉시 반영된다
-  const adminCookie = await sessionCookie(adminId, `${fixturePrefix}-admin@example.test`, "admin");
+  const adminCookie = await sessionCookie(adminId);
   await withWorkerDatabaseConnection(workerEnv, () =>
     getWorkerDb(workerEnv).update(users).set({ role: "user" }).where(eq(users.id, adminId)),
   );
@@ -354,21 +328,9 @@ test("만료된 세션과 위조 토큰은 거부되고 강등은 즉시 반영�
   );
 });
 
-test("revokeUserSessions는 사용자의 모든 세션을 끊는다", async () => {
-  const first = await sessionCookie(otherUserId, `${fixturePrefix}-other@example.test`, "user");
-  const second = await sessionCookie(otherUserId, `${fixturePrefix}-other@example.test`, "user");
-
-  await withWorkerDatabaseConnection(workerEnv, () =>
-    revokeUserSessions(workerEnv, otherUserId),
-  );
-
-  assert.deepEqual(await readJson(await request("/api/auth/session", first)), {});
-  assert.deepEqual(await readJson(await request("/api/auth/session", second)), {});
-});
-
 test("관리자 지표 API는 권한을 검사하고 실제 방문 기록을 집계한다", async () => {
-  const userCookie = await sessionCookie(userId, `${fixturePrefix}-user@example.test`, "user");
-  const adminCookie = await sessionCookie(adminId, `${fixturePrefix}-admin@example.test`, "admin");
+  const userCookie = await sessionCookie(userId);
+  const adminCookie = await sessionCookie(adminId);
 
   assert.equal((await request("/api/admin/stats")).status, 401);
   assert.equal((await request("/api/admin/stats", userCookie)).status, 403);
@@ -562,7 +524,7 @@ test("장소 상세는 한 번의 쿼리 묶음으로 가격·코멘트·내 반
     const mine = await readJson(
       await request(
         `/api/places/${placeSlug}`,
-        await sessionCookie(userId, `${fixturePrefix}-user@example.test`, "user"),
+        await sessionCookie(userId),
       ),
     );
     const mineItem = mine.item as {

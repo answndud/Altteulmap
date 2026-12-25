@@ -1,0 +1,6 @@
+insert into visit_activity(actor p50 ms 193.185
+insert into price_reports(place_ p50 ms 117.064
+insert into comments(place_id,vi p50 ms 99.776
+insert into content_reports(targ p50 ms 40.389
+update places set like_count=lik p50 ms 275.157
+update places set name=name||'x' p50 ms 311.477

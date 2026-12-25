@@ -1,5 +1,3 @@
-import "dotenv/config";
-
 import { expect, test } from "@playwright/test";
 
 test("새 사용자가 이메일로 가입하면 바로 로그인되어 보호 페이지로 이동한다", async ({

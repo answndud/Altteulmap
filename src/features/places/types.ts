@@ -49,7 +49,7 @@ export type PlacePreviewRecord = {
   district: string;
   latitude: number;
   longitude: number;
-  representativePriceAmount: number;
+  representativePriceAmount: number | null;
   representativePriceLabel: string;
   verificationStatus: "verified" | "unverified";
   lastPriceUpdatedAt: string;
@@ -58,9 +58,6 @@ export type PlacePreviewRecord = {
   likeCount: number;
   dislikeCount: number;
   viewerReaction: PlaceReactionType | null;
-  priceItems?: PlacePriceItem[];
-  history?: PlaceHistoryEntry[];
-  comments?: PlaceComment[];
 };
 
 export type PlaceMapPlaceMarkerRecord = PlacePreviewRecord & {
@@ -89,4 +86,7 @@ export type PlaceRecord = PlacePreviewRecord & {
   priceItems: PlacePriceItem[];
   history: PlaceHistoryEntry[];
   comments: PlaceComment[];
+  /** 상세 응답의 `comments`는 최신 일부다. 전체 개수와 다음 페이지 커서. */
+  commentCount?: number;
+  commentsNextCursor?: string | null;
 };

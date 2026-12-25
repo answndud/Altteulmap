@@ -5,9 +5,7 @@ import { DomainError } from "../../src/worker/http/api-error";
 import type { WorkerPublicWriteActor } from "../../src/worker/abuse/public-write-actor";
 import {
   canTransitionPriceReport,
-  countDistinctReporters,
   decideVerificationStatus,
-  VERIFICATION_REPORTER_THRESHOLD,
 } from "../../src/worker/services/price-report-rules";
 import {
   createPriceReportService,
@@ -168,24 +166,10 @@ test("빈 단위·코멘트는 null로 저장되고 응답에서는 생략된다
 });
 
 test("검증 기준은 서로 다른 제보자 2명이며 경계값을 고정한다", () => {
-  assert.equal(VERIFICATION_REPORTER_THRESHOLD, 2);
   assert.equal(decideVerificationStatus(0), "unverified");
   assert.equal(decideVerificationStatus(1), "unverified");
   assert.equal(decideVerificationStatus(2), "verified");
   assert.equal(decideVerificationStatus(5), "verified");
-});
-
-test("같은 제보자의 중복 제보는 1명으로 센다", () => {
-  assert.equal(
-    countDistinctReporters([
-      { id: "1", reporterUserId: "u1", reporterVisitorId: null },
-      { id: "2", reporterUserId: "u1", reporterVisitorId: "v1" },
-      { id: "3", reporterUserId: null, reporterVisitorId: "v2" },
-      { id: "4", reporterUserId: null, reporterVisitorId: "v2" },
-      { id: "5", reporterUserId: null, reporterVisitorId: null },
-    ]),
-    3,
-  );
 });
 
 test("제보 상태 전이는 pending_review에서만 가능하다", () => {

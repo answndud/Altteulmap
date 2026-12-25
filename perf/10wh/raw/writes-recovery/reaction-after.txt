@@ -1,0 +1,37 @@
+## DESC=1 ONE=1
+{"k":"reaction_like_normal","dbn":"base_wr","mode":"proxy","n":8,"p50":923.2,"p95":928.9,"conns":1,"flights":6,"stmts":1}
+{"k":"reaction_loggedin","dbn":"base_wr","mode":"proxy","n":8,"p50":1284.2,"p95":1287.3,"conns":1,"flights":8,"stmts":2}
+{"k":"reaction_like_normal","dbn":"base_wr","mode":"hyper","n":8,"p50":567.8,"p95":569.7,"conns":1,"flights":6,"stmts":1}
+{"k":"reaction_loggedin","dbn":"base_wr","mode":"hyper","n":8,"p50":929.7,"p95":931,"conns":1,"flights":8,"stmts":2}
+{"kind":"reaction","dbn":"base_wr","mode":"hyper","writers":1,"status":{"reaction:200":1},"okPerSec":0.7,"p50":1504,"p95":1504}
+{"kind":"reaction","dbn":"base_wr","mode":"hyper","writers":5,"status":{"reaction:200":5},"okPerSec":8.5,"p50":583,"p95":585}
+{"kind":"reaction","dbn":"base_wr","mode":"hyper","writers":10,"status":{"reaction:200":10},"okPerSec":16.5,"p50":597,"p95":605}
+{"kind":"reaction","dbn":"base_wr","mode":"hyper","writers":20,"status":{"reaction:200":20},"okPerSec":12.5,"p50":1582,"p95":1596}
+{"kind":"reaction","dbn":"base_wr","mode":"hyper","writers":50,"status":{"reaction:200":50},"okPerSec":66.3,"p50":711,"p95":747}
+## ONE=1
+{"k":"reaction_like_normal","dbn":"base_wr","mode":"proxy","n":8,"p50":1822.4,"p95":1831.6,"conns":1,"flights":6,"stmts":1}
+{"k":"reaction_loggedin","dbn":"base_wr","mode":"proxy","n":8,"p50":1284,"p95":1286.2,"conns":1,"flights":8,"stmts":2}
+{"k":"reaction_like_normal","dbn":"base_wr","mode":"hyper","n":8,"p50":571.3,"p95":1606.6,"conns":1,"flights":6,"stmts":1}
+{"k":"reaction_loggedin","dbn":"base_wr","mode":"hyper","n":8,"p50":930.1,"p95":934,"conns":1,"flights":8,"stmts":2}
+{"kind":"reaction","dbn":"base_wr","mode":"hyper","writers":1,"status":{"reaction:200":1},"okPerSec":1.8,"p50":568,"p95":568}
+{"kind":"reaction","dbn":"base_wr","mode":"hyper","writers":5,"status":{"reaction:200":5},"okPerSec":8.6,"p50":579,"p95":581}
+{"kind":"reaction","dbn":"base_wr","mode":"hyper","writers":10,"status":{"reaction:200":10},"okPerSec":16.3,"p50":603,"p95":610}
+{"kind":"reaction","dbn":"base_wr","mode":"hyper","writers":20,"status":{"reaction:200":20},"okPerSec":14.5,"p50":1367,"p95":1383}
+{"kind":"reaction","dbn":"base_wr","mode":"hyper","writers":50,"status":{"reaction:200":50},"okPerSec":66.3,"p50":693,"p95":747}
+## X=1
+{"k":"reaction_like_normal","dbn":"base_wr","mode":"proxy","n":8,"p50":3103.3,"p95":3106.8,"conns":1,"flights":18,"stmts":8}
+{"k":"reaction_loggedin","dbn":"base_wr","mode":"proxy","n":8,"p50":3465.7,"p95":3468.3,"conns":1,"flights":20,"stmts":9}
+{"k":"reaction_like_normal","dbn":"base_wr","mode":"hyper","n":8,"p50":2749.5,"p95":2757.9,"conns":1,"flights":18,"stmts":8}
+{"k":"reaction_loggedin","dbn":"base_wr","mode":"hyper","n":8,"p50":3121.5,"p95":3142.5,"conns":1,"flights":20,"stmts":9}
+{"kind":"reaction","dbn":"base_wr","mode":"hyper","writers":1,"status":{"reaction:200":1},"okPerSec":0.4,"p50":2754,"p95":2754}
+{"kind":"reaction","dbn":"base_wr","mode":"hyper","writers":5,"status":{"reaction:200":4,"reaction:500":1},"okPerSec":0.6,"p50":5331,"p95":6602}
+{"kind":"reaction","dbn":"base_wr","mode":"hyper","writers":10,"status":{"reaction:500":6,"reaction:200":4},"okPerSec":0.6,"p50":6011,"p95":6610}
+{"kind":"reaction","dbn":"base_wr","mode":"hyper","writers":20,"status":{"reaction:200":4,"reaction:500":16},"okPerSec":0.6,"p50":6033,"p95":6592}
+{"kind":"reaction","dbn":"base_wr","mode":"hyper","writers":50,"status":{"reaction:200":4,"reaction:500":46},"okPerSec":0.6,"p50":6097,"p95":6115}
+## ONE=1 direct huge hot
+{"k":"reaction_like_hot","dbn":"huge_wr","mode":"direct","n":30,"p50":20.3,"p95":24.1,"conns":0,"flights":0,"stmts":0}
+{"k":"reaction_like_normal","dbn":"huge_wr","mode":"direct","n":30,"p50":18.7,"p95":21.5,"conns":0,"flights":0,"stmts":0}
+{"kind":"reaction","dbn":"huge_wr","mode":"hyper","writers":10,"status":{"reaction:200":10},"okPerSec":16.3,"p50":606,"p95":612}
+{"kind":"reaction","dbn":"huge_wr","mode":"hyper","writers":50,"status":{"reaction:200":50},"okPerSec":67.1,"p50":701,"p95":740}
+{"kind":"reaction","dbn":"huge_wr","mode":"hyper","writers":100,"status":{"reaction:200":100},"okPerSec":94.4,"p50":967,"p95":1049}
+{"kind":"reaction","dbn":"base_wr","mode":"direct","writers":50,"status":{"reaction:200":50},"okPerSec":152.2,"p50":275,"p95":320}

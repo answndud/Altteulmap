@@ -141,14 +141,9 @@ function extractPublicHeadersCsp() {
   return match ? normalizeCsp(match[1]) : null;
 }
 
-const cspStatus = cspSources.map((filePath) => {
-  const content = readFileSync(filePath, "utf8");
-
-  return {
-    filePath: filePath.replace(`${cwd}/`, ""),
-    hasUnsafeInline: content.includes("'unsafe-inline'"),
-  };
-});
+const cspStatus = cspSources.map((filePath) => ({
+  filePath: filePath.replace(`${cwd}/`, ""),
+}));
 const workerCsp = extractWorkerCsp();
 const publicHeadersCsp = extractPublicHeadersCsp();
 const cspHeaderParity = {

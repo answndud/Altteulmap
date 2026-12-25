@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 
 import { VitePlaceReactionButtons } from "@/client/components/VitePlaceReactionButtons";
+import { formatKrw } from "@/features/places/price";
 import { parsePlaceNote } from "@/features/places/note";
 import { PlaceShareButton } from "@/features/places/place-share-button";
 import { createPlaceSharePayload } from "@/features/places/share";
@@ -10,7 +11,6 @@ import type { PlacePreviewRecord, PlaceRecord } from "@/features/places/types";
 import {
   createPhoneHref,
   createReportHref,
-  formatKrw,
   getPriceDateText,
 } from "./map-format";
 import { PanelBackButton } from "./PanelBackButton";
@@ -45,6 +45,7 @@ export function PlaceDetailPanel({
   place: PlacePreviewRecord;
 }) {
   const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const commentCount = detail?.commentCount ?? detail?.comments.length ?? 0;
   const note = parsePlaceNote(place.note);
   const phoneHref = createPhoneHref(note.phone);
   const sharePayload = createPlaceSharePayload(place, "detail_sheet");
@@ -158,8 +159,8 @@ export function PlaceDetailPanel({
         <ul className="grid justify-items-start text-sm text-[var(--altteul-text-secondary)] [&_a]:flex [&_a]:min-h-10 [&_a]:items-center [&_a]:underline [&_a]:underline-offset-2">
           <li>
             <Link to={`/place/${encodeURIComponent(place.id)}`}>
-              {detail && detail.comments.length > 0
-                ? `이용 메모 ${formatKrw(detail.comments.length)}개 보기`
+              {commentCount > 0
+                ? `이용 메모 ${formatKrw(commentCount)}개 보기`
                 : "이용 메모 보기"}
             </Link>
           </li>

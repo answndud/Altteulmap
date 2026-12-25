@@ -4,6 +4,7 @@ import {
   classifyPriceLabel,
   getPriceDifference,
 } from "@/features/places/price-catalog";
+import { formatPriceOrUnknown } from "@/features/places/price";
 import type { PlacePreviewRecord } from "@/features/places/types";
 
 type PlaceMarkerSource = Pick<
@@ -72,8 +73,9 @@ export function getPlaceMarkerTag(
   showItemName: boolean,
 ): PlaceMarkerTag {
   const amount = place.representativePriceAmount;
-  const price = amount > 0 ? amount.toLocaleString("ko-KR") : "가격 모름";
-  const text = showItemName ? `${getItemName(place)} ${price}` : price;
+  const price = formatPriceOrUnknown(amount);
+  // 가격을 모르면 대표 품목도 없다.
+  const text = showItemName && amount ? `${getItemName(place)} ${price}` : price;
   const difference = getPriceDifference(place.representativePriceLabel, amount);
 
   return {

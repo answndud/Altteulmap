@@ -1,5 +1,3 @@
-"use client";
-
 import { getClusterViewport } from "@/features/map/naver-map-display-markers";
 import { PreviewMap } from "@/features/map/naver-map-preview";
 import type { MapViewport } from "@/features/map/naver-map-sdk";

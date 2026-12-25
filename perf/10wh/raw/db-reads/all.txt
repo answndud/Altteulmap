@@ -1,0 +1,1 @@
+base_db email='bm50@load.test' conc=6: OLD reqs=51 p50=12865 max=12976 KB=90 failed=0 | NEW reqs=1 p50=1308 max=1310 KB=29 ratio=9.8x sameIds=true n=2 

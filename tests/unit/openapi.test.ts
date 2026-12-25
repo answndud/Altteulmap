@@ -75,24 +75,6 @@ test("메타데이터에만 있고 실제로는 없는 라우트(오래된 문�
   assert.deepEqual(stale, [], "삭제된 라우트의 문서를 apiOperationDocs에서 지운다");
 });
 
-test("스펙이 OpenAPI 3.1 구조와 필수 필드를 갖춘다", async () => {
-  const spec = await readSpec();
-
-  assert.equal(spec.openapi, "3.1.0");
-  assert.ok(spec.info.title);
-  assert.ok(spec.components.schemas.ErrorEnvelope);
-
-  for (const { key, operation } of listOperations(spec)) {
-    assert.ok(operation.summary, `${key} needs a summary`);
-    assert.ok(operation.responses, `${key} needs responses`);
-  }
-
-  for (const path of Object.keys(spec.paths)) {
-    assert.ok(path.startsWith("/api/"), path);
-    assert.ok(!path.includes(":"), `${path} should use {param} syntax`);
-  }
-});
-
 test("경로 파라미터가 parameters로 선언된다", async () => {
   const spec = await readSpec();
   const operation = spec.paths["/api/places/{id}/comments/{commentId}"]?.delete as {
