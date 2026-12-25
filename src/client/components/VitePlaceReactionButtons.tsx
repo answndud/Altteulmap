@@ -20,13 +20,6 @@ type VitePlaceReactionButtonsProps = {
 
 type ReactionState = Omit<PlaceReactionUpdate, "placeId">;
 
-function getNextReaction(
-  currentReaction: PlaceReactionType | null,
-  targetReaction: PlaceReactionType,
-) {
-  return currentReaction === targetReaction ? null : targetReaction;
-}
-
 function ThumbUpIcon({ active }: { active: boolean }) {
   return (
     <svg
@@ -103,10 +96,8 @@ export function VitePlaceReactionButtons({
     reactionRequestInFlightRef.current = true;
     startTransition(async () => {
       try {
-        const nextReaction = getNextReaction(
-          reactionState.viewerReaction,
-          targetReaction,
-        );
+        const nextReaction =
+          reactionState.viewerReaction === targetReaction ? null : targetReaction;
         const response = await fetch(
           `/api/places/${encodeURIComponent(placeId)}/reaction`,
           {

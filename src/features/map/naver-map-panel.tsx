@@ -46,7 +46,6 @@ export type NaverMapPanelProps = {
   mapMarkers: PlaceMapMarkerRecord[];
   placeCount?: number;
   refreshAction?: {
-    isVisible: boolean;
     isLoading: boolean;
     onRefresh: () => void;
   } | null;
@@ -200,12 +199,6 @@ function NaverMapPanelContent({
     },
     [controlledActivePlaceId, naverMapKeyId, onSelectPlace, setShouldBootMap],
   );
-  const emitPlaceSelect = useCallback(
-    (place: PlacePreviewRecord) => {
-      selectPlace(place);
-    },
-    [selectPlace],
-  );
   const requestMapBoot = useCallback(() => {
     if (!naverMapKeyId) {
       return false;
@@ -297,7 +290,7 @@ function NaverMapPanelContent({
     mapInstanceRef,
     markerInstancesRef,
     onClusterClick: focusCluster,
-    onPlaceClick: emitPlaceSelect,
+    onPlaceClick: selectPlace,
   });
 
   useNaverMapViewportFocus({
@@ -390,7 +383,7 @@ function NaverMapPanelContent({
               </div>
             ) : null}
 
-            {refreshAction?.isVisible ? (
+            {refreshAction ? (
               <button
                 type="button"
                 onClick={() => {

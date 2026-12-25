@@ -93,7 +93,6 @@ export function PlaceSubmitForm() {
     });
   });
 
-  const primaryPriceField = fields[0];
   const additionalPriceFields = fields.slice(1);
 
   return (
@@ -184,17 +183,15 @@ export function PlaceSubmitForm() {
               description="한 개 이상 적어주세요. 입력한 가격 중 가장 낮은 가격이 지도에 표시됩니다."
             />
 
-            {primaryPriceField ? (
-              <PriceItemFields
-                index={0}
-                isPrimary
-                isPending={isPending}
-                register={register}
-                labelError={errors.priceItems?.[0]?.label?.message}
-                amountError={errors.priceItems?.[0]?.amount?.message}
-                unitError={errors.priceItems?.[0]?.unitLabel?.message}
-              />
-            ) : null}
+            <PriceItemFields
+              index={0}
+              isPrimary
+              isPending={isPending}
+              register={register}
+              labelError={errors.priceItems?.[0]?.label?.message}
+              amountError={errors.priceItems?.[0]?.amount?.message}
+              unitError={errors.priceItems?.[0]?.unitLabel?.message}
+            />
 
             <div className="flex justify-start">
               <button

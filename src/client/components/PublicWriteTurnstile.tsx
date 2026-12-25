@@ -14,7 +14,6 @@ type TurnstileApi = {
       "error-callback"(): void;
       "expired-callback"(): void;
       sitekey: string;
-      theme?: "auto";
     },
   ): TurnstileWidgetId;
   remove(widgetId: TurnstileWidgetId): void;
@@ -26,11 +25,11 @@ type TurnstileWindow = Window & {
 };
 
 type PublicWriteTurnstileProps = {
-  disabled?: boolean;
+  disabled: boolean;
   onRequiredChange(required: boolean): void;
   onTokenChange(token: string): void;
-  resetSignal?: number;
-  testId?: string;
+  resetSignal: number;
+  testId: string;
 };
 
 let publicConfigPromise: Promise<PublicConfigResponse> | null = null;
@@ -93,11 +92,11 @@ function loadTurnstileScript() {
 }
 
 export function PublicWriteTurnstile({
-  disabled = false,
+  disabled,
   onRequiredChange,
   onTokenChange,
-  resetSignal = 0,
-  testId = "public-write-turnstile",
+  resetSignal,
+  testId,
 }: PublicWriteTurnstileProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<TurnstileWidgetId | null>(null);
@@ -140,7 +139,6 @@ export function PublicWriteTurnstile({
 
         widgetIdRef.current = turnstile.render(containerRef.current, {
           sitekey: siteKey,
-          theme: "auto",
           callback: (token) => {
             onTokenChange(token);
             setHasError(false);

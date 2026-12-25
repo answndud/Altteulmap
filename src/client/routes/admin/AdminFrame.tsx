@@ -11,13 +11,13 @@ const adminNavItems = [
 export function AdminFrame({
   title,
   description,
-  showNav = true,
+  showNav,
   children,
 }: {
   title: string;
   description: string;
   /** 운영자 확인 전에는 관리 메뉴를 숨긴다. */
-  showNav?: boolean;
+  showNav: boolean;
   children: ReactNode;
 }) {
   return (

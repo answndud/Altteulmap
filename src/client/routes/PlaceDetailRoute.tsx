@@ -53,7 +53,7 @@ function InfoRow({
 }
 
 export function PlaceDetailRoute() {
-  const { id } = useParams();
+  const { id = "" } = useParams();
   const [state, setState] = useState<LoadState>({
     status: "loading",
     data: null,
@@ -61,10 +61,6 @@ export function PlaceDetailRoute() {
   });
 
   useEffect(() => {
-    if (!id) {
-      return;
-    }
-
     const controller = new AbortController();
 
     fetch(`/api/places/${encodeURIComponent(id)}`, {
@@ -113,22 +109,6 @@ export function PlaceDetailRoute() {
       controller.abort();
     };
   }, [id]);
-
-  if (!id) {
-    return (
-      <main className="bg-[var(--altteul-bg-canvas)] px-4 py-6 sm:px-6 sm:py-8">
-        <div className="altteulmap-panel mx-auto grid max-w-6xl gap-4 p-6">
-          <p className="text-sm text-[var(--altteul-text-tertiary)]">장소를 찾을 수 없습니다.</p>
-          <Link
-            to="/"
-            className="altteulmap-button w-fit px-4 py-2 text-sm font-medium"
-          >
-            지도로 돌아가기
-          </Link>
-        </div>
-      </main>
-    );
-  }
 
   if (state.status === "loading") {
     return (
@@ -329,8 +309,6 @@ export function PlaceDetailRoute() {
                   <PlacePriceReportForm
                     key={`${place.id}-price-form`}
                     placeId={place.id}
-                    showHeader={false}
-                    surface="plain"
                     suggestedItems={place.priceItems}
                   />
                 </div>
@@ -351,8 +329,6 @@ export function PlaceDetailRoute() {
                     key={`${place.id}-comments`}
                     placeId={place.id}
                     initialComments={place.comments}
-                    showHeader={false}
-                    surface="plain"
                   />
                 </div>
               </section>
