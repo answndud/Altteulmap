@@ -25,7 +25,7 @@ export function AdminDashboardRoute() {
 
     return { places, prices, reports, stats };
   }, []);
-  const state = useAdminData(loadDashboard);
+  const { state } = useAdminData(loadDashboard);
 
   return (
     <AdminFrame

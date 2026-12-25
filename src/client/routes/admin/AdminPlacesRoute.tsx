@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
 import { fetchJson } from "@/client/routes/admin/api";
 import { AdminAccessGate } from "@/client/routes/admin/AdminAccessGate";
@@ -8,17 +8,12 @@ import { useAdminData } from "@/client/routes/admin/useAdminData";
 import type { AdminActionResult, AdminListResponse, PendingPlace } from "@/shared/admin-contracts";
 import { formatKrw, formatPriceText } from "@/features/places/price";
 
+const loadPlaces = () =>
+  fetchJson<AdminListResponse<PendingPlace>>("/api/admin/places");
+
 export function AdminPlacesRoute() {
-  const [version, setVersion] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
-  const loadPlaces = useCallback(
-    () => {
-      void version;
-      return fetchJson<AdminListResponse<PendingPlace>>("/api/admin/places");
-    },
-    [version],
-  );
-  const state = useAdminData(loadPlaces);
+  const { reload, state } = useAdminData(loadPlaces);
 
   return (
     <AdminFrame
@@ -47,7 +42,7 @@ export function AdminPlacesRoute() {
                     disabled={data.mock}
                     onChanged={(message) => {
                         setNotice(message);
-                        setVersion((value) => value + 1);
+                        reload();
                       }}
                   />
                 ))}

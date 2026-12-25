@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { fetchJson } from "@/client/routes/admin/api";
@@ -13,17 +13,12 @@ import type {
 } from "@/shared/admin-contracts";
 import { formatKrw } from "@/features/places/price";
 
+const loadPrices = () =>
+  fetchJson<AdminListResponse<PendingPriceReport>>("/api/admin/prices");
+
 export function AdminPricesRoute() {
-  const [version, setVersion] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
-  const loadPrices = useCallback(
-    () => {
-      void version;
-      return fetchJson<AdminListResponse<PendingPriceReport>>("/api/admin/prices");
-    },
-    [version],
-  );
-  const state = useAdminData(loadPrices);
+  const { reload, state } = useAdminData(loadPrices);
 
   return (
     <AdminFrame
@@ -52,7 +47,7 @@ export function AdminPricesRoute() {
                     disabled={data.mock}
                     onChanged={(message) => {
                         setNotice(message);
-                        setVersion((value) => value + 1);
+                        reload();
                       }}
                   />
                 ))

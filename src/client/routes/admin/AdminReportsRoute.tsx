@@ -15,14 +15,12 @@ import type {
 } from "@/shared/admin-contracts";
 
 export function AdminReportsRoute() {
-  const [version, setVersion] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [params] = useSearchParams();
   const statusFilter = params.get("status") ?? "all";
   const page = Math.max(1, Math.floor(Number(params.get("page")) || 1));
   const loadReports = useCallback(
     () => {
-      void version;
       const query = new URLSearchParams({ page: String(page) });
 
       if (statusFilter !== "all") {
@@ -31,9 +29,9 @@ export function AdminReportsRoute() {
 
       return fetchJson<AdminReportListResponse>(`/api/admin/reports?${query}`);
     },
-    [page, statusFilter, version],
+    [page, statusFilter],
   );
-  const state = useAdminData(loadReports);
+  const { reload, state } = useAdminData(loadReports);
 
   return (
     <AdminFrame
@@ -77,7 +75,7 @@ export function AdminReportsRoute() {
                       disabled={data.mock}
                       onChanged={(message) => {
                         setNotice(message);
-                        setVersion((value) => value + 1);
+                        reload();
                       }}
                     />
                   ))
