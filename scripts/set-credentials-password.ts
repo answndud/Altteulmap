@@ -30,18 +30,27 @@ async function main() {
 
   try {
     const passwordHash = disableLogin ? null : await hashPassword(newPassword as string);
-    const updated = await sql`
-      update auth_accounts
-      set password_hash = ${passwordHash}, updated_at = now()
-      where provider = 'credentials' and provider_account_id = ${targetEmail}
-      returning id`;
+    // revokeUserSessions(src/worker/auth/session.ts)와 같은 삭제를 비밀번호 변경과 한 트랜잭션으로 묶는다.
+    const revoked = await sql.begin(async (transaction) => {
+      // postgres의 TransactionSql 타입은 Omit 때문에 태그 호출 시그니처를 잃는다.
+      const tx = transaction as unknown as typeof sql;
+      const updated = await tx`
+        update auth_accounts
+        set password_hash = ${passwordHash}, updated_at = now()
+        where provider = 'credentials' and provider_account_id = ${targetEmail}
+        returning user_id`;
 
-    if (updated.length !== 1) {
-      throw new Error(`Expected exactly one credentials account for ${targetEmail}, updated ${updated.length}.`);
-    }
+      if (updated.length !== 1) {
+        throw new Error(`Expected exactly one credentials account for ${targetEmail}, updated ${updated.length}.`);
+      }
+
+      const sessions = await tx`delete from auth_sessions where user_id = ${updated[0]!.user_id}`;
+
+      return sessions.count;
+    });
 
     process.stdout.write(
-      `${disableLogin ? "disabled password login for" : "updated password for"} ${targetEmail}\n`,
+      `${disableLogin ? "disabled password login for" : "updated password for"} ${targetEmail}, revoked ${revoked} session(s)\n`,
     );
   } finally {
     await sql.end({ timeout: 5 });
