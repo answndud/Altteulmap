@@ -91,6 +91,7 @@ test("방문 기록 안내를 펼칠 수 있다", async ({ page }) => {
   await page.getByText("방문 기록 안내").click();
 
   await expect(page.getByTestId("visit-notice")).toContainText("검색어는 저장하지 않습니다");
+  await expect(page.getByTestId("visit-notice")).toContainText("마지막 방문부터 1년간 유지");
 });
 
 test("방문하면 관리자 대시보드의 방문 수가 0이 아니다", async ({ page }) => {
