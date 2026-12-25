@@ -340,9 +340,9 @@ export function PlaceDetailSheet({
       <div className="mt-3 flex flex-wrap items-start gap-2 sm:mt-4">
         <VitePlaceReactionButtons
           placeId={place.id}
-          initialDislikeCount={place.dislikeCount}
-          initialLikeCount={place.likeCount}
-          initialViewerReaction={place.viewerReaction}
+          initialDislikeCount={(detailPlace ?? place).dislikeCount}
+          initialLikeCount={(detailPlace ?? place).likeCount}
+          initialViewerReaction={(detailPlace ?? place).viewerReaction}
           onUpdate={onReactionUpdate}
         />
         <ViteBookmarkToggleButton

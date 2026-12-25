@@ -699,3 +699,17 @@ test("B135: 비로컬 호스트에서 SDK 지도가 마커를 그리고 클릭�
   await clickFakeMarker(page, "곳$");
   expect(new URL((await request).url()).searchParams.get("minLat")).toBeTruthy();
 });
+
+test("B89: 상세 응답의 내 반응과 수를 시트에 반영한다", async ({ page }) => {
+  await page.route(/\/api\/places\/(?!map)[^/?]+$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    Object.assign(body.item, { viewerReaction: "like", likeCount: 77 });
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto("/");
+  await page.getByTestId("place-list").locator('[data-testid^="place-list-item-open-"]').first().click();
+  const sheet = page.getByTestId("place-detail-sheet");
+  await expect(sheet.getByTestId("reaction-like-count")).toHaveText("77", { timeout: 4000 });
+  await expect(sheet.getByTestId("reaction-like-button")).toHaveAttribute("aria-pressed", "true");
+});
