@@ -2,9 +2,20 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { pickSearchablePlace } from "./helpers/place";
 
-async function postComment(page: Page, placeId: string, body: string) {
+/**
+ * 방문 기록도 익명 방문자 쿠키를 만든다. 그 응답이 첫 등록보다 늦게 오면 쿠키가 바뀌어
+ * 등록 횟수와 메모 소유자가 어긋나므로, 응답을 받은 뒤에 등록한다.
+ */
+async function openPlace(page: Page, placeId: string) {
+  const visitRecorded = page.waitForResponse("**/api/telemetry/visit");
+
   await page.goto(`/place/${placeId}`);
+  await visitRecorded;
   await expect(page.getByTestId("place-comments-section")).toBeVisible();
+}
+
+async function postComment(page: Page, placeId: string, body: string) {
+  await openPlace(page, placeId);
   await page.getByTestId("comment-body").fill(body);
   await page.getByTestId("comment-submit").click();
   await expect(page.getByText("메모를 등록했습니다.")).toBeVisible();
@@ -89,8 +100,7 @@ test("메모 rate limit에 걸리면 남은 대기 시간을 안내한다", asyn
   const place = await pickSearchablePlace(page);
   const seedPrefix = `E2E 메모 제한 ${Date.now()}`;
 
-  await page.goto(`/place/${place.id}`);
-  await expect(page.getByTestId("place-comments-section")).toBeVisible();
+  await openPlace(page, place.id);
 
   const firstResponse = await page.request.post(
     `/api/places/${encodeURIComponent(place.id)}/comments`,
