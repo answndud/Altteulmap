@@ -8,6 +8,8 @@ import type {
   PlaceSort,
 } from "@/features/places/types";
 
+import type { SnapshotRequest } from "@/worker/places/places-snapshot";
+
 export type DataSource = "database" | "mock";
 
 export type WorkerPlaceViewer = {
@@ -23,6 +25,8 @@ export type PlaceQuery = {
   query?: string | null;
   skipCache?: boolean;
   zoom?: number | null;
+  /** 있으면 장소 스냅샷으로 답할 수 있다. 없으면 항상 SQL이다. */
+  snapshot?: SnapshotRequest;
 };
 
 export type DatabasePlaceRow = {
@@ -54,7 +58,9 @@ export type WorkerMapPlacesResult = {
   bounds: PlaceBounds | null;
   count: number;
   source: DataSource;
-  cacheStatus: "bypass" | "hit" | "miss";
+  cacheStatus: "bypass" | "hit" | "miss" | "snapshot" | "snapshot-colo";
+  /** 스냅샷으로 만든 응답의 데이터 시각. 엣지 캐시가 나이를 이어서 센다. */
+  dataAsOf?: number;
 };
 
 export type WorkerPlaceDetailResult = {

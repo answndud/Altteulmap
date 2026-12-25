@@ -20,9 +20,10 @@ let admin: postgres.Sql;
 
 before(async () => {
   admin = postgres(await assertTestDatabaseReady(), { max: 2, onnotice: () => {} });
+  // 좌표를 비워 지도·검색 결과에 나오지 않게 한다. 병렬로 도는 지도 비교 테스트가 바뀌는 반응 수를 보지 않는다.
   await admin`
-    insert into places (slug, name, road_address, district, latitude, longitude, status, primary_category_slug)
-    select ${slug}, name, road_address, district, latitude, longitude, 'active', primary_category_slug
+    insert into places (slug, name, road_address, district, status, primary_category_slug)
+    select ${slug}, name, road_address, district, 'active', primary_category_slug
     from places limit 1`;
   for (const id of userIds) {
     await admin`insert into users (id, email) values (${id}, ${`${id}@test.local`})`;
