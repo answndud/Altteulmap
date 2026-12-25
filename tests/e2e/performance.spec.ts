@@ -7,12 +7,7 @@ import {
   ADMIN_PASSWORD,
   loginWithCredentials,
 } from "./helpers/auth";
-import type {
-  PlaceBounds,
-  PlaceMapMarkerRecord,
-  PlacePreviewRecord,
-  PlaceSearchScope,
-} from "../../src/features/places/types";
+import type { WorkerMapPlacesResult } from "../../src/worker/places/places-read-types";
 
 const PERFORMANCE_BUDGET_MS = {
   "map.initial_place_list_visible": 1_500,
@@ -26,38 +21,14 @@ type PerformanceMeasurementName = keyof typeof PERFORMANCE_BUDGET_MS;
 type PerformanceMeasurement = {
   name: PerformanceMeasurementName;
   durationMs: number;
-  note?: string;
-};
-
-type MapPlacesResponse = {
-  bounds: PlaceBounds | null;
-  count: number;
-  filters: {
-    bounds: PlaceBounds | null;
-    category: string | null;
-    query: string | null;
-    searchScope: PlaceSearchScope;
-  };
-  items: PlacePreviewRecord[];
-  mapMarkers: PlaceMapMarkerRecord[];
-  markerMode: "place" | "cluster";
-  mapMarkerCount: number;
-  returnedCount: number;
-  source: "database" | "mock";
-  mock: boolean;
 };
 
 const SEOUL_CLUSTER_QUERY =
   "/api/places/map?scope=viewport&zoom=9&minLat=37.4133&maxLat=37.7151&minLng=126.7341&maxLng=127.2693";
 
-function roundMs(value: number) {
-  return Math.round(value);
-}
-
 async function measure(
   name: PerformanceMeasurementName,
   action: () => Promise<void>,
-  note?: string,
 ): Promise<PerformanceMeasurement> {
   const started = performance.now();
 
@@ -65,8 +36,7 @@ async function measure(
 
   return {
     name,
-    durationMs: roundMs(performance.now() - started),
-    ...(note ? { note } : {}),
+    durationMs: Math.round(performance.now() - started),
   };
 }
 
@@ -75,7 +45,7 @@ async function loadClusterFixture(request: APIRequestContext) {
 
   expect(response.ok()).toBeTruthy();
 
-  const payload = (await response.json()) as MapPlacesResponse;
+  const payload = (await response.json()) as WorkerMapPlacesResult;
 
   expect(payload.markerMode).toBe("cluster");
   expect(payload.mapMarkers.some((marker) => marker.kind === "cluster")).toBe(true);
@@ -85,7 +55,7 @@ async function loadClusterFixture(request: APIRequestContext) {
 
 async function installClusterFixtureRoute(
   page: Page,
-  payload: MapPlacesResponse,
+  payload: WorkerMapPlacesResult,
 ) {
   let shouldServeClusterFixture = false;
 
@@ -184,7 +154,7 @@ test("client interaction performance baseline", async ({ page }) => {
             return;
           }
 
-          const payload = (await response.json()) as MapPlacesResponse;
+          const payload = (await response.json()) as WorkerMapPlacesResult;
           payload.items[0].name = refreshedName;
           await route.fulfill({ response, json: payload });
         },
@@ -222,7 +192,7 @@ test("client interaction performance baseline", async ({ page }) => {
       expect(zoomedResponse.ok()).toBeTruthy();
 
       const fixtureIds = new Set(clusterPayload.mapMarkers.map((marker) => marker.id));
-      const newMarker = ((await zoomedResponse.json()) as MapPlacesResponse).mapMarkers.find(
+      const newMarker = ((await zoomedResponse.json()) as WorkerMapPlacesResult).mapMarkers.find(
         (marker) => !fixtureIds.has(marker.id),
       );
 
@@ -243,10 +213,6 @@ test("client interaction performance baseline", async ({ page }) => {
   );
 
   for (const measurement of measurements) {
-    if (measurement.note) {
-      continue;
-    }
-
     const budgetMs = PERFORMANCE_BUDGET_MS[measurement.name];
 
     expect(

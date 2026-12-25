@@ -7,6 +7,7 @@ import {
   DEMO_PASSWORD,
   loginWithCredentials,
 } from "./helpers/auth";
+import { pickSearchablePlace } from "./helpers/place";
 
 test("로그인 사용자가 지도 목록에서 북마크를 저장하고 북마크 페이지에서 해제할 수 있다", async ({
   page,
@@ -18,20 +19,7 @@ test("로그인 사용자가 지도 목록에서 북마크를 저장하고 북�
   });
 
   await expect(page).toHaveURL(/\/$/);
-  const mapResponse = await page.request.get(
-    "/api/places/map?query=%EA%B9%80&scope=global",
-  );
-  expect(mapResponse.ok()).toBeTruthy();
-
-  const mapPayload = (await mapResponse.json()) as {
-    items: Array<{
-      id: string;
-      name: string;
-    }>;
-  };
-  const targetPlace = mapPayload.items[0];
-
-  expect(targetPlace).toBeTruthy();
+  const targetPlace = await pickSearchablePlace(page);
 
   await page.getByTestId("search-scope-global").check({ force: true });
   await page.getByTestId("place-search-input").fill(targetPlace.name);
@@ -43,13 +31,13 @@ test("로그인 사용자가 지도 목록에서 북마크를 저장하고 북�
   const toggle = listItem.getByTestId(`bookmark-toggle-${targetPlace.id}`);
   const currentLabel = (await toggle.textContent())?.trim();
 
-  if (currentLabel === "저장됨" || currentLabel === "북마크됨") {
+  if (currentLabel === "저장됨") {
     await toggle.click();
-    await expect(toggle).toHaveText(/^(저장|북마크)$/);
+    await expect(toggle).toHaveText("저장");
   }
 
   await toggle.click();
-  await expect(toggle).toHaveText(/^(저장됨|북마크됨)$/);
+  await expect(toggle).toHaveText("저장됨");
 
   const placeDetailRequests: string[] = [];
   page.on("request", (request) => {
