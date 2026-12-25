@@ -10,6 +10,7 @@ import {
   mapCategorySlug,
   normalizePriceLabel,
   parsePrice,
+  pickPhone,
 } from "./lib/goodprice-normalization";
 
 type CliOptions = {
@@ -321,7 +322,7 @@ function parseListPage(
       name: cleanText(nameMatch?.[1]),
       categoryName: coords[index]?.categoryName ?? "기타비요식업",
       address: cleanText(addressMatch?.[1]),
-      phone: cleanText(phoneMatch?.[1]),
+      phone: pickPhone(cleanText(phoneMatch?.[1])),
       representativeMenu: cleanText(menuAndPriceMatch?.[1]),
       price: parsePrice(cleanText(menuAndPriceMatch?.[2])),
       latitude: coords[index]?.latitude ?? Number.NaN,
@@ -376,7 +377,7 @@ async function fetchDetail(
     return {
       description: cleanText(data.result?.bsshDc),
       businessHours: cleanText(data.result?.bsnHr),
-      phone: cleanText(data.result?.bsshTelno),
+      phone: pickPhone(cleanText(data.result?.bsshTelno)),
       menus:
         data.menuList
           ?.filter(
