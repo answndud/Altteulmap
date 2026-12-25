@@ -349,7 +349,7 @@ export function PlaceDetailRoute() {
                     이용 메모
                   </h3>
                   <p className="mt-1 text-sm leading-6 text-[var(--altteul-text-tertiary)]">
-                    현재 {place.comments.length}개가 등록돼 있습니다.
+                    현재 {place.commentCount ?? place.comments.length}개가 등록돼 있습니다.
                   </p>
                 </div>
                 <div className="border-t border-[var(--altteul-surface-border)] p-4">
@@ -357,6 +357,7 @@ export function PlaceDetailRoute() {
                     key={`${place.id}-comments`}
                     placeId={place.id}
                     initialComments={place.comments}
+                    initialNextCursor={place.commentsNextCursor}
                     showHeader={false}
                     surface="plain"
                   />

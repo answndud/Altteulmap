@@ -6,8 +6,12 @@ import {
   type WorkerDatabaseBindings,
 } from "@/worker/db";
 import {
+  commentRowsSql,
+  toCommentPage,
+  type CommentRow,
+} from "@/worker/places/place-comments-read-repository";
+import {
   formatDate,
-  toAuthorLabel,
   toPlaceRecord,
 } from "@/worker/places/places-read-mappers";
 import type {
@@ -48,17 +52,13 @@ type DetailRow = {
     verificationStatus: "verified" | "unverified";
     recordedAt: string;
   }>;
-  comments: Array<{
-    id: string;
-    userId: string | null;
-    visitorId: string | null;
-    body: string;
-    createdAt: string;
-    nickname: string | null;
-    email: string | null;
-  }>;
+  comments: CommentRow[];
+  comment_count: number;
   viewer_reaction: PlaceReactionType | null;
 };
+
+/** 시트는 이력 4건만 보여 주고 상세 페이지는 이력을 그리지 않는다. 총 개수를 쓰는 화면도 없다. */
+const PRICE_HISTORY_LIMIT = 20;
 
 /**
  * 장소 상세를 쿼리 한 번으로 읽는다. 운영 DB가 멀어 쿼리 한 번의 왕복(약 0.4초)이 비용의 대부분이고,
@@ -93,17 +93,17 @@ export async function getDatabasePlaceDetail(
         select json_agg(json_build_object(
           'id', r.id, 'label', r.label, 'amount', r.amount,
           'verificationStatus', r.snapshot_verification_status, 'recordedAt', r.created_at
-        ) order by r.created_at desc)
-        from price_reports r where r.place_id = p.id and r.report_status = 'accepted'
+        ) order by r.created_at desc, r.id desc)
+        from (
+          select id, label, amount, snapshot_verification_status, created_at
+          from price_reports
+          where place_id = p.id and report_status = 'accepted'
+          order by created_at desc, id desc
+          limit ${PRICE_HISTORY_LIMIT}
+        ) r
       ), '[]'::json) as history,
-      coalesce((
-        select json_agg(json_build_object(
-          'id', c.id, 'userId', c.user_id, 'visitorId', c.visitor_id, 'body', c.body,
-          'createdAt', c.created_at, 'nickname', u.nickname, 'email', u.email
-        ) order by c.created_at desc)
-        from comments c left join users u on u.id = c.user_id
-        where c.place_id = p.id and c.status = 'visible'
-      ), '[]'::json) as comments,
+      ${commentRowsSql()} as comments,
+      (select count(*)::int from comments c where c.place_id = p.id and c.status = 'visible') as comment_count,
       ${viewerReaction} as viewer_reaction
     from places p
     where p.slug = ${slug} and p.status = 'active'
@@ -117,6 +117,8 @@ export async function getDatabasePlaceDetail(
       source: "database",
     };
   }
+
+  const commentPage = toCommentPage(row.comments, viewer);
 
   return {
     item: toPlaceRecord(
@@ -158,16 +160,9 @@ export async function getDatabasePlaceDetail(
           verificationStatus: history.verificationStatus,
           recordedAt: formatDate(history.recordedAt),
         })),
-        comments: row.comments.map((comment) => ({
-          id: comment.id,
-          authorLabel: toAuthorLabel(comment.nickname, comment.email, "익명"),
-          body: comment.body,
-          createdAt: formatDate(comment.createdAt),
-          canDelete:
-            viewer?.role === "admin" ||
-            (Boolean(comment.userId) && viewer?.userId === comment.userId) ||
-            (Boolean(comment.visitorId) && viewer?.visitorId === comment.visitorId),
-        })),
+        comments: commentPage.items,
+        commentCount: row.comment_count,
+        commentsNextCursor: commentPage.nextCursor,
         reactionSummary: {
           likeCount: row.like_count,
           dislikeCount: row.dislike_count,
