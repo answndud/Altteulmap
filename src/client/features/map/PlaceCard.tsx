@@ -42,9 +42,9 @@ function PlaceCardBase({
         <div className="min-w-0">
           <p className="text-xs font-semibold text-[var(--altteul-primary-text)]">
             대표 가격
-          {place.representativePriceAmount === null
-            ? null
-            : ` · ${place.representativePriceLabel}`}
+            {place.representativePriceAmount === null
+              ? null
+              : ` · ${place.representativePriceLabel}`}
           </p>
           <p className="altteulmap-price-number mt-1 text-2xl leading-none">
             {formatPriceText(place.representativePriceAmount)}
