@@ -52,7 +52,6 @@ type ActionResult = { ok: true; message: string; source: Source } & Record<
 
 type AdminService = {
   listPlaces(pagination: Pagination): Promise<QueueResult<PendingPlaces["items"][number]>>;
-  findPlace(id: string): Promise<{ item: PendingPlaces["items"][number] | null; source: Source }>;
   moderatePlace(id: string, input: PlaceModerationInput, admin: AdminUser): Promise<ActionResult>;
   listPriceReports(pagination: Pagination): Promise<QueueResult<PendingPriceReports["items"][number]>>;
   moderatePriceReport(id: string, input: PriceReportModerationInput, admin: AdminUser): Promise<ActionResult>;
@@ -75,16 +74,6 @@ export function getAdminService(env: WorkerDatabaseBindings) {
           return inDatabase(env, "장소 검토 목록 조회", () =>
             listWorkerPendingPlaces(env, pagination),
           );
-        },
-        async findPlace(id) {
-          const result = await inDatabase(env, "장소 검토 대상 조회", () =>
-            listWorkerPendingPlaces(env),
-          );
-
-          return {
-            item: result.items.find((place) => place.id === id) ?? null,
-            source: result.source,
-          };
         },
         moderatePlace: (id, input, admin) =>
           inDatabase(env, "장소 검토 처리", () =>
@@ -118,9 +107,6 @@ export function getAdminService(env: WorkerDatabaseBindings) {
       mock: () => ({
         async listPlaces(pagination) {
           return { items: [], count: 0, ...pagination, source: "mock" };
-        },
-        async findPlace() {
-          return { item: null, source: "mock" };
         },
         async moderatePlace() {
           return { ok: true, message: mockNotice("장소 검토 결과"), source: "mock", item: null };

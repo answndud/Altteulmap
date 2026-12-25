@@ -6,7 +6,6 @@ import {
   verifyWorkerCredentials,
 } from "@/worker/auth/auth-repository";
 import {
-  AUTH_CALLBACK_COOKIE_NAME,
   isValidCsrfToken,
   AUTH_SESSION_COOKIE_NAME,
   issueSession,
@@ -38,10 +37,6 @@ export function registerAuthCredentialsRoutes(
     if (!isValidCsrfToken(c.req.raw, typeof body.csrfToken === "string" ? body.csrfToken : null)) {
       const errorUrl = `${origin}/api/auth/error?error=CSRFCheck&provider=credentials`;
 
-      if (!shouldReturnJson) {
-        return c.redirect(errorUrl);
-      }
-
       return c.json({ url: errorUrl }, 403);
     }
     const rateLimit = await consumeAuthRateLimit(
@@ -68,10 +63,6 @@ export function registerAuthCredentialsRoutes(
     if (credentialsResult.status === "unavailable") {
       const errorUrl = `${origin}/api/auth/error?error=DatabaseUnavailable&provider=credentials`;
 
-      if (!shouldReturnJson) {
-        return c.redirect(errorUrl);
-      }
-
       return c.json({ url: errorUrl }, 503);
     }
 
@@ -79,10 +70,6 @@ export function registerAuthCredentialsRoutes(
 
     if (!user) {
       const errorUrl = `${origin}/api/auth/error?error=CredentialsSignin&provider=credentials`;
-
-      if (!shouldReturnJson) {
-        return c.redirect(errorUrl);
-      }
 
       return c.json({ url: errorUrl }, 401);
     }
@@ -97,10 +84,6 @@ export function registerAuthCredentialsRoutes(
       name: AUTH_SESSION_COOKIE_NAME,
       value: session.value,
       maxAge: session.maxAge,
-    });
-    appendCookie(response, c.req.raw, {
-      name: AUTH_CALLBACK_COOKIE_NAME,
-      value: callbackUrl,
     });
 
     return response;
@@ -139,13 +122,7 @@ export function registerAuthCredentialsRoutes(
     }
 
     const result = await createWorkerCredentialsUser(c.env, parsed.data);
-    const status = result.ok
-      ? 201
-      : result.code === "EMAIL_TAKEN"
-        ? 409
-        : result.code === "DATABASE_UNAVAILABLE"
-          ? 503
-          : 500;
+    const status = result.ok ? 201 : result.code === "EMAIL_TAKEN" ? 409 : 503;
 
     return c.json(result, status);
   });

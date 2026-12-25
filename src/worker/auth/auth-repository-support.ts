@@ -1,4 +1,4 @@
-import { authAccountHints, type AppUserRole } from "@/features/auth/constants";
+import type { AppUserRole } from "@/features/auth/constants";
 import {
   isWorkerDatabaseEnabled,
   type WorkerDatabaseBindings,
@@ -20,13 +20,6 @@ export type WorkerAuthUserRecord = {
   role: AppUserRole;
 };
 
-type WorkerSocialProviderAvailability = {
-  id: "kakao" | "naver";
-  label: string;
-  enabled: boolean;
-  unavailableReason?: string;
-};
-
 export type WorkerOAuthAccountSyncInput = {
   provider: "kakao" | "naver";
   providerAccountId: string;
@@ -35,20 +28,17 @@ export type WorkerOAuthAccountSyncInput = {
   name?: string | null;
 };
 
-const localAuthUsers: WorkerAuthUserRecord[] = [
+// mock 모드 전용 계정. 비밀번호는 env로만 받는다.
+const mockAccounts = [
   {
-    id: "local-demo-user",
-    email: "demo@altteulmap.local",
-    nickname: "근처 주민",
-    role: "user",
+    user: { id: "local-demo-user", email: "demo@altteulmap.local", nickname: "근처 주민", role: "user" },
+    passwordEnv: "AUTH_DEMO_PASSWORD",
   },
   {
-    id: "local-admin-user",
-    email: "admin@altteulmap.local",
-    nickname: "운영자",
-    role: "admin",
+    user: { id: "local-admin-user", email: "admin@altteulmap.local", nickname: "운영자", role: "admin" },
+    passwordEnv: "AUTH_ADMIN_PASSWORD",
   },
-];
+] as const;
 
 export function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
@@ -64,42 +54,22 @@ export function trimNickname(value: string | null | undefined, email: string) {
   return normalizeEmail(email).split("@")[0]?.slice(0, 60) ?? "사용자";
 }
 
-function getConfiguredPassword(env: WorkerAuthBindings, email: string) {
-  const normalizedEmail = normalizeEmail(email);
-  const account = authAccountHints.find(
-    (item) => item.email === normalizedEmail,
-  );
-
-  if (!account) {
-    return null;
-  }
-
-  if (account.role === "admin") {
-    return env.AUTH_ADMIN_PASSWORD ?? null;
-  }
-
-  return env.AUTH_DEMO_PASSWORD ?? null;
-}
-
-export function matchesConfiguredMockAccountPassword(
+/** 이메일과 env 비밀번호가 모두 맞는 mock 계정. 비밀번호가 설정되지 않았으면 없다. */
+export function findMockUser(
   env: WorkerAuthBindings,
   email: string,
   password: string,
-) {
-  const configuredPassword = getConfiguredPassword(env, email);
-
-  return Boolean(configuredPassword) && password === configuredPassword;
-}
-
-export function toLocalUser(email: string) {
+): WorkerAuthUserRecord | null {
   const normalizedEmail = normalizeEmail(email);
+  const account = mockAccounts.find((item) => item.user.email === normalizedEmail);
+  const configuredPassword = account ? env[account.passwordEnv] : undefined;
 
-  return localAuthUsers.find((user) => user.email === normalizedEmail) ?? null;
+  return account && configuredPassword && password === configuredPassword
+    ? account.user
+    : null;
 }
 
-export function listWorkerSocialAuthProviders(
-  env: WorkerAuthBindings,
-): WorkerSocialProviderAvailability[] {
+export function listWorkerSocialAuthProviders(env: WorkerAuthBindings) {
   const providers = [
     {
       id: "kakao" as const,
@@ -115,29 +85,9 @@ export function listWorkerSocialAuthProviders(
     },
   ];
 
-  return providers.map((provider) => {
-    if (!isWorkerDatabaseEnabled(env)) {
-      return {
-        id: provider.id,
-        label: provider.label,
-        enabled: false,
-        unavailableReason: "데이터 연결 후 사용할 수 있습니다.",
-      };
-    }
-
-    if (!provider.clientId || !provider.clientSecret) {
-      return {
-        id: provider.id,
-        label: provider.label,
-        enabled: false,
-        unavailableReason: "로그인 연동 설정이 아직 완료되지 않았습니다.",
-      };
-    }
-
-    return {
-      id: provider.id,
-      label: provider.label,
-      enabled: true,
-    };
-  });
+  return providers.map(({ id, label, clientId, clientSecret }) => ({
+    id,
+    label,
+    enabled: Boolean(isWorkerDatabaseEnabled(env) && clientId && clientSecret),
+  }));
 }

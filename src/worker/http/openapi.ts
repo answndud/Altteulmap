@@ -139,7 +139,7 @@ export const apiOperationDocs: Record<string, ApiOperationDoc> = {
     body: bookmarkToggleSchema,
   },
   "GET /api/auth/csrf": { summary: "CSRF 토큰 발급", tag: "인증", access: "public" },
-  "GET /api/auth/providers": { summary: "사용 가능한 로그인 방식", tag: "인증", access: "public" },
+  "GET /api/auth/providers": { summary: "사용 가능한 소셜 로그인", tag: "인증", access: "public" },
   "GET /api/auth/session": { summary: "현재 세션(없으면 빈 객체)", tag: "인증", access: "public" },
   "POST /api/auth/signup": {
     summary: "이메일 가입(성공하면 바로 로그인)",
@@ -160,7 +160,6 @@ export const apiOperationDocs: Record<string, ApiOperationDoc> = {
   "GET /api/auth/callback/:provider": { summary: "Kakao·Naver 로그인 callback(잘못된 요청은 /login?error로 리다이렉트)", tag: "인증", access: "public" },
   "GET /api/admin/stats": { summary: "운영 대시보드 지표", tag: "관리자", access: "admin" },
   "GET /api/admin/places": { summary: "승인 대기 장소 목록(offset 페이지네이션)", tag: "관리자", access: "admin" },
-  "GET /api/admin/places/:id": { summary: "승인 대기 장소 상세", tag: "관리자", access: "admin" },
   "PATCH /api/admin/places/:id": {
     summary: "장소 승인·반려",
     tag: "관리자",

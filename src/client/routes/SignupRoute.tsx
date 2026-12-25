@@ -11,14 +11,11 @@ import {
   createLoginHref,
   normalizeCallbackUrl,
 } from "@/lib/auth-navigation";
+import { submitCredentialsLogin } from "@/client/lib/credentialsLogin";
 
 type SignupActionResponse = {
   ok: boolean;
   message: string;
-};
-
-type CredentialsCallbackResponse = {
-  url?: string;
 };
 
 const signupSchema = z
@@ -92,39 +89,24 @@ export function SignupRoute() {
         }
 
         registered = true;
-        const loginBody = new URLSearchParams({
+        const login = await submitCredentialsLogin({
           email: formValues.email,
           password: formValues.password,
           callbackUrl,
-          json: "true",
         });
-        const csrfResponse = await fetch("/api/auth/csrf", { cache: "no-store" });
-        const csrfPayload = (await csrfResponse.json().catch(() => null)) as
-          | { csrfToken?: string }
-          | null;
-        if (!csrfResponse.ok || !csrfPayload?.csrfToken) {
+        if (!login) {
           setMessage("회원가입은 완료됐지만 자동 로그인 보안 확인을 준비하지 못했습니다.");
           return;
         }
-        loginBody.set("csrfToken", csrfPayload.csrfToken);
-        const loginResponse = await fetch("/api/auth/callback/credentials", {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: loginBody,
-        });
-        const loginResult =
-          (await loginResponse
-            .json()
-            .catch(() => null)) as CredentialsCallbackResponse | null;
 
-        if (!loginResponse.ok) {
+        if (!login.response.ok) {
           setMessage(
             "회원가입은 완료됐지만 자동 로그인에 실패했습니다. 로그인 화면에서 다시 시도해주세요.",
           );
           return;
         }
 
-        window.location.assign(loginResult?.url ?? callbackUrl);
+        window.location.assign(login.url ?? callbackUrl);
       } catch {
         setMessage(
           registered

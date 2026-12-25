@@ -2,7 +2,6 @@ import type { Hono } from "hono";
 
 import { listWorkerSocialAuthProviders } from "@/worker/auth/auth-repository-support";
 import {
-  AUTH_CALLBACK_COOKIE_NAME,
   AUTH_CSRF_COOKIE_NAME,
   AUTH_SESSION_COOKIE_NAME,
   getSessionFromRequest,
@@ -29,10 +28,6 @@ export function registerAuthSessionRoutes(
       name: AUTH_CSRF_COOKIE_NAME,
       value: `${csrfToken}`,
     });
-    appendCookie(response, c.req.raw, {
-      name: AUTH_CALLBACK_COOKIE_NAME,
-      value: getOrigin(c.req.raw, c.env.SITE_URL),
-    });
 
     return response;
   });
@@ -53,27 +48,18 @@ export function registerAuthSessionRoutes(
       ? await c.req.json().catch(() => ({}))
       : Object.fromEntries((await c.req.formData()).entries());
     const origin = getOrigin(c.req.raw, c.env.SITE_URL);
-    const shouldReturnJson =
-      body.json === "true" ||
-      c.req.header("accept")?.includes("application/json") === true;
     const callbackUrl = normalizeCallbackUrl(
       typeof body.callbackUrl === "string" ? body.callbackUrl : "/",
       origin,
     );
     // 쿠키만 지우면 탈취된 토큰이 살아 있으므로 서버 세션 행도 삭제한다.
     await revokeSession(c.req.raw, c.env);
-    const response = shouldReturnJson
-      ? c.json({ url: callbackUrl })
-      : c.redirect(new URL(callbackUrl, origin).toString());
+    const response = c.json({ url: callbackUrl });
 
     appendCookie(response, c.req.raw, {
       name: AUTH_SESSION_COOKIE_NAME,
       value: "",
       maxAge: 0,
-    });
-    appendCookie(response, c.req.raw, {
-      name: AUTH_CALLBACK_COOKIE_NAME,
-      value: callbackUrl,
     });
 
     return response;
@@ -81,15 +67,7 @@ export function registerAuthSessionRoutes(
 
   app.get("/api/auth/providers", (c) => {
     const origin = getOrigin(c.req.raw, c.env.SITE_URL);
-    const providers: Record<string, unknown> = {
-      credentials: {
-        id: "credentials",
-        name: "Credentials",
-        type: "credentials",
-        signinUrl: `${origin}/api/auth/signin/credentials`,
-        callbackUrl: `${origin}/api/auth/callback/credentials`,
-      },
-    };
+    const providers: Record<string, unknown> = {};
 
     for (const provider of listWorkerSocialAuthProviders(c.env)) {
       if (!provider.enabled) {

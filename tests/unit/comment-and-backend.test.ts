@@ -93,7 +93,9 @@ test("mock 신고·장소 등록은 DB 없이 접수 응답을 만든다", async
   );
 
   assert.equal(report.mock, true);
-  assert.equal(report.preview.placeId, "p1");
+  assert.deepEqual(Object.keys(report.preview).sort(), ["detail", "id", "reasonType"]);
+  assert.equal(report.preview.reasonType, "price_error");
+  assert.equal(report.preview.detail, "가격이 달라요");
 
   const submission = await getSubmissionService(mockEnv).submit(
     {

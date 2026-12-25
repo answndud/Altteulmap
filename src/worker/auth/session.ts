@@ -10,7 +10,6 @@ import {
   isWorkerDatabaseConnectivityError,
   isWorkerDatabaseEnabled,
   isWorkerMockDataEnabled,
-  withExistingOrNewWorkerDatabaseConnection,
   type WorkerDatabaseBindings,
   WorkerDatabaseUnavailableError,
 } from "@/worker/db";
@@ -19,7 +18,6 @@ import { getCookieValue } from "@/worker/http/cookies";
 
 export const AUTH_SESSION_COOKIE_NAME = "altteulmap.session";
 export const AUTH_CSRF_COOKIE_NAME = "altteulmap.csrf";
-export const AUTH_CALLBACK_COOKIE_NAME = "altteulmap.callback";
 export const AUTH_OAUTH_STATE_COOKIE_NAME = "altteulmap.oauth-state";
 // 절대 만료 7일. 연장(sliding)하지 않아 탈취된 토큰의 수명이 길어지지 않는다.
 const AUTH_SESSION_MAX_AGE = 60 * 60 * 24 * 7;
@@ -116,40 +114,20 @@ export function decodeSignedPayload<T>(
 }
 
 // DB 없이 동작하는 mock 모드 전용: role이 쿠키에 들어가므로 운영 경로에서는 쓰지 않는다.
-function encodeMockSession(session: LocalSession, env: AuthSessionEnv) {
-  return encodeSignedPayload(session, env);
-}
-
-function parseSession(value: string) {
-  const parsed = JSON.parse(value) as LocalSession;
-
-  if (!parsed.user?.id || !parsed.user.email || !parsed.expires) {
-    return null;
-  }
-
-  if (Date.parse(parsed.expires) <= Date.now()) {
-    return null;
-  }
-
-  if (parsed.user.role !== "admin" && parsed.user.role !== "user") {
-    return null;
-  }
-
-  return parsed;
-}
-
 function decodeMockSession(value: string, env: AuthSessionEnv) {
-  try {
-    if (value.startsWith("v1.")) {
-      const signed = decodeSignedPayload<LocalSession>(value, env);
+  const session = decodeSignedPayload<LocalSession>(value, env);
 
-      return signed ? parseSession(JSON.stringify(signed)) : null;
-    }
-
-    return null;
-  } catch {
+  if (
+    !session?.user?.id ||
+    !session.user.email ||
+    !session.expires ||
+    Date.parse(session.expires) <= Date.now() ||
+    (session.user.role !== "admin" && session.user.role !== "user")
+  ) {
     return null;
   }
+
+  return session;
 }
 
 function hashSessionToken(token: string) {
@@ -171,7 +149,8 @@ export async function issueSession(env: SessionEnv, user: WorkerAuthUserRecord) 
 
   if (isWorkerMockDataEnabled(env)) {
     return {
-      value: encodeMockSession(
+      // role이 쿠키에 들어가므로 DB 없이 동작하는 mock 모드에서만 쓴다.
+      value: encodeSignedPayload(
         { user: toSessionUser(user), expires: expires.toISOString() },
         env,
       ),
@@ -181,13 +160,11 @@ export async function issueSession(env: SessionEnv, user: WorkerAuthUserRecord) 
 
   const token = generateSessionToken();
 
-  await withExistingOrNewWorkerDatabaseConnection(env, () =>
-    getWorkerDb(env).insert(authSessions).values({
-      sessionToken: hashSessionToken(token),
-      userId: user.id,
-      expires,
-    }),
-  );
+  await getWorkerDb(env).insert(authSessions).values({
+    sessionToken: hashSessionToken(token),
+    userId: user.id,
+    expires,
+  });
 
   return { value: token, maxAge: AUTH_SESSION_MAX_AGE };
 }
@@ -231,35 +208,34 @@ export async function getSessionFromRequest(
     throw sessionUnavailable();
   }
 
-  const [row] = await withExistingOrNewWorkerDatabaseConnection(env, () =>
-    getWorkerDb(env)
-      .select({
-        id: users.id,
-        email: users.email,
-        nickname: users.nickname,
-        role: users.role,
-        expires: authSessions.expires,
-      })
-      .from(authSessions)
-      .innerJoin(users, eq(users.id, authSessions.userId))
-      .where(
-        and(
-          eq(authSessions.sessionToken, hashSessionToken(cookieValue)),
-          gt(authSessions.expires, new Date()),
-        ),
-      )
-      .limit(1),
-  ).catch((error: unknown) => {
-    if (
-      !anonymousWhenUnavailable &&
-      (error instanceof WorkerDatabaseUnavailableError ||
-        isWorkerDatabaseConnectivityError(error))
-    ) {
-      throw sessionUnavailable();
-    }
+  const [row] = await getWorkerDb(env)
+    .select({
+      id: users.id,
+      email: users.email,
+      nickname: users.nickname,
+      role: users.role,
+      expires: authSessions.expires,
+    })
+    .from(authSessions)
+    .innerJoin(users, eq(users.id, authSessions.userId))
+    .where(
+      and(
+        eq(authSessions.sessionToken, hashSessionToken(cookieValue)),
+        gt(authSessions.expires, new Date()),
+      ),
+    )
+    .limit(1)
+    .catch((error: unknown) => {
+      if (
+        !anonymousWhenUnavailable &&
+        (error instanceof WorkerDatabaseUnavailableError ||
+          isWorkerDatabaseConnectivityError(error))
+      ) {
+        throw sessionUnavailable();
+      }
 
-    throw error;
-  });
+      throw error;
+    });
 
   if (!row) {
     return null;
@@ -282,11 +258,9 @@ export async function revokeSession(request: Request, env: SessionEnv) {
     return;
   }
 
-  await withExistingOrNewWorkerDatabaseConnection(env, () =>
-    getWorkerDb(env)
-      .delete(authSessions)
-      .where(eq(authSessions.sessionToken, hashSessionToken(cookieValue))),
-  );
+  await getWorkerDb(env)
+    .delete(authSessions)
+    .where(eq(authSessions.sessionToken, hashSessionToken(cookieValue)));
 }
 
 /** 만료된 세션 행 정리. 요청 경로가 아니라 cron(scheduled)에서만 호출한다. */
@@ -295,12 +269,10 @@ export async function deleteExpiredSessions(env: SessionEnv) {
     return 0;
   }
 
-  const deleted = await withExistingOrNewWorkerDatabaseConnection(env, () =>
-    getWorkerDb(env)
-      .delete(authSessions)
-      .where(lt(authSessions.expires, new Date()))
-      .returning({ userId: authSessions.userId }),
-  );
+  const deleted = await getWorkerDb(env)
+    .delete(authSessions)
+    .where(lt(authSessions.expires, new Date()))
+    .returning({ userId: authSessions.userId });
 
   return deleted.length;
 }
