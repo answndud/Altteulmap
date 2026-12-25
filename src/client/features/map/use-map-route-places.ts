@@ -236,7 +236,12 @@ export function useMapRoutePlaces({
       return;
     }
 
-    activeRequestControllerRef.current?.abort();
+    if (activeRequestControllerRef.current) {
+      activeRequestControllerRef.current.abort();
+      activeRequestControllerRef.current = null;
+      // 중단한 요청의 결과는 화면에 없으므로 같은 영역으로 돌아오면 다시 보낸다.
+      lastViewportRequestPathRef.current = null;
+    }
     const fetchTimeoutId = window.setTimeout(() => {
       const controller = new AbortController();
       const requestSequence = ++requestSequenceRef.current;

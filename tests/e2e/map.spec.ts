@@ -592,3 +592,19 @@ test("B92: 지도를 옮긴 뒤 업종을 바꿔도 보던 화면으로 조회�
   await page.getByRole("link", { name: "세탁업" }).first().click();
   expect(Number(new URL((await request).url()).searchParams.get("minLat"))).toBeLessThan(36);
 });
+
+test("B94: 옮겼다가 바로 되돌려도 '불러오는 중'에 멈추지 않는다", async ({ page }) => {
+  await openFakeMap(page);
+  await page.route("**/api/places/map?**", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue().catch(() => undefined);
+  });
+  await moveFakeMap(page, 37.45, 126.95);
+  await page.waitForRequest((item) => isMapApi(item.url()));
+  await moveFakeMap(page, 37.65, 127.05);
+  await page.waitForTimeout(200);
+  await moveFakeMap(page, 37.45, 126.95);
+  await expect(page.getByTestId("map-place-count")).not.toHaveText("불러오는 중");
+  await expect(page.getByTestId("map-refresh-button")).toHaveText("새로고침");
+  await expect(page.getByText("...곳")).toHaveCount(0, { timeout: 6000 });
+});
