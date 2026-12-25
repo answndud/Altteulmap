@@ -36,6 +36,7 @@ describe("production database check", () => {
   it("passes when every journal migration is applied", () => {
     const result = check();
     assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.doesNotMatch(result.stdout, /password: |length \d/);
   });
 
   it("exits 1 when the latest migration is not recorded", async () => {
