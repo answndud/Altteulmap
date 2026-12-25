@@ -11,6 +11,7 @@ import {
   createSignupHref,
   normalizeCallbackUrl,
 } from "@/lib/auth-navigation";
+import { submitCredentialsLogin } from "@/client/lib/credentialsLogin";
 
 const errorMessageMap: Record<string, string> = {
   CredentialsSignin: "이메일 또는 비밀번호가 맞지 않습니다.",
@@ -31,10 +32,6 @@ const errorMessageMap: Record<string, string> = {
 
 const NETWORK_ERROR_MESSAGE =
   "요청을 보내지 못했습니다. 네트워크 연결을 확인한 뒤 다시 시도해주세요.";
-
-type CredentialsCallbackResponse = {
-  url?: string;
-};
 
 const loginSchema = z.object({
   email: z.string().email("올바른 이메일 주소를 입력해주세요."),
@@ -76,39 +73,24 @@ export function LoginRoute() {
     startTransition(async () => {
       setMessage("");
       try {
-        const csrfResponse = await fetch("/api/auth/csrf", { cache: "no-store" });
-        const csrfPayload = (await csrfResponse.json().catch(() => null)) as
-          | { csrfToken?: string }
-          | null;
-        if (!csrfResponse.ok || !csrfPayload?.csrfToken) {
-          setMessage("로그인 보안 확인을 준비하지 못했습니다. 다시 시도해주세요.");
-          return;
-        }
-        const body = new URLSearchParams({
-          csrfToken: csrfPayload.csrfToken,
+        const login = await submitCredentialsLogin({
           email: values.email,
           password: values.password,
           callbackUrl,
-          json: "true",
         });
-        const response = await fetch("/api/auth/callback/credentials", {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body,
-        });
-        const result =
-          (await response
-            .json()
-            .catch(() => null)) as CredentialsCallbackResponse | null;
-        if (!response.ok) {
-          const errorUrl = result?.url
-            ? new URL(result.url, window.location.origin)
+        if (!login) {
+          setMessage("로그인 보안 확인을 준비하지 못했습니다. 다시 시도해주세요.");
+          return;
+        }
+        if (!login.response.ok) {
+          const errorUrl = login.url
+            ? new URL(login.url, window.location.origin)
             : null;
           const error = errorUrl?.searchParams.get("error");
           setMessage(errorMessageMap[error ?? ""] ?? errorMessageMap.default);
           return;
         }
-        window.location.assign(result?.url ?? callbackUrl);
+        window.location.assign(login.url ?? callbackUrl);
       } catch {
         setMessage(NETWORK_ERROR_MESSAGE);
       }
