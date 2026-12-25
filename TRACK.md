@@ -16,7 +16,25 @@ Observable finish state:
 
 ## Active
 
-No active work
+### Phase 1. 감사 2차 버그 수정
+
+각 slice는 실패하는 테스트를 먼저 추가하고, 서로 겹치지 않는 파일만 고친다.
+
+1. **서버 응답, 로그인, 관리자 화면** (branch `claude/fix-round2-server`)
+   - Files: `src/worker/auth/*`, `src/worker/index.ts`, `src/worker/routes/static.ts`, `src/worker/admin/*`, `src/worker/places/places-write-submissions-repository.ts`, `src/client/main.tsx`, `src/client/App.tsx`, `src/client/routes/LoginRoute.tsx`, `src/client/routes/SignupRoute.tsx`, `src/client/routes/admin/*`, `src/client/components/PublicWriteTurnstile.tsx`
+   - Changes: DB 장애를 로그아웃과 구분하고, 없는 API는 404로 답하며, sitemap을 DB에서 만들고, 네트워크 오류가 빈 화면이 되지 않게 하고, 관리자 신고 목록을 페이지로 나눈다.
+   - Verify: `npm run verify`, `INTEGRATION`, `npm run test:e2e:full`
+   - Done: 각 항목의 회귀 테스트가 통과한다.
+2. **지도 화면** (branch `claude/fix-round2-map`)
+   - Files: `src/client/features/map/*`, `src/features/map/*`, `src/client/components/ViteBookmarkToggleButton.tsx`, `src/client/styles.css`, `src/worker/places/places-read-map-repository.ts`, `tests/e2e/map*.spec.ts`, `tests/integration/map-clusters.test.ts`
+   - Changes: 조회 범위가 보고 있는 지도와 일치하고, 요청 중에도 화면을 옮길 수 있으며, 내 반응과 저장 상태가 서버 값과 같고, 검색 결과 수에 상한을 둔다.
+   - Verify: `npm run verify`, `INTEGRATION`, `npm run test:e2e:full`
+   - Done: 비로컬 호스트의 지도 경로를 포함한 E2E가 통과한다.
+3. **CI, 스크립트, 데이터, 운영 문서** (branch `claude/fix-round2-ops`)
+   - Files: `.github/workflows/*`, `scripts/*`, `package.json`, `playwright.config.ts`, `tests/e2e/performance.spec.ts`, `src/db/seed.ts`, `src/features/places/note.ts`, `deploy/vps/README.md`, `README.md`
+   - Changes: 실패를 통과시키던 게이트가 실제로 실패하고, 로컬 실행이 지정한 DB를 쓰며, 운영 복구 절차가 현재 구성과 맞는다.
+   - Verify: `npm run verify`, `npm run verify:quality`, `INTEGRATION`
+   - Done: 각 게이트가 일부러 만든 실패를 잡는다.
 
 ## Backlog
 - 가격 제보 승인 1건이 운영 왕복 지연에서 약 5초 걸리므로 승인 트랜잭션의 구문을 줄이기. `admin-price-review-repository.ts`의 조회와 갱신을 합치고, 왕복을 더한 로컬 프록시로 전후를 잰다
