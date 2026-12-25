@@ -4,6 +4,7 @@ import { adminActions, places, priceItems } from "@/db/schema";
 import { normalizePriceLabel } from "@/features/places/normalization";
 import type { AdminPriceItemUpdateInput } from "@/features/places/write-schema";
 import {
+  placePricingLock,
   refreshWorkerPlacePricingSummary,
   toAdminActionUserId,
   toAdminPriceItemRecord,
@@ -26,6 +27,12 @@ export async function updateWorkerPriceItem(
   const db = getWorkerDb(env);
 
   return await db.transaction(async (tx) => {
+    // 잠금을 기다린 뒤의 값을 읽도록 조회와 다른 statement로 잡는다.
+    await tx
+      .select({ lock: placePricingLock(priceItems.placeId) })
+      .from(priceItems)
+      .where(eq(priceItems.id, itemId));
+
     const [existingItem] = await tx
       .select({
         id: priceItems.id,

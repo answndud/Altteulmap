@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql, type AnyColumn } from "drizzle-orm";
 
 import { places, priceItems } from "@/db/schema";
 import type {
@@ -175,24 +175,7 @@ export async function refreshWorkerPlacePricingSummary(
     .where(eq(places.id, placeId));
 }
 
-export async function lockWorkerPriceReportModerationGroup(
-  db: WorkerDbExecutor,
-  input: { placeId: string; normalizedLabel: string },
-) {
-  await db.execute(sql`
-    select pg_advisory_xact_lock(
-      hashtextextended(${`${input.placeId}:${input.normalizedLabel}`}, 0)
-    )
-  `);
-}
-
-export async function lockWorkerPriceReportModerationReport(
-  db: WorkerDbExecutor,
-  reportId: string,
-) {
-  await db.execute(sql`
-    select pg_advisory_xact_lock(
-      hashtextextended(${reportId}, 0)
-    )
-  `);
+// price_items와 장소 가격 요약을 바꾸는 모든 transaction은 이 장소 잠금을 가장 먼저 잡는다.
+export function placePricingLock(placeId: AnyColumn) {
+  return sql`pg_advisory_xact_lock(hashtextextended(${placeId}::text, 0))`;
 }

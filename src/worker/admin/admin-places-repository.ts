@@ -12,7 +12,10 @@ import type { PlaceModerationInput } from "@/features/submission/schema";
 import type { PendingPlace } from "@/shared/admin-contracts";
 import { DomainError } from "@/worker/http/api-error";
 import { getWorkerDb, type WorkerDatabaseBindings } from "@/worker/db";
-import { refreshWorkerPlacePricingSummary } from "@/worker/admin/admin-price-helpers";
+import {
+  placePricingLock,
+  refreshWorkerPlacePricingSummary,
+} from "@/worker/admin/admin-price-helpers";
 import {
   ADMIN_QUEUE_MAX_PAGE_SIZE,
   ADMIN_QUEUE_PAGE_SIZE,
@@ -238,6 +241,7 @@ export async function moderateWorkerPlaceSubmission(
         representativePriceAmount: places.representativePriceAmount,
         representativePriceLabel: places.representativePriceLabel,
         createdAt: places.createdAt,
+        lock: placePricingLock(places.id),
       })
       .from(places)
       .where(and(eq(places.slug, slug), eq(places.status, "pending_review")))

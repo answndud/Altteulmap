@@ -4,8 +4,7 @@ import { adminActions, places, priceItems, priceReports } from "@/db/schema";
 import type { PriceReportModerationInput } from "@/features/places/write-schema";
 import {
   formatDate,
-  lockWorkerPriceReportModerationReport,
-  lockWorkerPriceReportModerationGroup,
+  placePricingLock,
   refreshWorkerPlacePricingSummary,
   toAdminActionUserId,
 } from "@/worker/admin/admin-price-helpers";
@@ -30,7 +29,10 @@ export async function moderateWorkerPriceReport(
   const db = getWorkerDb(env);
 
   return await db.transaction(async (tx) => {
-    await lockWorkerPriceReportModerationReport(tx, reportId);
+    await tx
+      .select({ lock: placePricingLock(priceReports.placeId) })
+      .from(priceReports)
+      .where(eq(priceReports.id, reportId));
 
     const [existingReport] = await tx
       .select({
@@ -133,11 +135,6 @@ export async function moderateWorkerPriceReport(
     if (!claimedReport) {
       throw new DomainError("CONFLICT", "이미 처리된 가격 정보입니다.");
     }
-
-    await lockWorkerPriceReportModerationGroup(tx, {
-      placeId: existingReport.placeId,
-      normalizedLabel: existingReport.normalizedLabel,
-    });
 
     let matchedPriceItemId = existingReport.priceItemId;
 
