@@ -199,9 +199,7 @@ export async function syncWorkerOAuthUser(
 
   return await db.transaction(async (tx) => {
     const linkedAccount = await tx
-      .select({
-        ...userFields,
-      })
+      .select(userFields)
       .from(authAccounts)
       .innerJoin(users, eq(authAccounts.userId, users.id))
       .where(

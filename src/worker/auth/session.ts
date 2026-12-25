@@ -209,7 +209,7 @@ export async function getSessionFromRequest(
   }
 
   const [row] = await getWorkerDb(env)
-      .select({
+    .select({
       id: users.id,
       email: users.email,
       nickname: users.nickname,
@@ -226,16 +226,16 @@ export async function getSessionFromRequest(
     )
     .limit(1)
     .catch((error: unknown) => {
-    if (
-      !anonymousWhenUnavailable &&
-      (error instanceof WorkerDatabaseUnavailableError ||
-        isWorkerDatabaseConnectivityError(error))
-    ) {
-      throw sessionUnavailable();
-    }
+      if (
+        !anonymousWhenUnavailable &&
+        (error instanceof WorkerDatabaseUnavailableError ||
+          isWorkerDatabaseConnectivityError(error))
+      ) {
+        throw sessionUnavailable();
+      }
 
-    throw error;
-  });
+      throw error;
+    });
 
   if (!row) {
     return null;
