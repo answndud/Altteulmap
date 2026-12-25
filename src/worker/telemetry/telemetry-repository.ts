@@ -6,7 +6,6 @@ import {
   getWorkerDb,
   isWorkerDatabaseConnectivityError,
   isWorkerDatabaseEnabled,
-  markWorkerDatabaseUnavailable,
   type WorkerDatabaseBindings,
 } from "@/worker/db";
 
@@ -158,12 +157,9 @@ export async function recordWorkerVisitActivity(
         },
       });
   } catch (error) {
+    // 방문 기록은 연결 장애 때문에 사용자 요청을 실패시키지 않는다.
     if (isWorkerDatabaseConnectivityError(error)) {
-      markWorkerDatabaseUnavailable();
-    }
-
-    if (!isWorkerDatabaseEnabled(env)) {
-      return { ok: true, tracked: false, source: "mock" as const };
+      return { ok: true, tracked: false, source: "database" as const };
     }
 
     throw error;

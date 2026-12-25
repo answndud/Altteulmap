@@ -12,7 +12,11 @@ export type WorkerDatabaseBindings = {
   USE_MOCK_DATA?: string;
 };
 
-const DATABASE_UNAVAILABLE_TTL_MS = 60_000;
+// 차단기: 연결 장애가 연속 3회면 잠깐 열고, 이후 요청 하나만 탐침으로 보낸다.
+const BREAKER_FAILURE_THRESHOLD = 3;
+const BREAKER_OPEN_MS = 1_500;
+// 탐침 요청이 결과 없이 멈춰도 다음 탐침이 나갈 수 있게 한다.
+const BREAKER_PROBE_TTL_MS = 10_000;
 const DATABASE_READ_TIMEOUT_MS = 5_000;
 const DATABASE_STATEMENT_TIMEOUT_MS = 4_500;
 const DATABASE_LOCK_TIMEOUT_MS = 2_000;
@@ -50,10 +54,16 @@ type DatabaseState = {
 type DatabaseContext = {
   env: WorkerDatabaseBindings;
   state?: DatabaseState;
+  // 요청 하나는 실패를 한 번만 센다.
+  failed?: boolean;
 };
 
-const globalForWorkerDb = globalThis as typeof globalThis & {
-  __altteulmapWorkerDbUnavailableUntil?: number;
+// isolate 안의 모든 요청이 함께 쓴다.
+const breaker = {
+  failures: 0,
+  openUntil: 0,
+  probe: null as DatabaseContext | null,
+  probeStartedAt: 0,
 };
 const workerDatabaseStorage = new AsyncLocalStorage<DatabaseContext>();
 
@@ -64,22 +74,123 @@ export class WorkerDatabaseUnavailableError extends Error {
   }
 }
 
-export function isWorkerDatabaseConnectivityError(error: unknown) {
-  const code =
-    error && typeof error === "object" && "code" in error
-      ? String((error as { code?: unknown }).code ?? "")
-      : "";
-  const message =
-    error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+// postgres.js·Node 소켓·PostgreSQL(SQLSTATE) 코드. 오류 메시지에는 요청 파라미터가 섞이므로 메시지로 판정하지 않는다.
+const CONNECTIVITY_ERROR_CODES = new Set([
+  "CONNECT_TIMEOUT",
+  "CONNECTION_CLOSED",
+  "CONNECTION_DESTROYED",
+  "CONNECTION_ENDED",
+  "ECONNREFUSED",
+  "ECONNRESET",
+  "EPIPE",
+  "ETIMEDOUT",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "READ_TIMEOUT",
+  "53300",
+  "57P01",
+  "57P02",
+  "57P03",
+]);
+// 예외: Cloudflare 소켓의 연결 실패에는 코드가 없다. 런타임이 만든 고정 문구 전체가 일치할 때만 인정한다.
+const CODELESS_SOCKET_ERROR_MESSAGES = new Set([
+  "proxy request failed, cannot connect to the specified address",
+  "Network connection lost.",
+]);
 
-  return (
-    code.startsWith("08") ||
-    ["53300", "57P01", "57P02", "57P03"].includes(code) ||
-    message.includes("connection") ||
-    message.includes("connect timeout") ||
-    message.includes("timed out") ||
-    message.includes("econn")
-  );
+export function isWorkerDatabaseConnectivityError(error: unknown) {
+  let current = error;
+
+  // drizzle은 원래 오류를 cause에 담아 감싼다.
+  for (let depth = 0; depth < 5 && current && typeof current === "object"; depth += 1) {
+    const { code, message, cause } = current as {
+      code?: unknown;
+      message?: unknown;
+      cause?: unknown;
+    };
+
+    if (typeof code === "string") {
+      if (code.startsWith("08") || CONNECTIVITY_ERROR_CODES.has(code)) {
+        return true;
+      }
+    } else if (typeof message === "string" && CODELESS_SOCKET_ERROR_MESSAGES.has(message)) {
+      return true;
+    }
+
+    current = cause;
+  }
+
+  return false;
+}
+
+export function resetWorkerDatabaseBreaker() {
+  breaker.failures = 0;
+  breaker.openUntil = 0;
+  breaker.probe = null;
+}
+
+function recordDatabaseFailure(context: DatabaseContext | undefined) {
+  if (context?.failed) {
+    return;
+  }
+
+  if (context) {
+    context.failed = true;
+  }
+
+  breaker.failures += 1;
+  breaker.probe = null;
+
+  if (breaker.failures >= BREAKER_FAILURE_THRESHOLD) {
+    breaker.openUntil = Date.now() + BREAKER_OPEN_MS;
+  }
+}
+
+function recordDatabaseQueryError(context: DatabaseContext | undefined, error: unknown) {
+  if (isWorkerDatabaseConnectivityError(error)) {
+    recordDatabaseFailure(context);
+    return;
+  }
+
+  // SQL·입력 오류는 DB가 응답했다는 뜻이다. 문장 시간 초과(57014)는 성공으로도 실패로도 세지 않는다.
+  const { name, code } = (error ?? {}) as { name?: unknown; code?: unknown };
+
+  if (name === "PostgresError" && code !== "57014") {
+    resetWorkerDatabaseBreaker();
+  }
+}
+
+type SettleableQuery = {
+  resolve(value: unknown): void;
+  reject(error: unknown): void;
+};
+
+/** 읽기·쓰기·인증이 모두 지나는 drizzle의 `client.unsafe` 결과를 한곳에서 관찰한다. */
+function observeQueryOutcomes(
+  client: ReturnType<typeof createPostgresClient>,
+  context: DatabaseContext,
+) {
+  const unsafe = client.unsafe.bind(client);
+
+  client.unsafe = ((...args: Parameters<typeof unsafe>) => {
+    const query = unsafe(...args);
+    // then()을 붙이면 쿼리가 바로 실행되므로, postgres.js Query의 resolve/reject를 감싼다.
+    const settleable = query as unknown as SettleableQuery;
+    const { resolve, reject } = settleable;
+
+    settleable.resolve = (value) => {
+      resetWorkerDatabaseBreaker();
+      resolve(value);
+    };
+    settleable.reject = (error) => {
+      recordDatabaseQueryError(context, error);
+      reject(error);
+    };
+
+    return query;
+  }) as typeof client.unsafe;
 }
 
 function getWorkerDatabaseConnection(env: WorkerDatabaseBindings) {
@@ -108,8 +219,9 @@ export function getWorkerDatabaseConnectionSource(env: WorkerDatabaseBindings) {
   return getWorkerDatabaseConnection(env)?.source ?? "missing";
 }
 
-function createDbState(connectionString: string): DatabaseState {
+function createDbState(connectionString: string, context: DatabaseContext): DatabaseState {
   const client = createPostgresClient(connectionString);
+  observeQueryOutcomes(client, context);
 
   return {
     client,
@@ -119,18 +231,15 @@ function createDbState(connectionString: string): DatabaseState {
 }
 
 function isDatabaseTemporarilyUnavailable() {
-  const unavailableUntil = globalForWorkerDb.__altteulmapWorkerDbUnavailableUntil ?? 0;
-
-  if (unavailableUntil <= 0) {
+  if (breaker.failures < BREAKER_FAILURE_THRESHOLD) {
     return false;
   }
 
-  if (Date.now() >= unavailableUntil) {
-    globalForWorkerDb.__altteulmapWorkerDbUnavailableUntil = 0;
-    return false;
+  if (breaker.probe && Date.now() - breaker.probeStartedAt < BREAKER_PROBE_TTL_MS) {
+    return breaker.probe !== workerDatabaseStorage.getStore();
   }
 
-  return true;
+  return Date.now() < breaker.openUntil;
 }
 
 export function isWorkerDatabaseEnabled(env: WorkerDatabaseBindings) {
@@ -188,14 +297,10 @@ export async function closeWorkerDatabaseConnection() {
   await closeDatabaseState(state);
 }
 
-function resetWorkerDatabaseConnection() {
-  void closeWorkerDatabaseConnection();
-}
-
+/** 연결 장애 1회를 기록하고 이 요청의 연결을 버린다. */
 export function markWorkerDatabaseUnavailable() {
-  globalForWorkerDb.__altteulmapWorkerDbUnavailableUntil =
-    Date.now() + DATABASE_UNAVAILABLE_TTL_MS;
-  resetWorkerDatabaseConnection();
+  recordDatabaseFailure(workerDatabaseStorage.getStore());
+  void closeWorkerDatabaseConnection();
 }
 
 export function getWorkerDb(env: WorkerDatabaseBindings) {
@@ -215,7 +320,13 @@ export function getWorkerDb(env: WorkerDatabaseBindings) {
     );
   }
 
-  const existing = context?.state;
+  // 열림 시간이 지난 뒤 DB를 처음 쓰는 요청이 탐침이 된다.
+  if (breaker.failures >= BREAKER_FAILURE_THRESHOLD && breaker.probe !== context) {
+    breaker.probe = context;
+    breaker.probeStartedAt = Date.now();
+  }
+
+  const existing = context.state;
 
   if (existing?.connectionString === connection.connectionString) {
     return existing.db;
@@ -226,11 +337,8 @@ export function getWorkerDb(env: WorkerDatabaseBindings) {
     void closeDatabaseState(existing);
   }
 
-  const state = createDbState(connection.connectionString);
-
-  if (context) {
-    context.state = state;
-  }
+  const state = createDbState(connection.connectionString, context);
+  context.state = state;
 
   return state.db;
 }
@@ -247,6 +355,11 @@ export async function withWorkerDatabaseConnection<T>(
     } finally {
       const state = context.state;
       context.state = undefined;
+
+      if (breaker.probe === context) {
+        breaker.probe = null;
+      }
+
       await closeDatabaseState(state);
     }
   });
@@ -281,9 +394,14 @@ export async function withWorkerDatabaseReadTimeout<T>(
     const timeoutPromise = new Promise<never>((_, reject) => {
       timeoutHandle = setTimeout(() => {
         timedOut = true;
+        // 응답 없는 DB는 쿼리 오류를 내지 않으므로 여기서 실패로 센다.
+        markWorkerDatabaseUnavailable();
         reject(
-          new Error(
-            `${label} exceeded the ${DATABASE_READ_TIMEOUT_MS}ms database read timeout.`,
+          Object.assign(
+            new Error(
+              `${label} exceeded the ${DATABASE_READ_TIMEOUT_MS}ms database read timeout.`,
+            ),
+            { code: "READ_TIMEOUT" },
           ),
         );
       }, DATABASE_READ_TIMEOUT_MS);
