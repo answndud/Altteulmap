@@ -173,7 +173,12 @@ test("client interaction performance baseline", async ({ page }) => {
   measurements.push(
     await measure("map.cluster_click_to_detail_or_marker_visible", async () => {
       serveClusterFixtureOnce();
+      // 새로고침 응답이 끝나기 전에 누르면 아래에서 그 응답을 확대 응답으로 잘못 읽는다.
+      const fixtureResponsePromise = page.waitForResponse(
+        (response) => response.headers()["x-altteulmap-map-cache"] === "perf-fixture",
+      );
       await page.getByTestId("map-refresh-button").click();
+      await fixtureResponsePromise;
 
       await expect(page.locator('[data-marker-kind="cluster"]').first()).toBeVisible();
 
