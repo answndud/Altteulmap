@@ -82,6 +82,8 @@ export function useMapRoutePlaces({
     PlacePreviewRecord[] | null
   >(null);
   const [viewport, setViewport] = useState<MapViewport | null>(null);
+  // 검색 조건이 바뀌어도 보던 화면을 유지한다.
+  const viewportRef = useRef<MapViewport | null>(null);
   const lastViewportRequestPathRef = useRef<string | null>(null);
   const requestSequenceRef = useRef(0);
   const activeRequestControllerRef = useRef<AbortController | null>(null);
@@ -99,19 +101,28 @@ export function useMapRoutePlaces({
   }, []);
 
   useEffect(() => {
+    viewportRef.current = viewport;
+  }, [viewport]);
+
+  useEffect(() => {
     activeRequestControllerRef.current?.abort();
 
     const controller = new AbortController();
     const requestSequence = ++requestSequenceRef.current;
     setIsManualRefreshPending(false);
     const initialViewport =
-      searchScope === "viewport" ? createBootstrapViewport() : null;
+      searchScope === "viewport"
+        ? (viewportRef.current ?? createBootstrapViewport())
+        : null;
     const initialApiPath = buildMapApiPath(searchParams, initialViewport);
 
     shouldIgnoreFirstViewportSyncRef.current = searchScope === "viewport";
     lastViewportRequestPathRef.current = initialApiPath;
     pendingSelectionResetRef.current = true;
-    setViewport(initialViewport);
+    // 전체 지역 검색 중에도 마지막으로 본 화면은 남겨 둔다.
+    if (initialViewport) {
+      setViewport(initialViewport);
+    }
     setState((current) => ({
       status: "loading",
       data: current.data,

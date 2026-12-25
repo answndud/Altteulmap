@@ -436,13 +436,16 @@ const FAKE_NAVER_SDK = `
     setCenter(point) { this.center = point; this.move(); }
     setZoom(zoom) { this.zoom = zoom; this.move(); }
     panTo(point) { this.center = point; window.__panCount = (window.__panCount ?? 0) + 1; this.move(); }
-    fitBounds(b) { this.center = new LatLng((b.sw.lat() + b.ne.lat()) / 2, (b.sw.lng() + b.ne.lng()) / 2); this.move(); }
+    fitBounds(b) { (window.__fits ??= []).push(b); this.center = new LatLng((b.sw.lat() + b.ne.lat()) / 2, (b.sw.lng() + b.ne.lng()) / 2); this.move(); }
     autoResize() {}
     destroy() {}
   }
   window.naver = { maps: {
     Map: FakeMap, LatLng, LatLngBounds,
-    Marker: class { setMap() {} },
+    Marker: class {
+      constructor(options) { this.options = options; this.map = options.map; (window.__markers ??= []).push(this); }
+      setMap(map) { this.map = map; }
+    },
     Point: class {}, Size: class {},
     Event: { addListener: (target, name, fn) => {
       const entry = listeners.get(target) ?? {};
@@ -450,6 +453,7 @@ const FAKE_NAVER_SDK = `
       listeners.set(target, entry);
     } },
   } };
+  window.__clickMarker = (marker) => fire(marker, "click");
   window.__altteulmapNaverMapReady__?.();
 })();
 `;
@@ -528,4 +532,63 @@ test("B138: localhost가 아닌 호스트의 미리보기 마커는 늘어나지
   expect(markerBox.y).toBeGreaterThanOrEqual(panelBox.y);
   expect(markerBox.x + markerBox.width).toBeLessThanOrEqual(panelBox.x + panelBox.width);
   expect(markerBox.y + markerBox.height).toBeLessThanOrEqual(panelBox.y + panelBox.height);
+});
+
+type FakeWindow = {
+  __fakeMap: { center: unknown; move: () => void };
+  __markers?: Array<{ map: unknown; options: { title: string } }>;
+  __clickMarker: (marker: unknown) => void;
+  __fits?: Array<{ sw: { lat(): number }; ne: { lat(): number } }>;
+  naver: { maps: { LatLng: new (lat: number, lng: number) => unknown } };
+};
+
+const isMapApi = (url: string) => url.includes("/api/places/map?");
+
+async function openFakeMap(page: Page, path = "/") {
+  await routeMapKey(page);
+  await page.route("https://oapi.map.naver.com/**", (route) =>
+    route.fulfill({ contentType: "application/javascript", body: FAKE_NAVER_SDK }),
+  );
+  await page.goto(`http://map.localhost:3107${path}`);
+  await page.waitForFunction(() => Boolean((window as unknown as FakeWindow).__fakeMap));
+  // 첫 진입의 지도 동기화 재조회가 끝나기를 기다린다.
+  await page.waitForTimeout(1500);
+}
+
+async function moveFakeMap(page: Page, lat: number, lng: number) {
+  await page.evaluate(([nextLat, nextLng]) => {
+    const view = window as unknown as FakeWindow;
+    view.__fakeMap.center = new view.naver.maps.LatLng(nextLat!, nextLng!);
+    view.__fakeMap.move();
+  }, [lat, lng]);
+}
+
+const fakeMarkerTitles = (page: Page) =>
+  page.evaluate(() =>
+    ((window as unknown as FakeWindow).__markers ?? [])
+      .filter((marker) => marker.map)
+      .map((marker) => marker.options.title),
+  );
+
+async function clickFakeMarker(page: Page, pattern: string) {
+  await page.evaluate((source) => {
+    const view = window as unknown as FakeWindow;
+    const marker = (view.__markers ?? []).find(
+      (item) => item.map && new RegExp(source).test(item.options.title),
+    );
+    view.__clickMarker(marker);
+  }, pattern);
+}
+
+test("B92: 지도를 옮긴 뒤 업종을 바꿔도 보던 화면으로 조회한다", async ({ page }) => {
+  await openFakeMap(page);
+  const panned = page.waitForResponse((response) => isMapApi(response.url()));
+  await moveFakeMap(page, 35.16, 129.06);
+  await panned;
+
+  const request = page.waitForRequest((item) => item.url().includes("category=laundry"));
+  await page.getByText("업종 필터").click();
+  await page.getByRole("button", { name: /생활서비스/ }).first().click();
+  await page.getByRole("link", { name: "세탁업" }).first().click();
+  expect(Number(new URL((await request).url()).searchParams.get("minLat"))).toBeLessThan(36);
 });
