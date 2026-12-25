@@ -18,12 +18,6 @@ type PlaceDetailResponse = {
   item: PlaceRecord;
 };
 
-type PlaceDetailLoadState =
-  | { status: "idle"; data: null; error: null }
-  | { status: "loading"; data: null; error: null }
-  | { status: "success"; data: PlaceRecord; error: null }
-  | { status: "error"; data: null; error: string };
-
 export function PlaceDetailSheet({
   bookmarked,
   loginHref,
@@ -43,11 +37,7 @@ export function PlaceDetailSheet({
   const parsedNote = parsePlaceNote(place.note);
   const sharePayload = createPlaceSharePayload(place, "detail_sheet");
   const dragCleanupRef = useRef<(() => void) | null>(null);
-  const [detailState, setDetailState] = useState<PlaceDetailLoadState>({
-    status: "idle",
-    data: null,
-    error: null,
-  });
+  const [detail, setDetail] = useState<PlaceRecord | "loading" | "error">("loading");
   const [detailRetryCount, setDetailRetryCount] = useState(0);
 
   useEffect(() => {
@@ -59,7 +49,7 @@ export function PlaceDetailSheet({
   useEffect(() => {
     const controller = new AbortController();
 
-    setDetailState({ status: "loading", data: null, error: null });
+    setDetail("loading");
 
     fetch(`/api/places/${encodeURIComponent(place.id)}`, {
       cache: "no-store",
@@ -67,27 +57,18 @@ export function PlaceDetailSheet({
     })
       .then(async (response) => {
         if (!response.ok) {
-          throw new Error("상세 정보를 불러오지 못했습니다.");
+          throw new Error(`Place detail request failed: ${response.status}`);
         }
 
         return (await response.json()) as PlaceDetailResponse;
       })
       .then((payload) => {
-        setDetailState({ status: "success", data: payload.item, error: null });
+        setDetail(payload.item);
       })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) {
-          return;
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setDetail("error");
         }
-
-        setDetailState({
-          status: "error",
-          data: null,
-          error:
-            error instanceof Error
-              ? error.message
-              : "상세 정보를 불러오지 못했습니다.",
-        });
       });
 
     return () => {
@@ -95,7 +76,7 @@ export function PlaceDetailSheet({
     };
   }, [detailRetryCount, place.id]);
 
-  const detailPlace = detailState.status === "success" ? detailState.data : null;
+  const detailPlace = typeof detail === "object" ? detail : null;
 
   return (
     <aside
@@ -219,13 +200,13 @@ export function PlaceDetailSheet({
       ) : null}
 
       <div className="mt-3 grid gap-2.5 sm:mt-4 sm:gap-3" data-testid="place-detail-inline-details">
-        {detailState.status === "loading" ? (
+        {detail === "loading" ? (
           <div className="rounded-[0.85rem] border border-dashed border-[var(--altteul-surface-border-strong)] bg-[var(--altteul-bg-subtle)] px-4 py-3 text-sm text-[var(--altteul-text-tertiary)]">
             상세 정보를 불러오는 중입니다.
           </div>
         ) : null}
 
-        {detailState.status === "error" ? (
+        {detail === "error" ? (
           <div className="rounded-[0.85rem] border border-[var(--altteul-warning-border)] bg-[var(--altteul-warning-soft)] px-4 py-3 text-sm text-[var(--altteul-warning-text)]">
             <p>일부 정보를 불러오지 못했습니다. 기본 정보는 표시하고 있습니다.</p>
             <button

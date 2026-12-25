@@ -58,16 +58,35 @@ export function getClusterMarkerVisual(placeCount: number) {
   };
 }
 
+export function getClusterMarkerSizeClass(placeCount: number) {
+  if (placeCount >= 100) {
+    return "altteulmap-cluster-marker--lg";
+  }
+
+  return placeCount >= 20
+    ? "altteulmap-cluster-marker--md"
+    : "altteulmap-cluster-marker--sm";
+}
+
+export function getPlaceMarkerToneClass(
+  place: PlaceMarkerPriceInput,
+  isActive: boolean,
+) {
+  if (isActive) {
+    return "altteulmap-marker-icon--active";
+  }
+
+  return place.verificationStatus === "verified"
+    ? "altteulmap-marker-icon--verified"
+    : "altteulmap-marker-icon--unverified";
+}
+
 function createPlaceMarkerIconHtml(
   place: PlaceMarkerPriceInput,
   isActive: boolean,
 ) {
   const label = formatPriceText(place.representativePriceAmount);
-  const toneClass = isActive
-    ? "altteulmap-marker-icon--active"
-    : place.verificationStatus === "verified"
-      ? "altteulmap-marker-icon--verified"
-      : "altteulmap-marker-icon--unverified";
+  const toneClass = getPlaceMarkerToneClass(place, isActive);
 
   return `
     <div class="altteulmap-marker-icon ${toneClass}">
@@ -105,12 +124,7 @@ export function formatClusterMinPrice(amount: number | undefined) {
 function createClusterIconHtml(placeCount: number, minPriceAmount?: number) {
   const priceLabel = formatClusterMinPrice(minPriceAmount);
 
-  const sizeClass =
-    placeCount >= 100
-      ? "altteulmap-cluster-marker--lg"
-      : placeCount >= 20
-        ? "altteulmap-cluster-marker--md"
-        : "altteulmap-cluster-marker--sm";
+  const sizeClass = getClusterMarkerSizeClass(placeCount);
 
   return `
     <div class="altteulmap-cluster-marker ${sizeClass}">

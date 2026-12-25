@@ -40,15 +40,10 @@ export function MobilePlaceListSheet({
         className="pointer-events-auto fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-[2147483647] flex justify-center xl:hidden"
         onClickCapture={openSheet}
         onPointerDownCapture={openSheet}
-        onTouchStartCapture={openSheet}
       >
         <button
           type="button"
           data-testid="mobile-place-list-open"
-          onPointerDown={openSheet}
-          onMouseDown={openSheet}
-          onTouchStart={openSheet}
-          onClick={openSheet}
           className="altteulmap-button altteulmap-accent-solid pointer-events-auto inline-flex min-h-12 w-full max-w-[28rem] items-center justify-between gap-3 px-4 py-2.5 text-sm font-semibold shadow-[var(--altteul-shadow-overlay)]"
         >
           <span>지도 결과 목록</span>

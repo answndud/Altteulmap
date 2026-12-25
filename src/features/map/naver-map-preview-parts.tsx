@@ -5,7 +5,9 @@ import type {
 import {
   formatMarkerCount,
   formatClusterMinPrice,
+  getClusterMarkerSizeClass,
   getClusterMarkerVisual,
+  getPlaceMarkerToneClass,
   getPlaceMarkerVisual,
 } from "@/features/map/naver-map-marker-visuals";
 import {
@@ -20,30 +22,6 @@ export type PreviewMarkerDisplayItem = {
   left: number;
   zIndex: number;
 };
-
-function getClusterMarkerSizeClass(placeCount: number) {
-  if (placeCount >= 100) {
-    return "altteulmap-cluster-marker--lg";
-  }
-
-  if (placeCount >= 20) {
-    return "altteulmap-cluster-marker--md";
-  }
-
-  return "altteulmap-cluster-marker--sm";
-}
-
-function getPlaceMarkerToneClass(
-  marker: Extract<MapDisplayMarker, { kind: "place" }>,
-) {
-  if (marker.isActive) {
-    return "altteulmap-marker-icon--active";
-  }
-
-  return marker.place.verificationStatus === "verified"
-    ? "altteulmap-marker-icon--verified"
-    : "altteulmap-marker-icon--unverified";
-}
 
 export function LocalFallbackTileLayer({
   center,
@@ -137,7 +115,10 @@ export function PreviewMarkerLayer({
         }
 
         const placeVisual = getPlaceMarkerVisual(marker.place, marker.isActive);
-        const placeToneClass = getPlaceMarkerToneClass(marker);
+        const placeToneClass = getPlaceMarkerToneClass(
+          marker.place,
+          marker.isActive,
+        );
 
         return (
           <foreignObject
