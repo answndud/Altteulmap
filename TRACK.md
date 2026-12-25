@@ -16,7 +16,25 @@ Observable finish state:
 
 ## Active
 
-No active work
+### Phase 1. 감사에서 찾은 불필요한 코드 정리 (위험 낮음)
+
+동작을 바꾸지 않는다. 각 항목은 지우기 전에 현재 코드에서 참조가 없는지 다시 확인하고, 근거가 달라진 항목은 건너뛴다.
+
+1. **서버와 테스트**
+   - Files: `src/worker/**`, `src/shared/**`, `src/lib/**`, `tests/**`
+   - Changes: 테스트만 부르는 함수, 도달할 수 없는 분기, 중복 타입, 실패할 수 없는 단언과 복사된 테스트 절차를 지운다.
+   - Verify: `npm run verify`, `npm run verify:quality`, `npm run test:integration`, `npm run test:e2e:full`
+   - Done: 검사가 모두 통과하고 공개 API 응답이 그대로다.
+2. **화면**
+   - Files: `src/client/**`, `src/features/**`
+   - Changes: 도달할 수 없는 mock 데이터, 이전 프레임워크 잔재, 쓰이지 않는 스타일, prop, 중복 타입을 지운다.
+   - Verify: `npm run verify`, `npm run verify:quality`, `npm run test:e2e:full`
+   - Done: 검사가 모두 통과하고 주요 화면의 전후 스크린샷이 같다.
+3. **스크립트, CI, seed, 문서**
+   - Files: `scripts/**`, `.github/**`, `package.json`, `src/db/seed.ts`, `data/goodprice/import-meta.json`, `README.md`, `docs/**`, 루트 설정 파일
+   - Changes: 부르는 곳이 없거나 이미 실패하는 스크립트와 npm script, 끝난 이전 작업의 잔재, 사실과 다른 문장을 지운다.
+   - Verify: `npm run verify`, `npm run verify:quality`, `npm run db:check:drift`, `npm run test:integration`
+   - Done: 검사가 모두 통과하고 문서가 가리키는 명령이 모두 존재한다.
 
 ## Backlog
 - 가격 제보 승인 1건이 운영 왕복 지연에서 약 5초 걸리므로 승인 트랜잭션의 구문을 줄이기. `admin-price-review-repository.ts`의 조회와 갱신을 합치고, 왕복을 더한 로컬 프록시로 전후를 잰다
