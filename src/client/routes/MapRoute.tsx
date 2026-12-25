@@ -62,7 +62,6 @@ export function MapRoute() {
     displayedPlaces,
     isServerTrimmed,
     mapMarkers,
-    places,
     totalPlaceCount,
     trendingPlaces,
     visiblePlaceCount,
@@ -133,7 +132,6 @@ export function MapRoute() {
             onCloseSelectedPlace={resetSelectedPlace}
             onReactionUpdate={updateReaction}
             onSelectPlace={selectPlace}
-            placesLength={places.length}
             searchScope={searchScope}
             selectedPlace={selectedPlace}
             state={state}

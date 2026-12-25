@@ -1,5 +1,3 @@
-"use client";
-
 import {
   useCallback,
   useEffect,
@@ -177,10 +175,6 @@ export function PreviewMap({
     }
 
     const handleWheel = (event: globalThis.WheelEvent) => {
-      if (!shouldShowLocalTiles || !enableLocalWheelZoom) {
-        return;
-      }
-
       event.preventDefault();
       zoomLocalFallback(event.deltaY);
     };
@@ -224,12 +218,7 @@ export function PreviewMap({
     (event: PointerEvent<HTMLDivElement>) => {
       const dragState = dragStateRef.current;
 
-      if (
-        !dragState ||
-        dragState.pointerId !== event.pointerId ||
-        !shouldShowLocalTiles ||
-        !enableLocalWheelZoom
-      ) {
+      if (!dragState || dragState.pointerId !== event.pointerId) {
         return;
       }
 
@@ -244,7 +233,7 @@ export function PreviewMap({
         getPointFromTilePoint(nextCenterTile, localFallbackZoom),
       );
     },
-    [enableLocalWheelZoom, localFallbackZoom, shouldShowLocalTiles],
+    [localFallbackZoom],
   );
 
   const finishLocalPointerDrag = useCallback(
@@ -267,12 +256,6 @@ export function PreviewMap({
       ref={previewMapRef}
       className={`${enableLocalWheelZoom ? "pointer-events-auto cursor-grab touch-none active:cursor-grabbing" : "pointer-events-none"} altteulmap-map-viewport relative bg-[linear-gradient(to_right,color-mix(in_oklch,var(--altteul-surface-border)_68%,transparent)_1px,transparent_1px),linear-gradient(to_bottom,color-mix(in_oklch,var(--altteul-surface-border)_68%,transparent)_1px,transparent_1px)] bg-[size:32px_32px] bg-[var(--altteul-bg-surface)]`}
       data-testid="map-panel-preview"
-      data-local-zoom={shouldShowLocalTiles ? localFallbackZoom : undefined}
-      data-local-center={
-        shouldShowLocalTiles
-          ? `${localFallbackCenter.latitude.toFixed(5)},${localFallbackCenter.longitude.toFixed(5)}`
-          : undefined
-      }
       onPointerDown={handleLocalPointerDown}
       onPointerMove={handleLocalPointerMove}
       onPointerUp={finishLocalPointerDrag}

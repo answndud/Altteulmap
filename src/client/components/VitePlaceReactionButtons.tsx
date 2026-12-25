@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { getRateLimitFeedbackMessage } from "@/lib/rate-limit-feedback";
 import type { PlaceReactionType } from "@/features/places/types";
 
-type PlaceReactionUpdate = {
+export type PlaceReactionUpdate = {
   placeId: string;
   likeCount: number;
   dislikeCount: number;
@@ -18,18 +18,7 @@ type VitePlaceReactionButtonsProps = {
   onUpdate?: (nextState: PlaceReactionUpdate) => void;
 };
 
-type ReactionState = {
-  dislikeCount: number;
-  likeCount: number;
-  viewerReaction: PlaceReactionType | null;
-};
-
-function getNextReaction(
-  currentReaction: PlaceReactionType | null,
-  targetReaction: PlaceReactionType,
-) {
-  return currentReaction === targetReaction ? null : targetReaction;
-}
+type ReactionState = Omit<PlaceReactionUpdate, "placeId">;
 
 function ThumbUpIcon({ active }: { active: boolean }) {
   return (
@@ -107,10 +96,8 @@ export function VitePlaceReactionButtons({
     reactionRequestInFlightRef.current = true;
     startTransition(async () => {
       try {
-        const nextReaction = getNextReaction(
-          reactionState.viewerReaction,
-          targetReaction,
-        );
+        const nextReaction =
+          reactionState.viewerReaction === targetReaction ? null : targetReaction;
         const response = await fetch(
           `/api/places/${encodeURIComponent(placeId)}/reaction`,
           {

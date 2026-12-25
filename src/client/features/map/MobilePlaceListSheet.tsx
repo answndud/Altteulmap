@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -7,13 +6,9 @@ import { getCategoryBySlug } from "@/features/categories/catalog";
 import type { PlacePreviewRecord } from "@/features/places/types";
 
 import { formatPriceText } from "@/features/places/price";
+import type { MapListState } from "./map-format";
 
 export type MobileSheetMode = "hidden" | "peek" | "expanded";
-
-type MobilePlaceListState =
-  | { status: "loading"; error: null }
-  | { status: "success"; error: null }
-  | { status: "error"; error: string };
 
 export function MobilePlaceListSheet({
   bookmarkedPlaceIds,
@@ -33,21 +28,14 @@ export function MobilePlaceListSheet({
   onModeChange: (mode: MobileSheetMode) => void;
   onSelectPlace: (place: PlacePreviewRecord) => void;
   places: PlacePreviewRecord[];
-  state: MobilePlaceListState;
+  state: MapListState;
   totalPlaceCount: number;
 }) {
   const [dragStartY, setDragStartY] = useState<number | null>(null);
   const openSheet = () => onModeChange("peek");
-  const renderMobilePortal = (content: ReactNode) => {
-    if (typeof document === "undefined") {
-      return content;
-    }
-
-    return createPortal(content, document.body);
-  };
 
   if (mode === "hidden") {
-    return renderMobilePortal(
+    return createPortal(
       <div
         className="pointer-events-auto fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-[2147483647] flex justify-center xl:hidden"
         onClickCapture={openSheet}
@@ -69,6 +57,7 @@ export function MobilePlaceListSheet({
           </span>
         </button>
       </div>,
+      document.body,
     );
   }
 
@@ -223,5 +212,5 @@ export function MobilePlaceListSheet({
     </section>
   );
 
-  return renderMobilePortal(sheet);
+  return createPortal(sheet, document.body);
 }

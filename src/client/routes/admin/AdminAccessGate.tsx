@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-import type { AdminSessionUser, LoadState } from "@/client/routes/admin/types";
+import type { LoadState } from "@/client/routes/admin/types";
 
 export function AdminAccessGate<T>({
   state,
   children,
 }: {
   state: LoadState<T>;
-  children: (data: T, user: AdminSessionUser) => ReactNode;
+  children: (data: T) => ReactNode;
 }) {
   if (state.status === "loading") {
     return (
@@ -62,5 +62,5 @@ export function AdminAccessGate<T>({
     );
   }
 
-  return children(state.data, state.user);
+  return children(state.data);
 }

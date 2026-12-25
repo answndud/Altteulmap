@@ -1,5 +1,5 @@
 import { moderationActionMap } from "@/client/routes/admin/labels";
-import type { ModerationSuggestion } from "@/client/routes/admin/types";
+import type { ModerationSuggestion } from "@/shared/admin-contracts";
 
 export function DataBadge({ source, mock }: { source: string; mock: boolean }) {
   return (

@@ -2,27 +2,20 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { ViteBookmarkToggleButton } from "@/client/components/ViteBookmarkToggleButton";
-import { VitePlaceReactionButtons } from "@/client/components/VitePlaceReactionButtons";
+import {
+  VitePlaceReactionButtons,
+  type PlaceReactionUpdate,
+} from "@/client/components/VitePlaceReactionButtons";
 import { getCategoryBySlug } from "@/features/categories/catalog";
 import { parsePlaceNote } from "@/features/places/note";
 import { PlaceShareButton } from "@/features/places/place-share-button";
 import { createPlaceSharePayload } from "@/features/places/share";
 import type { PlacePreviewRecord, PlaceRecord } from "@/features/places/types";
 
-import { formatKrw } from "./map-format";
-import { formatPriceText } from "@/features/places/price";
-
-export type PlaceReactionUpdate = {
-  dislikeCount: number;
-  likeCount: number;
-  placeId: string;
-  viewerReaction: PlacePreviewRecord["viewerReaction"];
-};
+import { formatKrw, formatPriceText } from "@/features/places/price";
 
 type PlaceDetailResponse = {
   item: PlaceRecord;
-  source: "database" | "mock";
-  mock: boolean;
 };
 
 type PlaceDetailLoadState =
@@ -33,19 +26,15 @@ type PlaceDetailLoadState =
 
 export function PlaceDetailSheet({
   bookmarked,
-  closeTestId = "place-detail-close",
   loginHref,
   place,
-  testId = "place-detail-sheet",
   onBookmarkUpdate,
   onClose,
   onReactionUpdate,
 }: {
   bookmarked: boolean;
-  closeTestId?: string;
   loginHref: string;
   place: PlacePreviewRecord;
-  testId?: string;
   onBookmarkUpdate: (placeId: string, bookmarked: boolean) => void;
   onClose: () => void;
   onReactionUpdate: (update: PlaceReactionUpdate) => void;
@@ -110,7 +99,7 @@ export function PlaceDetailSheet({
 
   return (
     <aside
-      data-testid={testId}
+      data-testid="place-detail-sheet"
       className="altteulmap-panel fixed inset-x-2 bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-30 max-h-[78dvh] overflow-auto p-3 shadow-[var(--altteul-shadow-overlay)] xl:static xl:max-h-none xl:p-4 xl:shadow-none"
     >
       <button
@@ -190,7 +179,7 @@ export function PlaceDetailSheet({
         <button
           type="button"
           onClick={onClose}
-          data-testid={closeTestId}
+          data-testid="place-detail-close"
           aria-label="상세 닫기"
           className="altteulmap-button flex h-11 w-11 shrink-0 items-center justify-center px-0 text-base font-semibold leading-none"
         >

@@ -12,7 +12,7 @@ import type {
   AdminStats,
   PendingPlace,
   PendingPriceReport,
-} from "@/client/routes/admin/types";
+} from "@/shared/admin-contracts";
 
 export function AdminDashboardRoute() {
   const loadDashboard = useCallback(async () => {

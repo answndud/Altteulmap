@@ -1,17 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 
-type SessionUser = {
-  email?: string | null;
-  name?: string | null;
-  role?: "user" | "admin" | null;
-};
-
-type SessionResponse = {
-  user?: SessionUser;
-};
+import type { AdminSession, AdminSessionUser } from "@/shared/admin-contracts";
 
 export function useSession() {
-  const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
+  const [sessionUser, setSessionUser] = useState<AdminSessionUser | null>(null);
   const [sessionUnknown, setSessionUnknown] = useState(false);
 
   useEffect(() => {
@@ -27,16 +19,12 @@ export function useSession() {
           return null;
         }
 
-        return (await response.json()) as SessionResponse;
+        return (await response.json()) as AdminSession;
       })
       .then((session) => {
         setSessionUser(session?.user ?? null);
       })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setSessionUser(null);
-        }
-      });
+      .catch(() => {});
 
     return () => {
       controller.abort();

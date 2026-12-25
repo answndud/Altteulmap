@@ -19,16 +19,15 @@ export function emitNaverMapViewportChange({
   const viewport = getViewportFromMap(map);
 
   if (!viewport) {
-    return null;
+    return;
   }
 
   const nextKey = serializeViewport(viewport);
 
   if (lastViewportKeyRef.current === nextKey) {
-    return viewport;
+    return;
   }
 
   lastViewportKeyRef.current = nextKey;
   onViewportChange?.(viewport);
-  return viewport;
 }

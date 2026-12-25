@@ -100,15 +100,10 @@ export function BookmarksRoute() {
 
                   <div className="mt-4 flex flex-wrap gap-3">
                     <ViteBookmarkToggleButton
-                      key={`${place.id}:on`}
                       placeId={place.id}
                       bookmarked
                       compact
-                      onUpdate={(nextBookmarked) => {
-                        if (!nextBookmarked) {
-                          removePlace(place.id);
-                        }
-                      }}
+                      onUpdate={() => removePlace(place.id)}
                     />
                     <Link
                       to={`/place/${place.id}`}

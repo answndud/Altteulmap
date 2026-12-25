@@ -1,17 +1,6 @@
-export type MockReportRecord = {
-  id: string;
-  placeId: string;
-  placeName: string;
-  reasonType:
-    | "price_error"
-    | "duplicate_place"
-    | "closed_or_wrong_info"
-    | "promotional_content"
-    | "other";
-  detail: string;
-  status: "open" | "reviewing" | "resolved" | "dismissed";
-  createdAt: string;
-};
+import type { AdminReport } from "@/shared/admin-contracts";
+
+export type MockReportRecord = AdminReport;
 
 export const mockReports: MockReportRecord[] = [
   {

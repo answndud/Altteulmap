@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 
 type PlaceShareButtonProps = {
@@ -9,7 +7,7 @@ type PlaceShareButtonProps = {
   className?: string;
   messageClassName?: string;
   messageTestId?: string;
-  testId?: string;
+  testId: string;
 };
 
 function ShareIcon() {
@@ -40,7 +38,7 @@ export function PlaceShareButton({
   className,
   messageClassName,
   messageTestId = "place-share-message",
-  testId = "place-share-button",
+  testId,
 }: PlaceShareButtonProps) {
   const [message, setMessage] = useState<string | null>(null);
 

@@ -5,13 +5,14 @@ import { fetchJson } from "@/client/routes/admin/api";
 import { AdminAccessGate } from "@/client/routes/admin/AdminAccessGate";
 import { AdminFrame } from "@/client/routes/admin/AdminFrame";
 import { AdminAiReviewPanel, DataBadge, EmptyPanel } from "@/client/routes/admin/AdminShared";
-import { reportReasonMap, reportStatusMap } from "@/client/routes/admin/labels";
+import { reportStatusMap } from "@/client/routes/admin/labels";
+import { reportReasonMap } from "@/features/reports/schema";
 import { useAdminData } from "@/client/routes/admin/useAdminData";
 import type {
   AdminActionResult,
   AdminReport,
   AdminReportListResponse,
-} from "@/client/routes/admin/types";
+} from "@/shared/admin-contracts";
 
 export function AdminReportsRoute() {
   const [version, setVersion] = useState(0);

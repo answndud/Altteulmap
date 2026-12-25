@@ -2,8 +2,6 @@ import { useMemo } from "react";
 
 import { getCategoryBySlug } from "@/features/categories/catalog";
 import type {
-  PlaceBounds,
-  PlaceMapMarkerMode,
   PlaceMapMarkerRecord,
   PlacePreviewRecord,
 } from "@/features/places/types";
@@ -13,22 +11,8 @@ import {
   deriveTrendingPlaces,
   mergeSelectedPlaceIntoList,
 } from "./map-route-derived";
+import type { MapPlacesLoadState } from "./use-map-route-places";
 import { getSearchScope } from "./map-query";
-
-type MapPlacesResponse = {
-  bounds: PlaceBounds | null;
-  count: number;
-  items: PlacePreviewRecord[];
-  trendingPlaces?: PlacePreviewRecord[];
-  mapMarkers: PlaceMapMarkerRecord[];
-  markerMode: PlaceMapMarkerMode;
-  returnedCount: number;
-};
-
-type MapPlacesLoadState =
-  | { status: "loading"; data: MapPlacesResponse | null; error: null }
-  | { status: "success"; data: MapPlacesResponse; error: null }
-  | { status: "error"; data: MapPlacesResponse | null; error: string };
 
 export function useMapRouteViewModel({
   optimisticClusterPlaces,
