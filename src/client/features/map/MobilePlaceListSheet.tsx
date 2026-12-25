@@ -57,8 +57,8 @@ export function MobilePlaceListSheet({
           </span>
         </button>
       </div>,
-    document.body,
-  );
+      document.body,
+    );
   }
 
   const isExpanded = mode === "expanded";
@@ -212,7 +212,5 @@ export function MobilePlaceListSheet({
     </section>
   );
 
-  return createPortal(sheet,
-    document.body,
-  );
+  return createPortal(sheet, document.body);
 }
