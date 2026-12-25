@@ -14,6 +14,7 @@ import { DomainError } from "@/worker/http/api-error";
 import { getWorkerDb, type WorkerDatabaseBindings } from "@/worker/db";
 import {
   placePricingLock,
+  rethrowPlaceBusy,
   refreshWorkerPlacePricingSummary,
 } from "@/worker/admin/admin-price-helpers";
 import {
@@ -344,5 +345,5 @@ export async function moderateWorkerPlaceSubmission(
         })),
       ),
     };
-  });
+  }).catch(rethrowPlaceBusy);
 }

@@ -5,6 +5,7 @@ import { normalizePriceLabel } from "@/features/places/normalization";
 import type { AdminPriceItemUpdateInput } from "@/features/places/write-schema";
 import {
   placePricingLock,
+  rethrowPlaceBusy,
   refreshWorkerPlacePricingSummary,
   toAdminActionUserId,
   toAdminPriceItemRecord,
@@ -142,5 +143,5 @@ export async function updateWorkerPriceItem(
       item: toAdminPriceItemRecord(updatedItem),
       placeId: existingItem.placeSlug,
     };
-  });
+  }).catch(rethrowPlaceBusy);
 }

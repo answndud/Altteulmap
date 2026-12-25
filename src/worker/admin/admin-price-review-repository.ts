@@ -5,6 +5,7 @@ import type { PriceReportModerationInput } from "@/features/places/write-schema"
 import {
   formatDate,
   placePricingLock,
+  rethrowPlaceBusy,
   refreshWorkerPlacePricingSummary,
   toAdminActionUserId,
 } from "@/worker/admin/admin-price-helpers";
@@ -299,5 +300,5 @@ export async function moderateWorkerPriceReport(
           refreshedPriceItem?.verificationStatus ?? undefined,
       },
     };
-  });
+  }).catch(rethrowPlaceBusy);
 }
