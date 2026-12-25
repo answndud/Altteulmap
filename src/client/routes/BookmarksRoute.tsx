@@ -9,7 +9,7 @@ function formatKrw(amount: number) {
 }
 
 export function BookmarksRoute() {
-  const { setState, state } = useBookmarkedPlaces();
+  const { loadMore, more, removePlace, retry, state } = useBookmarkedPlaces();
 
   return (
     <main className="bg-[var(--altteul-bg-canvas)] px-4 py-6 sm:px-6 sm:py-8">
@@ -51,7 +51,14 @@ export function BookmarksRoute() {
 
         {state.status === "error" ? (
           <div className="mt-6 rounded-[0.875rem] border border-[var(--altteul-warning-border)] bg-[var(--altteul-warning-soft)] p-6 text-sm text-[var(--altteul-warning-text)]">
-            {state.error}
+            <p role="alert">{state.error}</p>
+            <button
+              type="button"
+              onClick={retry}
+              className="altteulmap-button mt-4 px-4 py-2 text-sm font-medium"
+            >
+              다시 시도
+            </button>
           </div>
         ) : null}
 
@@ -101,23 +108,9 @@ export function BookmarksRoute() {
                       initialBookmarked
                       compact
                       onUpdate={(nextBookmarked) => {
-                        if (nextBookmarked) {
-                          return;
+                        if (!nextBookmarked) {
+                          removePlace(place.id);
                         }
-
-                        setState((current) =>
-                          current.status === "success"
-                            ? {
-                                ...current,
-                                data: {
-                                  ...current.data,
-                                  items: current.data.items.filter(
-                                    (item) => item.place.id !== place.id,
-                                  ),
-                                },
-                              }
-                            : current,
-                        );
                       }}
                     />
                     <Link
@@ -139,7 +132,28 @@ export function BookmarksRoute() {
           </div>
         ) : null}
 
-        {state.status === "success" && state.data.items.length === 0 ? (
+        {state.status === "success" && state.data.nextCursor ? (
+          <div className="mt-6 flex flex-col items-center gap-3">
+            {more.error ? (
+              <p role="alert" className="w-full border border-[var(--altteul-warning-border)] bg-[var(--altteul-warning-soft)] p-4 text-sm text-[var(--altteul-warning-text)]">
+                {more.error}
+              </p>
+            ) : null}
+            <button
+              type="button"
+              data-testid="bookmark-load-more"
+              onClick={loadMore}
+              disabled={more.loading}
+              className="altteulmap-button px-5 py-3 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {more.loading ? "불러오는 중" : more.error ? "다시 시도" : "더 보기"}
+            </button>
+          </div>
+        ) : null}
+
+        {state.status === "success" &&
+        state.data.items.length === 0 &&
+        !state.data.nextCursor ? (
           <div className="mt-6 rounded-[0.875rem] border border-dashed border-[var(--altteul-surface-border-strong)] bg-[var(--altteul-bg-surface)] p-6 text-sm leading-7 text-[var(--altteul-text-secondary)] sm:p-8">
             <p className="text-base font-semibold text-[var(--altteul-text-strong)]">
               아직 저장한 장소가 없어요
