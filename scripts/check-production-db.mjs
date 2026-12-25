@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import process from "node:process";
 
 import postgres from "postgres";
@@ -111,6 +113,33 @@ function buildClientOptions(connection) {
   };
 }
 
+// journal의 migration이 모두 같은 내용으로 적용됐는지 비교해 다른 점을 돌려준다.
+function findMigrationProblems(applied) {
+  const journal = JSON.parse(readFileSync("drizzle/meta/_journal.json", "utf8"));
+  const appliedByTime = new Map(applied.map((row) => [Number(row.created_at), row.hash]));
+  const problems = [];
+
+  for (const entry of journal.entries) {
+    const hash = createHash("sha256")
+      .update(readFileSync(`drizzle/${entry.tag}.sql`, "utf8"))
+      .digest("hex");
+
+    if (!appliedByTime.has(entry.when)) {
+      problems.push(`not applied: ${entry.tag}`);
+    } else if (appliedByTime.get(entry.when) !== hash) {
+      problems.push(`content differs from the applied migration: ${entry.tag}`);
+    }
+
+    appliedByTime.delete(entry.when);
+  }
+
+  for (const createdAt of appliedByTime.keys()) {
+    problems.push(`applied but not in the journal: created_at ${createdAt}`);
+  }
+
+  return problems;
+}
+
 async function readMigrationStatus(sql) {
   const drizzleTableRows = await sql`
     select exists (
@@ -125,19 +154,20 @@ async function readMigrationStatus(sql) {
     return {
       hasDrizzleTable: false,
       latestMigrations: [],
+      problems: ["drizzle migrations table is missing"],
     };
   }
 
-  const latestMigrations = await sql`
+  const migrations = await sql`
     select hash, created_at
     from drizzle.__drizzle_migrations
     order by created_at desc
-    limit 5
   `;
 
   return {
     hasDrizzleTable: true,
-    latestMigrations,
+    latestMigrations: migrations.slice(0, 5),
+    problems: findMigrationProblems(migrations),
   };
 }
 
@@ -294,6 +324,16 @@ async function main() {
           `- ${maskValue(migration.hash, 6, 4)} @ ${formatMigrationCreatedAt(migration.created_at)}`,
         );
       }
+    }
+
+    if (migrationStatus.problems.length > 0) {
+      printSection("Conclusion");
+      printLine("migration history does not match drizzle/meta/_journal.json.");
+      for (const problem of migrationStatus.problems) {
+        printLine(`- ${problem}`);
+      }
+      process.exitCode = 1;
+      return;
     }
 
     if (
