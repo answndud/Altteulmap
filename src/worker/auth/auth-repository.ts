@@ -4,9 +4,8 @@ import { authAccounts, users } from "@/db/schema";
 import { hashPassword, verifyPassword } from "@/features/auth/password";
 import type { CredentialsSignupInput } from "@/features/auth/schema";
 import {
-  matchesConfiguredMockAccountPassword,
+  findMockUser,
   normalizeEmail,
-  toLocalUser,
   trimNickname,
   type WorkerAuthBindings,
   type WorkerAuthUserRecord,
@@ -18,6 +17,13 @@ import {
   isWorkerMockDataEnabled,
 } from "@/worker/db";
 
+const userFields = {
+  id: users.id,
+  email: users.email,
+  nickname: users.nickname,
+  role: users.role,
+};
+
 async function getWorkerCredentialsUserByEmail(
   env: WorkerAuthBindings,
   email: string,
@@ -26,10 +32,7 @@ async function getWorkerCredentialsUserByEmail(
   const normalizedEmail = normalizeEmail(email);
   const [user] = await db
     .select({
-      id: users.id,
-      email: users.email,
-      nickname: users.nickname,
-      role: users.role,
+      ...userFields,
       passwordHash: authAccounts.passwordHash,
     })
     .from(users)
@@ -59,9 +62,7 @@ export async function verifyWorkerCredentials(
 ): Promise<WorkerCredentialsResult> {
   // mock 모드에서만 env에 설정된 고정 계정을 허용한다. 운영 경로에는 평문 폴백이 없다.
   if (isWorkerMockDataEnabled(env)) {
-    const mockUser = matchesConfiguredMockAccountPassword(env, email, password)
-      ? toLocalUser(email)
-      : null;
+    const mockUser = findMockUser(env, email, password);
 
     return mockUser ? { status: "ok", user: mockUser } : { status: "invalid" };
   }
@@ -124,28 +125,10 @@ export async function createWorkerCredentialsUser(
         return emailTakenResult();
       }
 
-      const createdUser = await tx
+      const [createdUser] = await tx
         .insert(users)
-        .values({
-          email: normalizedEmail,
-          nickname,
-        })
-        .returning({
-          id: users.id,
-          email: users.email,
-          nickname: users.nickname,
-          role: users.role,
-        })
-        .then((rows) => rows[0] ?? null);
-
-      if (!createdUser) {
-        return {
-          ok: false as const,
-          code: "SIGNUP_FAILED" as const,
-          message: "회원가입 처리에 실패했습니다. 잠시 후 다시 시도해주세요.",
-          item: null,
-        };
-      }
+        .values({ email: normalizedEmail, nickname })
+        .returning(userFields);
 
       await tx.insert(authAccounts).values({
         userId: createdUser.id,
@@ -217,11 +200,7 @@ export async function syncWorkerOAuthUser(
   return await db.transaction(async (tx) => {
     const linkedAccount = await tx
       .select({
-        accountId: authAccounts.id,
-        id: users.id,
-        email: users.email,
-        nickname: users.nickname,
-        role: users.role,
+        ...userFields,
       })
       .from(authAccounts)
       .innerJoin(users, eq(authAccounts.userId, users.id))
@@ -242,12 +221,7 @@ export async function syncWorkerOAuthUser(
           role: linkedAccount.role,
         }
       : await tx
-          .select({
-            id: users.id,
-            email: users.email,
-            nickname: users.nickname,
-            role: users.role,
-          })
+          .select(userFields)
           .from(users)
           .where(eq(users.email, normalizedEmail))
           .limit(1)
@@ -278,12 +252,7 @@ export async function syncWorkerOAuthUser(
           email: normalizedEmail,
           nickname,
         })
-        .returning({
-          id: users.id,
-          email: users.email,
-          nickname: users.nickname,
-          role: users.role,
-        })
+        .returning(userFields)
         .then((rows) => rows[0] ?? null);
     } else if (!userRecord.nickname && nickname) {
       userRecord = await tx
@@ -293,12 +262,7 @@ export async function syncWorkerOAuthUser(
           updatedAt: new Date(),
         })
         .where(eq(users.id, userRecord.id))
-        .returning({
-          id: users.id,
-          email: users.email,
-          nickname: users.nickname,
-          role: users.role,
-        })
+        .returning(userFields)
         .then((rows) => rows[0] ?? userRecord);
     }
 
@@ -306,15 +270,7 @@ export async function syncWorkerOAuthUser(
       return null;
     }
 
-    if (linkedAccount) {
-      await tx
-        .update(authAccounts)
-        .set({
-          userId: userRecord.id,
-          updatedAt: new Date(),
-        })
-        .where(eq(authAccounts.id, linkedAccount.accountId));
-    } else {
+    if (!linkedAccount) {
       await tx.insert(authAccounts).values({
         userId: userRecord.id,
         provider: input.provider,
