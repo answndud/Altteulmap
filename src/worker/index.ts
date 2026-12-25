@@ -17,6 +17,7 @@ import {
   applySecurityHeaders,
 } from "@/worker/http/security-headers";
 import { deleteExpiredSessions } from "@/worker/auth/session";
+import { deleteExpiredVisitActivity } from "@/worker/telemetry/telemetry-repository";
 import { deleteExpiredRateLimits } from "@/worker/abuse/rate-limit-repository";
 import { DomainError, normalizeErrorBody } from "@/worker/http/api-error";
 import { rejectCrossSiteMutation } from "@/worker/http/csrf";
@@ -305,6 +306,7 @@ export default {
       runWorkerDatabaseRoute(env, async () => {
         const deletedRateLimits = await deleteExpiredRateLimits(env);
         const deletedSessions = await deleteExpiredSessions(env);
+        const deletedVisits = await deleteExpiredVisitActivity(env);
 
         console.log(
           JSON.stringify({
@@ -312,6 +314,7 @@ export default {
             event: "scheduled_cleanup",
             deletedRateLimits,
             deletedSessions,
+            deletedVisits,
           }),
         );
       }),
