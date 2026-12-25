@@ -14,23 +14,19 @@ import {
 import { describeErrorForLog } from "@/worker/http/errors";
 import { listWorkerSocialAuthProviders } from "@/worker/auth/auth-repository";
 import { sql } from "drizzle-orm";
+import type { WorkerDatabaseBindings } from "@/worker/db";
 
-type HealthBindings = {
+type HealthBindings = WorkerDatabaseBindings & {
   ASSETS: AssetFetcher;
   AUTH_KAKAO_CLIENT_ID?: string;
   AUTH_KAKAO_CLIENT_SECRET?: string;
   AUTH_NAVER_CLIENT_ID?: string;
   AUTH_NAVER_CLIENT_SECRET?: string;
-  DATABASE_URL?: string;
-  HYPERDRIVE?: {
-    connectionString?: string;
-  };
   NAVER_MAP_CLIENT_ID?: string;
   NAVER_MAP_KEY_ID?: string;
   TURNSTILE_SITE_KEY?: string;
   SITE_URL?: string;
   TURNSTILE_SECRET_KEY?: string;
-  USE_MOCK_DATA?: string;
 };
 
 type HealthCheckStatus = "ok" | "degraded" | "fail";

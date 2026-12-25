@@ -14,7 +14,6 @@ import { DomainError } from "@/worker/http/api-error";
 import { getWorkerDb, type WorkerDatabaseBindings } from "@/worker/db";
 import { VERIFICATION_REPORTER_THRESHOLD } from "@/worker/services/price-report-rules";
 
-type DataSource = "database";
 type AdminUser = {
   id: string;
 };
@@ -162,7 +161,7 @@ export async function updateWorkerPriceItem(
       message: updatedItem.isActive
         ? "가격 항목을 업데이트했습니다."
         : "가격 항목을 숨겼습니다.",
-      source: "database" as DataSource,
+      source: "database" as const,
       item: toAdminPriceItemRecord(updatedItem),
       placeId: existingItem.placeSlug,
     };

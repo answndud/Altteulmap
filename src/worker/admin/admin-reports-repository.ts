@@ -20,12 +20,10 @@ import { DomainError } from "@/worker/http/api-error";
 import { getWorkerDb, type WorkerDatabaseBindings } from "@/worker/db";
 import { parseModerationSuggestion } from "@/worker/admin/moderation-suggestion-validation";
 
-type DataSource = "database";
 type AdminUser = {
   id: string;
 };
 
-type ModerationSuggestionRecord = ModerationSuggestion;
 
 const dateFormatter = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Asia/Seoul",
@@ -61,7 +59,7 @@ function toModerationSuggestionRecord(row: {
   summary: string;
   checks: unknown;
   flags: unknown;
-}): ModerationSuggestionRecord {
+}): ModerationSuggestion {
   return (
     parseModerationSuggestion({
       suggestedAction: row.suggestedAction,
@@ -183,7 +181,7 @@ export async function listWorkerReports(
     page,
     limit,
     statusCounts,
-    source: "database" as DataSource,
+    source: "database" as const,
   };
 }
 
@@ -268,7 +266,7 @@ export async function updateWorkerReportStatus(
     return {
       ok: true,
       message: "신고 상태를 업데이트했습니다.",
-      source: "database" as DataSource,
+      source: "database" as const,
       item: {
         id: updatedReport.id,
         placeId: placeRow?.slug ?? "unknown-place",

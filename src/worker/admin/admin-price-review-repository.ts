@@ -16,7 +16,6 @@ import {
   decideVerificationStatus,
 } from "@/worker/services/price-report-rules";
 
-type DataSource = "database";
 type AdminUser = {
   id: string;
 };
@@ -104,7 +103,7 @@ export async function moderateWorkerPriceReport(
       return {
         ok: true,
       message: "가격 정보를 반려했습니다.",
-        source: "database" as DataSource,
+        source: "database" as const,
         item: {
           id: existingReport.id,
           placeId: existingReport.placeSlug,
@@ -281,7 +280,7 @@ export async function moderateWorkerPriceReport(
         itemReportedAt > reportedAt
           ? "더 최근 가격이 있어 이력으로만 남기고 현재 가격은 유지했습니다."
           : "가격 정보를 반영했습니다.",
-      source: "database" as DataSource,
+      source: "database" as const,
       item: {
         id: existingReport.id,
         placeId: existingReport.placeSlug,

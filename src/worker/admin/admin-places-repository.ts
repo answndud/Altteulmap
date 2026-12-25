@@ -21,26 +21,18 @@ import {
   ADMIN_QUEUE_MAX_PAGE_SIZE,
   ADMIN_QUEUE_PAGE_SIZE,
 } from "@/worker/admin/admin-queue-config";
+import type { WorkerDbExecutor } from "@/worker/places/places-write-support";
 
-type DataSource = "database";
-type WorkerDb = ReturnType<typeof getWorkerDb>;
-type WorkerDbTransaction = Parameters<Parameters<WorkerDb["transaction"]>[0]>[0];
-type WorkerDbExecutor = WorkerDb | WorkerDbTransaction;
 type VerificationStatus = "verified" | "unverified";
 type AdminUser = {
   id: string;
 };
 
 type PendingPlacePriceItem = PendingPlace["priceItems"][number] & {
-  id: string;
-  label: string;
-  amount: number;
-  unitLabel?: string;
   verificationStatus: VerificationStatus;
   reportedAt: string;
 };
 
-type PendingPlaceRecord = PendingPlace;
 
 const dateFormatter = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Asia/Seoul",
@@ -88,7 +80,7 @@ function toPendingPlaceRecord(
   },
   categorySlug: string | null | undefined,
   items: PendingPlacePriceItem[],
-): PendingPlaceRecord {
+): PendingPlace {
   return {
     id: row.slug,
     name: row.name,
@@ -214,7 +206,7 @@ export async function listWorkerPendingPlaces(
     count: Number(countRow?.count ?? 0),
     page: safePage,
     limit: safeLimit,
-    source: "database" as DataSource,
+    source: "database" as const,
   };
 }
 
@@ -328,7 +320,7 @@ export async function moderateWorkerPlaceSubmission(
         input.decision === "approve"
           ? "장소 제보를 승인했습니다."
           : "장소 제보를 반려했습니다.",
-      source: "database" as DataSource,
+      source: "database" as const,
       item: toPendingPlaceRecord(
         {
           ...existing,

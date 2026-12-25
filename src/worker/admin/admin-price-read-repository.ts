@@ -18,7 +18,6 @@ import {
   ADMIN_QUEUE_PAGE_SIZE,
 } from "@/worker/admin/admin-queue-config";
 
-type DataSource = "database";
 type VerificationStatus = "verified" | "unverified";
 
 type PendingPriceReportRecord = PendingPriceReport & {
@@ -124,7 +123,7 @@ export async function listWorkerPendingPriceReports(
     count: Number(countRow?.count ?? 0),
     page: safePage,
     limit: safeLimit,
-    source: "database" as DataSource,
+    source: "database" as const,
   };
 }
 
@@ -150,7 +149,7 @@ export async function getWorkerAdminPlacePriceDetail(
   if (!placeRow) {
     return {
       item: null,
-      source: "database" as DataSource,
+      source: "database" as const,
     };
   }
 
@@ -187,6 +186,6 @@ export async function getWorkerAdminPlacePriceDetail(
         placeRow.verifiedPriceItemCount > 0 ? "verified" : "unverified",
       priceItems: itemRows.map(toAdminPriceItemRecord),
     },
-    source: "database" as DataSource,
+    source: "database" as const,
   };
 }
