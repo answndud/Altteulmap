@@ -131,7 +131,7 @@ export async function consumeWorkerPersistentRateLimit(
   env: WorkerDatabaseBindings,
   policyName: RateLimitPolicyName,
   actor: WorkerPublicWriteActor,
-  options?: { extraKeys?: Array<{ key: string; limitMultiplier: number }> },
+  options?: { extraKeys?: Array<{ key: string; limit: number }> },
 ): Promise<RateLimitResult | null> {
   if (!isWorkerDatabaseEnabled(env)) {
     return null;
@@ -146,7 +146,7 @@ export async function consumeWorkerPersistentRateLimit(
   if (!actor.user && actor.ip) {
     extraKeys.push({
       key: `ip:${actor.ip}:${policyName}`,
-      limitMultiplier: IP_LIMIT_MULTIPLIER,
+      limit: policy.limit * IP_LIMIT_MULTIPLIER,
     });
   }
 
@@ -154,7 +154,7 @@ export async function consumeWorkerPersistentRateLimit(
     { actorKey: actor.key, limit: policy.limit },
     ...extraKeys.map((extra) => ({
       actorKey: extra.key.slice(0, 160),
-      limit: policy.limit * extra.limitMultiplier,
+      limit: extra.limit,
     })),
   ]);
 

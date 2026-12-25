@@ -49,6 +49,15 @@ export const RATE_LIMIT_POLICIES = {
   },
 } as const;
 
+/**
+ * 이메일을 바꿔 가며 시도해도 묶이는 IP 단위 상한(창 길이는 같은 이름의 정책을 따른다).
+ * 학교·회사처럼 IP를 함께 쓰는 환경을 고려해 개인 한도보다 넉넉하게 둔다.
+ */
+export const AUTH_IP_LIMITS = {
+  authLogin: 50,
+  authSignup: 10,
+} as const;
+
 export type RateLimitPolicyName = keyof typeof RATE_LIMIT_POLICIES;
 
 export type RateLimitResult = {
