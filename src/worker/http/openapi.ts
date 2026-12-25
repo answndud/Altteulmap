@@ -139,7 +139,7 @@ export const apiOperationDocs: Record<string, ApiOperationDoc> = {
     body: bookmarkToggleSchema,
   },
   "GET /api/auth/csrf": { summary: "CSRF 토큰 발급", tag: "인증", access: "public" },
-  "GET /api/auth/providers": { summary: "사용 가능한 로그인 방식", tag: "인증", access: "public" },
+  "GET /api/auth/providers": { summary: "사용 가능한 소셜 로그인", tag: "인증", access: "public" },
   "GET /api/auth/session": { summary: "현재 세션(없으면 빈 객체)", tag: "인증", access: "public" },
   "POST /api/auth/signup": {
     summary: "이메일 가입(성공하면 바로 로그인)",

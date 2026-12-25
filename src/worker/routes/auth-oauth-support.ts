@@ -20,14 +20,6 @@ type OAuthState = {
   provider: OAuthProviderId;
 };
 
-type OAuthTokenResponse = {
-  access_token?: string;
-  refresh_token?: string;
-  token_type?: string;
-  scope?: string;
-  id_token?: string;
-};
-
 type OAuthProfile = {
   email: string | null;
   emailVerified: boolean;
@@ -38,10 +30,6 @@ type OAuthProfile = {
 const oauthTokenResponseSchema = z
   .object({
     access_token: z.string().optional(),
-    refresh_token: z.string().optional(),
-    token_type: z.string().optional(),
-    scope: z.string().optional(),
-    id_token: z.string().optional(),
   })
   .passthrough();
 
@@ -164,7 +152,7 @@ export async function exchangeOAuthToken(
     throw new Error(`OAuth token response was malformed for ${provider}.`);
   }
 
-  return parsed.data satisfies OAuthTokenResponse;
+  return parsed.data;
 }
 
 export async function fetchOAuthProfile(

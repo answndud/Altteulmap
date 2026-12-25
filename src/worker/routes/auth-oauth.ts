@@ -2,7 +2,6 @@ import type { Hono } from "hono";
 
 import { syncWorkerOAuthUser } from "@/worker/auth/auth-repository";
 import {
-  AUTH_CALLBACK_COOKIE_NAME,
   AUTH_OAUTH_STATE_COOKIE_NAME,
   AUTH_OAUTH_STATE_MAX_AGE,
   AUTH_SESSION_COOKIE_NAME,
@@ -48,11 +47,6 @@ function redirectToLoginError(
     value: "",
     maxAge: 0,
   });
-  appendCookie(response, request, {
-    name: AUTH_CALLBACK_COOKIE_NAME,
-    value: "",
-    maxAge: 0,
-  });
 
   return response;
 }
@@ -89,10 +83,6 @@ export function registerAuthOAuthRoutes(
       name: AUTH_OAUTH_STATE_COOKIE_NAME,
       value: state,
       maxAge: AUTH_OAUTH_STATE_MAX_AGE,
-    });
-    appendCookie(response, c.req.raw, {
-      name: AUTH_CALLBACK_COOKIE_NAME,
-      value: callbackUrl,
     });
 
     return response;
@@ -199,11 +189,6 @@ export function registerAuthOAuthRoutes(
       });
       appendCookie(response, c.req.raw, {
         name: AUTH_OAUTH_STATE_COOKIE_NAME,
-        value: "",
-        maxAge: 0,
-      });
-      appendCookie(response, c.req.raw, {
-        name: AUTH_CALLBACK_COOKIE_NAME,
         value: "",
         maxAge: 0,
       });
