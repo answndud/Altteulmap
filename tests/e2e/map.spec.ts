@@ -640,3 +640,21 @@ test("B82: 업종을 고른 상태에서도 다른 상위 묶음을 열 수 있�
   await page.getByTestId("map-search-controls").locator(".altteulmap-scroll-row button").first().click();
   await expect(heading).not.toHaveText(before, { timeout: 3000 });
 });
+
+test("B134: 전체 지역 검색에서 업종을 바꾸면 새 결과로 한 번 초점을 옮긴다", async ({ page }) => {
+  await openFakeMap(page, "/?q=%EC%84%9C%EC%9A%B8&scope=global");
+  const fits = () =>
+    page.evaluate(() =>
+      ((window as unknown as FakeWindow).__fits ?? []).map((fit) => [fit.sw.lat(), fit.ne.lat()]),
+    );
+  await expect.poll(async () => (await fits()).length).toBeGreaterThan(0);
+  const countBefore = (await fits()).length;
+
+  const response = page.waitForResponse((item) => item.url().includes("category=laundry"));
+  await page.getByText("업종 필터").click();
+  await page.getByRole("button", { name: /생활서비스/ }).first().click();
+  await page.getByRole("link", { name: "세탁업" }).first().click();
+  const { bounds } = await (await response).json();
+  await page.waitForTimeout(800);
+  expect((await fits()).slice(countBefore)).toEqual([[bounds.minLat, bounds.maxLat]]);
+});
