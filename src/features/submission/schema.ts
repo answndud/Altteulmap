@@ -3,16 +3,25 @@ import { z } from "zod";
 import { normalizePriceLabel } from "@/features/places/normalization";
 
 function normalizeCoordinateInput(value: unknown) {
-  if (value === "" || value === null || value === undefined) {
+  if (value === null || value === undefined) {
     return undefined;
   }
 
   if (typeof value === "string") {
-    return Number(value);
+    // Number(" ")는 0이 되므로 공백만 있는 값은 미입력으로 본다.
+    const trimmed = value.trim();
+
+    return trimmed ? Number(trimmed) : undefined;
   }
 
   return value;
 }
+
+// 승인한 장소는 지도에 바로 노출되므로 국내 좌표만 받는다.
+const KOREA_BOUNDS = {
+  latitude: { label: "위도", min: 33, max: 39 },
+  longitude: { label: "경도", min: 124, max: 132 },
+} as const;
 
 const optionalLatitudeSchema = z.preprocess(
   normalizeCoordinateInput,
@@ -126,20 +135,25 @@ export const placeModerationSchema = z
     longitude: optionalLongitudeSchema,
   })
   .superRefine((value, context) => {
-    if (value.decision === "approve") {
-      if (typeof value.latitude !== "number") {
-        context.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "승인하려면 위도를 입력해주세요.",
-          path: ["latitude"],
-        });
-      }
+    if (value.decision !== "approve") {
+      return;
+    }
 
-      if (typeof value.longitude !== "number") {
+    for (const axis of ["latitude", "longitude"] as const) {
+      const coordinate = value[axis];
+      const { label, min, max } = KOREA_BOUNDS[axis];
+
+      if (typeof coordinate !== "number") {
         context.addIssue({
           code: z.ZodIssueCode.custom,
-          message: "승인하려면 경도를 입력해주세요.",
-          path: ["longitude"],
+          message: `승인하려면 ${label}를 입력해주세요.`,
+          path: [axis],
+        });
+      } else if (coordinate < min || coordinate > max) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `${label}는 국내 범위(${min}~${max}) 안에서 입력해주세요.`,
+          path: [axis],
         });
       }
     }
