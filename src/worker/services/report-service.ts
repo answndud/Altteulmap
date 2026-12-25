@@ -11,8 +11,6 @@ type ReportReceipt = {
   source: "database" | "mock";
   preview: {
     id: string;
-    placeId: string;
-    placeName: string;
     reasonType: ReportSubmissionInput["reasonType"];
     detail: string;
   };
@@ -44,8 +42,6 @@ export function getReportService(env: WorkerDatabaseBindings) {
             source: "mock" as const,
             preview: {
               id: `vite-report-${crypto.randomUUID()}`,
-              placeId: input.placeId,
-              placeName: input.placeName,
               reasonType: input.reasonType,
               detail: input.detail,
             },
