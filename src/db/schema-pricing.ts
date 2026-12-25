@@ -31,7 +31,6 @@ export const priceItems = pgTable(
       .default("user")
       .notNull(),
     sourceExternalId: varchar("source_external_id", { length: 160 }),
-    sourceImportBatch: varchar("source_import_batch", { length: 80 }),
     label: varchar("label", { length: 120 }).notNull(),
     normalizedLabel: varchar("normalized_label", { length: 120 }).notNull(),
     amount: integer("amount").notNull(),
@@ -61,10 +60,6 @@ export const priceItems = pgTable(
       table.sourceExternalId,
     ),
     index("price_items_place_active_idx").on(table.placeId, table.isActive),
-    index("price_items_place_representative_idx").on(
-      table.placeId,
-      table.isRepresentative,
-    ),
     check("price_items_amount_positive_check", sql`${table.amount} > 0`),
     check(
       "price_items_verified_count_nonnegative_check",
@@ -84,7 +79,6 @@ export const priceReports = pgTable(
       .default("user")
       .notNull(),
     sourceExternalId: varchar("source_external_id", { length: 160 }),
-    sourceImportBatch: varchar("source_import_batch", { length: 80 }),
     priceItemId: uuid("price_item_id").references(() => priceItems.id, {
       onDelete: "set null",
     }),

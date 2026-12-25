@@ -155,6 +155,20 @@
       "when": 1795424789843,
       "tag": "0021_nebulous_malice",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798202264408,
+      "tag": "0022_remove_duplicate_seed_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798202265092,
+      "tag": "0023_drop_unused_columns_indexes",
+      "breakpoints": true
     }
   ]
 }

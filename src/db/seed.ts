@@ -151,7 +151,6 @@ async function main() {
           slug: group.slug,
           name: group.name,
           sortOrder: groupIndex,
-          isActive: true,
         },
         ...group.children.map((category, childIndex) => ({
           id: crypto.randomUUID(),
@@ -159,7 +158,6 @@ async function main() {
           slug: category.slug,
           name: category.name,
           sortOrder: childIndex,
-          isActive: true,
         })),
       ];
     });
@@ -173,7 +171,6 @@ async function main() {
     for (const place of mockPlaces) {
       const placeId = crypto.randomUUID();
       const sourceProvider = "goodprice";
-      const sourceImportBatch = place.lastPriceUpdatedAt;
       const validPriceItems = place.priceItems.filter((item) => item.amount > 0);
       // 최신 가격과 같은 이력(이름·금액·날짜)은 아래에서 최신 가격으로 한 번만 넣는다.
       const priceKey = (label: string, amount: number, date: string) =>
@@ -198,7 +195,6 @@ async function main() {
         district: place.district,
         sourceProvider,
         sourceExternalId: place.id,
-        sourceImportBatch,
         latitude: place.latitude,
         longitude: place.longitude,
         status: "active",
@@ -227,7 +223,6 @@ async function main() {
             placeId,
             sourceProvider,
             sourceExternalId: `${place.id}:${item.id}`,
-            sourceImportBatch,
             label: item.label,
             normalizedLabel: normalizePriceLabel(item.label),
             amount: item.amount,
@@ -255,7 +250,6 @@ async function main() {
           placeId,
           sourceProvider,
           sourceExternalId: `${place.id}:${entry.id}`,
-          sourceImportBatch,
           priceItemId:
             priceItemIdByNormalizedLabel.get(normalizePriceLabel(entry.label)) ??
             null,
@@ -274,7 +268,6 @@ async function main() {
           placeId,
           sourceProvider,
           sourceExternalId: `${place.id}:${item.id}:current`,
-          sourceImportBatch,
           priceItemId:
             priceItemIdByNormalizedLabel.get(normalizePriceLabel(item.label)) ??
             null,

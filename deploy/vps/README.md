@@ -47,6 +47,8 @@ npm run db:migrate
 DATABASE_URL="$PRODUCTION_DATABASE_URL" npm run db:check:production   # 이 스크립트는 DATABASE_URL을 읽는다
 ```
 
+**컬럼을 지우는 migration(`0023` 등)의 순서**: ① 그 컬럼을 쓰지 않는 코드를 배포하고 ② `backup.sh`로 백업한 뒤 ③ `npm run db:migrate`를 실행한다. drizzle은 INSERT에 스키마의 모든 컬럼을 적으므로 순서를 바꾸면 배포돼 있던 코드의 쓰기가 실패한다. 같은 이유로 적용한 뒤에는 Worker만 이전 버전으로 되돌리지 않는다. 이전 덤프는 전체 복원 후 `db:migrate`를 다시 실행한다(`--data-only`로는 없어진 컬럼 때문에 실패한다).
+
 **초기 데이터**: `db:seed:production`은 행 단위 insert라 지연이 큰 터널에서는 매우 느리다(수십 분). 이전 때는 로컬에서 seed한 DB를 `pg_dump --data-only -Fc -t users -t auth_accounts -t categories -t places -t place_categories -t price_items -t price_reports`로 떠서 `pg_restore --data-only --disable-triggers`로 넣었다(COPY라 수 초).
 
 **seed 계정 정리(필수)**: seed가 만드는 `admin@altteulmap.local`·`demo@altteulmap.local`은 알려진 비밀번호를 가진다. 운영에 넣은 직후 바꾼다.

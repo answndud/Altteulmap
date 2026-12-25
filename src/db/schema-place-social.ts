@@ -80,13 +80,5 @@ export const placeReactions = pgTable(
       table.placeId,
       table.reactionType,
     ),
-    index("place_reactions_user_updated_at_idx").on(
-      table.userId,
-      table.updatedAt,
-    ),
-    index("place_reactions_visitor_updated_at_idx").on(
-      table.visitorId,
-      table.updatedAt,
-    ),
   ],
 );
