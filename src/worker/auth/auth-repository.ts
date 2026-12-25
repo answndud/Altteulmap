@@ -209,7 +209,7 @@ function isUniqueViolation(error: unknown): boolean {
 export async function syncWorkerOAuthUser(
   env: WorkerAuthBindings,
   input: WorkerOAuthAccountSyncInput,
-): Promise<WorkerAuthUserRecord | null> {
+): Promise<WorkerAuthUserRecord | "PASSWORD_ACCOUNT_EXISTS" | null> {
   if (!isWorkerDatabaseEnabled(env)) {
     return null;
   }
@@ -256,6 +256,24 @@ export async function syncWorkerOAuthUser(
           .where(eq(users.email, normalizedEmail))
           .limit(1)
           .then((rows) => rows[0] ?? null);
+
+    // 비밀번호 가입은 이메일 소유를 확인하지 않으므로, 이메일이 같다는 이유만으로 합치지 않는다.
+    if (!linkedAccount && userRecord) {
+      const [passwordAccount] = await tx
+        .select({ id: authAccounts.id })
+        .from(authAccounts)
+        .where(
+          and(
+            eq(authAccounts.userId, userRecord.id),
+            eq(authAccounts.provider, "credentials"),
+          ),
+        )
+        .limit(1);
+
+      if (passwordAccount) {
+        return "PASSWORD_ACCOUNT_EXISTS";
+      }
+    }
 
     if (!userRecord) {
       userRecord = await tx
