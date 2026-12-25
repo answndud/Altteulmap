@@ -104,6 +104,7 @@ npm run dev              # http://localhost:5173, 관리자 /admin
 
 - Worker가 읽는 값(DB·인증)은 `.dev.vars` 하나에 둡니다. `DATABASE_URL`이 비어 있으면 지도 API가 503입니다.
 - DB 없이 UI만 보려면 `.dev.vars`에서 `USE_MOCK_DATA=true`로 바꾸고 `npm run dev`(명령 앞에 붙인 환경 변수는 Worker에 전달되지 않습니다).
+- 로컬 dev·preview·E2E의 Worker는 `DATABASE_URL`(환경 변수, 없으면 `.dev.vars`)에 연결합니다. 둘 다 없으면 `wrangler.jsonc`의 `localConnectionString`을 씁니다.
 - 중지는 `npm run db:local:down`, volume까지 초기화는 `CONFIRM_RESET=1 npm run db:local:reset`.
 
 ## 스택
