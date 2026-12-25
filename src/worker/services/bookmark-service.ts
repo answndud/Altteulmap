@@ -40,7 +40,7 @@ type BookmarkPage = {
       name: string;
       district: string;
       categorySlug: string;
-      representativePriceAmount: number;
+      representativePriceAmount: number | null;
       representativePriceLabel: string;
     };
   }>;
@@ -102,7 +102,7 @@ function toBookmarkPage(
         name: row.name,
         district: row.district,
         categorySlug: row.categorySlug ?? "other-service",
-        representativePriceAmount: row.representativePriceAmount ?? 0,
+        representativePriceAmount: row.representativePriceAmount,
         representativePriceLabel:
           row.representativePriceLabel ?? "가격 정보 준비 중",
       },
