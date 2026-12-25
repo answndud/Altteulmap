@@ -522,7 +522,6 @@ test("B138: localhost가 아닌 호스트의 미리보기 마커는 늘어나지
 
   const panelBox = (await preview.boundingBox())!;
   const markerBox = (await marker.boundingBox())!;
-  console.log("[B138]", JSON.stringify({ panel: panelBox, marker: markerBox }));
   expect(markerBox.width).toBeLessThan(120);
   expect(markerBox.height).toBeLessThan(80);
   expect(markerBox.x).toBeGreaterThanOrEqual(panelBox.x);
