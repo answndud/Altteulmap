@@ -1,34 +1,9 @@
 import { sql } from "drizzle-orm";
 
+import type { AdminStats } from "@/shared/admin-contracts";
 import { getWorkerDb, type WorkerDatabaseBindings } from "@/worker/db";
 
-export type AdminStats = {
-  source: "database" | "mock";
-  generatedAt: string;
-  users: {
-    total: number;
-    newLast7Days: number;
-    recent: Array<{ id: string; nickname: string; role: string; createdAt: string }>;
-  };
-  sessions: { active: number };
-  visits: {
-    hitsToday: number;
-    hitsLast7Days: number;
-    visitorsToday: number;
-    visitorsLast7Days: number;
-    /** 최근 7일 방문자 중 서로 다른 2일 이상 방문한 비율(0~1). 방문자가 없으면 null. */
-    returningRate: number | null;
-  };
-  shares: {
-    hitsToday: number;
-    bySource: Array<{ source: string; hits: number }>;
-  };
-  priceReports: {
-    submittedLast7Days: number;
-    /** 최근 7일에 처리된 제보 중 승인 비율(0~1). 처리된 제보가 없으면 null. */
-    approvalRate: number | null;
-  };
-};
+export type { AdminStats };
 
 type Row = Record<string, unknown>;
 

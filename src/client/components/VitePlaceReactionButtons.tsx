@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { getRateLimitFeedbackMessage } from "@/lib/rate-limit-feedback";
 import type { PlaceReactionType } from "@/features/places/types";
 
-type PlaceReactionUpdate = {
+export type PlaceReactionUpdate = {
   placeId: string;
   likeCount: number;
   dislikeCount: number;
@@ -18,11 +18,7 @@ type VitePlaceReactionButtonsProps = {
   onUpdate?: (nextState: PlaceReactionUpdate) => void;
 };
 
-type ReactionState = {
-  dislikeCount: number;
-  likeCount: number;
-  viewerReaction: PlaceReactionType | null;
-};
+type ReactionState = Omit<PlaceReactionUpdate, "placeId">;
 
 function getNextReaction(
   currentReaction: PlaceReactionType | null,

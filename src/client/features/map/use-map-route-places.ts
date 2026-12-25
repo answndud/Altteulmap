@@ -21,7 +21,7 @@ import {
   VIEWPORT_FETCH_DEBOUNCE_MS,
 } from "./map-query";
 
-type MapPlacesResponse = {
+export type MapPlacesResponse = {
   bounds: PlaceBounds | null;
   count: number;
   filters: {
@@ -40,7 +40,7 @@ type MapPlacesResponse = {
   mock: boolean;
 };
 
-type MapPlacesLoadState =
+export type MapPlacesLoadState =
   | { status: "loading"; data: MapPlacesResponse | null; error: null }
   | { status: "success"; data: MapPlacesResponse; error: null }
   | { status: "error"; data: MapPlacesResponse | null; error: string };

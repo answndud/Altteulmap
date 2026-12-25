@@ -5,10 +5,13 @@ import { fetchJson } from "@/client/routes/admin/api";
 import { AdminAccessGate } from "@/client/routes/admin/AdminAccessGate";
 import { AdminFrame } from "@/client/routes/admin/AdminFrame";
 import { DataBadge, EmptyPanel } from "@/client/routes/admin/AdminShared";
-import { formatKrw } from "@/client/routes/admin/labels";
 import { useAdminData } from "@/client/routes/admin/useAdminData";
-import type { AdminActionResult, AdminPlacePriceDetail, AdminPriceItem } from "@/client/routes/admin/types";
-import { formatPriceText } from "@/features/places/price";
+import type {
+  AdminActionResult,
+  AdminPlacePriceDetail,
+  AdminPriceItem,
+} from "@/shared/admin-contracts";
+import { formatKrw, formatPriceText } from "@/features/places/price";
 
 export function AdminPlacePricesRoute() {
   const { id } = useParams();

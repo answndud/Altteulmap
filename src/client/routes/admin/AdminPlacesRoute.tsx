@@ -4,10 +4,9 @@ import { fetchJson } from "@/client/routes/admin/api";
 import { AdminAccessGate } from "@/client/routes/admin/AdminAccessGate";
 import { AdminFrame } from "@/client/routes/admin/AdminFrame";
 import { AdminAiReviewPanel, DataBadge, EmptyPanel } from "@/client/routes/admin/AdminShared";
-import { formatKrw } from "@/client/routes/admin/labels";
 import { useAdminData } from "@/client/routes/admin/useAdminData";
-import type { AdminActionResult, AdminListResponse, PendingPlace } from "@/client/routes/admin/types";
-import { formatPriceText } from "@/features/places/price";
+import type { AdminActionResult, AdminListResponse, PendingPlace } from "@/shared/admin-contracts";
+import { formatKrw, formatPriceText } from "@/features/places/price";
 
 export function AdminPlacesRoute() {
   const [version, setVersion] = useState(0);

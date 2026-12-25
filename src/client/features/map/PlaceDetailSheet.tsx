@@ -2,22 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { ViteBookmarkToggleButton } from "@/client/components/ViteBookmarkToggleButton";
-import { VitePlaceReactionButtons } from "@/client/components/VitePlaceReactionButtons";
+import {
+  VitePlaceReactionButtons,
+  type PlaceReactionUpdate,
+} from "@/client/components/VitePlaceReactionButtons";
 import { getCategoryBySlug } from "@/features/categories/catalog";
 import { parsePlaceNote } from "@/features/places/note";
 import { PlaceShareButton } from "@/features/places/place-share-button";
 import { createPlaceSharePayload } from "@/features/places/share";
 import type { PlacePreviewRecord, PlaceRecord } from "@/features/places/types";
 
-import { formatKrw } from "./map-format";
-import { formatPriceText } from "@/features/places/price";
-
-export type PlaceReactionUpdate = {
-  dislikeCount: number;
-  likeCount: number;
-  placeId: string;
-  viewerReaction: PlacePreviewRecord["viewerReaction"];
-};
+import { formatKrw, formatPriceText } from "@/features/places/price";
 
 type PlaceDetailResponse = {
   item: PlaceRecord;

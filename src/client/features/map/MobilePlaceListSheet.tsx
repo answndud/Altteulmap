@@ -7,13 +7,9 @@ import { getCategoryBySlug } from "@/features/categories/catalog";
 import type { PlacePreviewRecord } from "@/features/places/types";
 
 import { formatPriceText } from "@/features/places/price";
+import type { MapListState } from "./map-format";
 
 export type MobileSheetMode = "hidden" | "peek" | "expanded";
-
-type MobilePlaceListState =
-  | { status: "loading"; error: null }
-  | { status: "success"; error: null }
-  | { status: "error"; error: string };
 
 export function MobilePlaceListSheet({
   bookmarkedPlaceIds,
@@ -33,7 +29,7 @@ export function MobilePlaceListSheet({
   onModeChange: (mode: MobileSheetMode) => void;
   onSelectPlace: (place: PlacePreviewRecord) => void;
   places: PlacePreviewRecord[];
-  state: MobilePlaceListState;
+  state: MapListState;
   totalPlaceCount: number;
 }) {
   const [dragStartY, setDragStartY] = useState<number | null>(null);

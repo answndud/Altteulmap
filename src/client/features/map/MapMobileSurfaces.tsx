@@ -2,10 +2,8 @@ import {
   MobilePlaceListSheet,
   type MobileSheetMode,
 } from "./MobilePlaceListSheet";
-import {
-  PlaceDetailSheet,
-  type PlaceReactionUpdate,
-} from "./PlaceDetailSheet";
+import { PlaceDetailSheet } from "./PlaceDetailSheet";
+import type { PlaceReactionUpdate } from "@/client/components/VitePlaceReactionButtons";
 import type { PlacePreviewRecord } from "@/features/places/types";
 
 type MapMobilePlacesState =

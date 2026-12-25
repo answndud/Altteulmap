@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-import type { AdminSessionUser, LoadState } from "@/client/routes/admin/types";
+import type { AdminSessionUser } from "@/shared/admin-contracts";
+import type { LoadState } from "@/client/routes/admin/types";
 
 export function AdminAccessGate<T>({
   state,

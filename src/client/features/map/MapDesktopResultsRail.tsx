@@ -6,15 +6,9 @@ import type {
 } from "@/features/places/types";
 
 import { PlaceCard } from "./PlaceCard";
-import {
-  PlaceDetailSheet,
-  type PlaceReactionUpdate,
-} from "./PlaceDetailSheet";
-
-type MapDesktopResultsState =
-  | { status: "loading"; error: null }
-  | { status: "success"; error: null }
-  | { status: "error"; error: string };
+import { PlaceDetailSheet } from "./PlaceDetailSheet";
+import type { PlaceReactionUpdate } from "@/client/components/VitePlaceReactionButtons";
+import type { MapListState } from "./map-format";
 
 function MapDesktopResultsRailBase({
   bookmarkedPlaceIds,
@@ -45,7 +39,7 @@ function MapDesktopResultsRailBase({
   placesLength: number;
   searchScope: PlaceSearchScope;
   selectedPlace: PlacePreviewRecord | null;
-  state: MapDesktopResultsState;
+  state: MapListState;
   totalPlaceCount: number;
   visiblePlaceCount: number;
 }) {

@@ -11,7 +11,7 @@ import { PlaceShareButton } from "@/features/places/place-share-button";
 import { createPlaceSharePayload } from "@/features/places/share";
 import type { PlaceReactionType } from "@/features/places/types";
 import type { PlaceRecord } from "@/features/places/types";
-import { formatPriceText } from "@/features/places/price";
+import { formatKrw, formatPriceText } from "@/features/places/price";
 
 type PlaceDetailResponse = {
   item: PlaceRecord;
@@ -50,10 +50,6 @@ function InfoRow({
       </dd>
     </div>
   );
-}
-
-function formatKrw(amount: number) {
-  return new Intl.NumberFormat("ko-KR").format(amount);
 }
 
 export function PlaceDetailRoute() {

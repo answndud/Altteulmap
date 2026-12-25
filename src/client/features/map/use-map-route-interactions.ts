@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { PlaceReactionUpdate } from "./PlaceDetailSheet";
+import type { PlaceReactionUpdate } from "@/client/components/VitePlaceReactionButtons";
+import type { UpdatePlaceInResults } from "./use-map-route-action-handlers";
 import type { PlacePreviewRecord } from "@/features/places/types";
 
 type BookmarksResponse = {
@@ -81,10 +82,7 @@ export function useMapRouteInteractions() {
   const updateReactionState = useCallback(
     (
       update: PlaceReactionUpdate,
-      updatePlaceInResults: (
-        placeId: string,
-        updatePlace: (place: PlacePreviewRecord) => PlacePreviewRecord,
-      ) => void,
+      updatePlaceInResults: UpdatePlaceInResults,
     ) => {
       setSelectedPlace((current) =>
         current?.id === update.placeId

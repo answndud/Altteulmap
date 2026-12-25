@@ -1,4 +1,4 @@
-import type { AdminSession } from "@/client/routes/admin/types";
+import type { AdminSession } from "@/shared/admin-contracts";
 
 export async function fetchJson<T>(input: RequestInfo | URL, init?: RequestInit) {
   const response = await fetch(input, {
