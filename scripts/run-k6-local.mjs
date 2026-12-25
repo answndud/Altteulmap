@@ -63,7 +63,7 @@ async function cleanup() {
 }
 
 console.log("빌드 중...");
-run("npm", ["run", "-s", "cf:build:vite"], { stdio: "ignore" });
+run("npm", ["run", "-s", "build"], { stdio: "ignore" });
 mkdirSync(dirname(devVarsPath), { recursive: true });
 writeFileSync(
   devVarsPath,

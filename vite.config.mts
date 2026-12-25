@@ -27,9 +27,6 @@ export default defineConfig(({ mode }) => {
 
   return {
     define: {
-      "process.env.NAVER_MAP_CLIENT_ID": JSON.stringify(
-        env.NAVER_MAP_CLIENT_ID ?? "",
-      ),
       "process.env.NAVER_MAP_KEY_ID": JSON.stringify(
         env.NAVER_MAP_KEY_ID ?? "",
       ),

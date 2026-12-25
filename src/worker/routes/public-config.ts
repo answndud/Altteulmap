@@ -13,7 +13,6 @@ type PublicConfigBindings = {
   ASSETS: {
     fetch(request: Request): Promise<Response> | Response;
   };
-  NAVER_MAP_CLIENT_ID?: string;
   NAVER_MAP_KEY_ID?: string;
   TURNSTILE_SITE_KEY?: string;
 };

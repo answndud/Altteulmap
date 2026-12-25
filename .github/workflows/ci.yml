@@ -96,7 +96,7 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
 
       - name: Build Vite Worker output
-        run: npm run cf:build:vite
+        run: npm run build
 
       - name: Check deploy output
         run: npm run deploy:check:vite

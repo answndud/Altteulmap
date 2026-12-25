@@ -77,11 +77,7 @@ const NAVER_MAP_SDK_TIMEOUT_MS = 8_000;
 let naverMapSdkPromise: Promise<NaverMapsSdk> | null = null;
 
 export function getNaverMapKeyId() {
-  return (
-    process.env.NAVER_MAP_KEY_ID ||
-    process.env.NAVER_MAP_CLIENT_ID ||
-    ""
-  );
+  return process.env.NAVER_MAP_KEY_ID || "";
 }
 
 export function loadNaverMapSdk(keyId: string) {

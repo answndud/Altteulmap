@@ -43,7 +43,6 @@ type CloudflareBindings = WorkerDatabaseBindings & {
   AUTH_KAKAO_CLIENT_SECRET?: string;
   AUTH_NAVER_CLIENT_ID?: string;
   AUTH_NAVER_CLIENT_SECRET?: string;
-  NAVER_MAP_CLIENT_ID?: string;
   NAVER_MAP_KEY_ID?: string;
   TURNSTILE_SITE_KEY?: string;
   SITE_URL?: string;
