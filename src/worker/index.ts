@@ -2,6 +2,7 @@ import type { AssetFetcher } from "@/worker/http/bindings";
 import { Hono } from "hono";
 
 import { invalidateMapPreviewCache } from "@/features/places/map-preview-cache";
+import { invalidatePlacesSnapshot } from "@/worker/places/places-snapshot";
 import {
   WorkerDatabaseUnavailableError,
   withExistingOrNewWorkerDatabaseConnection,
@@ -217,6 +218,11 @@ app.use("/api/*", async (c, next) => {
 
   if (c.req.method !== "GET" && c.req.method !== "HEAD" && c.res.ok) {
     invalidateMapPreviewCache();
+
+    // 방문 기록은 장소를 바꾸지 않는다. 여기서 버리면 방문자마다 스냅샷이 사라진다.
+    if (!c.req.path.startsWith("/api/telemetry/")) {
+      invalidatePlacesSnapshot();
+    }
   }
 });
 

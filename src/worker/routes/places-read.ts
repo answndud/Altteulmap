@@ -171,6 +171,7 @@ async function putEdgeCache(
   response: Response,
   maxAgeSeconds: number,
   staleSeconds = 0,
+  dataAsOf = Date.now(),
 ) {
   if (typeof caches === "undefined" || !response.ok) {
     return;
@@ -185,7 +186,7 @@ async function putEdgeCache(
   const headers = new Headers(response.headers);
   // Cache API 자체의 만료는 신선 + stale 기간이고, 신선 여부는 저장 시각 헤더로 우리가 판정한다.
   headers.set("Cache-Control", `public, max-age=${maxAgeSeconds + staleSeconds}`);
-  headers.set(EDGE_CACHED_AT_HEADER, String(Date.now()));
+  headers.set(EDGE_CACHED_AT_HEADER, String(dataAsOf));
 
   await edgeCache
     .put(
@@ -413,6 +414,9 @@ export function registerPlacesReadRoutes(
     const result = await listWorkerMapPlaces(c.env, {
       ...listParams,
       skipCache: forceRefresh,
+      snapshot: forceRefresh
+        ? undefined
+        : { origin: new URL(c.req.url).origin, context: tryGetExecutionContext(c) },
     }).catch((error: unknown) => {
       if (dependencies.isWorkerDatabaseUnavailableError(error)) {
         return null;
@@ -441,6 +445,7 @@ export function registerPlacesReadRoutes(
         response,
         MAP_EDGE_CACHE_SECONDS,
         MAP_EDGE_STALE_SECONDS,
+        result.dataAsOf,
       );
     }
 
