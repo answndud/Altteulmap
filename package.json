@@ -19,7 +19,7 @@
     "deploy": "npm run build && wrangler deploy --config dist/altteulmap/wrangler.json",
     "predeploy": "node scripts/check-node-version.mjs",
     "deploy:vite": "npm run deploy",
-    "lint": "eslint",
+    "lint": "eslint --max-warnings=0",
     "typecheck": "tsc --noEmit",
     "e2e:prepare": "node scripts/prepare-e2e.mjs",
     "test:unit": "node --import tsx --test tests/unit/*.test.ts",
