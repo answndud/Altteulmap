@@ -125,10 +125,5 @@ export function toPlaceRecord(
 }
 
 export function toPlacePreviewRecords(rows: DatabasePlaceRow[]) {
-  return rows
-    .map((row) => toPlacePreviewRecord(row))
-    .filter(
-      (place) =>
-        Number.isFinite(place.latitude) && Number.isFinite(place.longitude),
-    );
+  return rows.map((row) => toPlacePreviewRecord(row));
 }

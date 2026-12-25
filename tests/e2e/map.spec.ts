@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { DEMO_EMAIL, DEMO_PASSWORD, loginWithCredentials } from "./helpers/auth";
-import { pickSearchablePlace } from "./helpers/place";
+import { parseCount, pickSearchablePlace } from "./helpers/place";
 
 const SEOUL_BOOTSTRAP_BOUNDS = {
   minLat: 37.4133,
@@ -11,9 +11,30 @@ const SEOUL_BOOTSTRAP_BOUNDS = {
 };
 const SEOUL_BOOTSTRAP_ZOOM = 11;
 
-function parseCount(text: string | null | undefined) {
-  const value = Number((text ?? "").replace(/[^\d]/g, ""));
-  return Number.isFinite(value) ? value : 0;
+function bootstrapSearch(zoom: number) {
+  return new URLSearchParams(
+    Object.entries({ ...SEOUL_BOOTSTRAP_BOUNDS, zoom }).map(([key, value]) => [key, String(value)]),
+  );
+}
+
+async function stubShare(page: Page) {
+  await page.addInitScript(() => {
+    (
+      window as typeof window & {
+        __shareCalls?: unknown[];
+      }
+    ).__shareCalls = [];
+    Object.defineProperty(window.navigator, "share", {
+      configurable: true,
+      value: async (payload: unknown) => {
+        (
+          window as typeof window & {
+            __shareCalls?: unknown[];
+          }
+        ).__shareCalls?.push(payload);
+      },
+    });
+  });
 }
 
 async function getLatestShareCall(page: Page) {
@@ -31,13 +52,7 @@ async function getLatestShareCall(page: Page) {
 }
 
 test("지도 map API는 클러스터 모드에서 숫자 클러스터만 반환한다", async ({ page }) => {
-  const search = new URLSearchParams({
-    minLat: String(SEOUL_BOOTSTRAP_BOUNDS.minLat),
-    maxLat: String(SEOUL_BOOTSTRAP_BOUNDS.maxLat),
-    minLng: String(SEOUL_BOOTSTRAP_BOUNDS.minLng),
-    maxLng: String(SEOUL_BOOTSTRAP_BOUNDS.maxLng),
-    zoom: "9",
-  });
+  const search = bootstrapSearch(9);
   const response = await page.request.get(`/api/places/map?${search.toString()}`);
 
   expect(response.ok()).toBeTruthy();
@@ -51,15 +66,10 @@ test("지도 map API는 클러스터 모드에서 숫자 클러스터만 반환�
     markerMode?: "cluster" | "place";
   };
 
-  expect(payload.markerMode === "cluster" || payload.markerMode === "place").toBeTruthy();
-  expect(payload.mapMarkers?.length).toBeTruthy();
-
-  if (payload.markerMode === "cluster") {
-    expect(new Set(payload.mapMarkers?.map((marker) => marker.kind))).toEqual(
-      new Set(["cluster"]),
-    );
-  }
-
+  expect(payload.markerMode).toBe("cluster");
+  expect(new Set(payload.mapMarkers?.map((marker) => marker.kind))).toEqual(
+    new Set(["cluster"]),
+  );
   expect(
     payload.mapMarkers?.some(
       (marker) =>
@@ -105,13 +115,7 @@ test("지도 SDK가 실패하면 사용자는 미리보기로 계속 장소를 �
 });
 
 test("지도 map API는 좁아진 클러스터 bounds에서 marker mode를 다시 계산한다", async ({ page }) => {
-  const search = new URLSearchParams({
-    minLat: String(SEOUL_BOOTSTRAP_BOUNDS.minLat),
-    maxLat: String(SEOUL_BOOTSTRAP_BOUNDS.maxLat),
-    minLng: String(SEOUL_BOOTSTRAP_BOUNDS.minLng),
-    maxLng: String(SEOUL_BOOTSTRAP_BOUNDS.maxLng),
-    zoom: "9",
-  });
+  const search = bootstrapSearch(9);
   const response = await page.request.get(`/api/places/map?${search.toString()}`);
 
   expect(response.ok()).toBeTruthy();
@@ -139,16 +143,13 @@ test("지도 map API는 좁아진 클러스터 bounds에서 marker mode를 다�
     )
     .sort((left, right) => left.placeCount - right.placeCount)[0];
 
-  if (!targetCluster) {
-    test.skip(true, "seed data did not return a cluster marker");
-    return;
-  }
+  expect(targetCluster).toBeTruthy();
 
   const narrowedSearch = new URLSearchParams({
-    minLat: String(targetCluster.bounds.minLat),
-    maxLat: String(targetCluster.bounds.maxLat),
-    minLng: String(targetCluster.bounds.minLng),
-    maxLng: String(targetCluster.bounds.maxLng),
+    minLat: String(targetCluster!.bounds.minLat),
+    maxLat: String(targetCluster!.bounds.maxLat),
+    minLng: String(targetCluster!.bounds.minLng),
+    maxLng: String(targetCluster!.bounds.maxLng),
     zoom: "15",
   });
   const narrowedResponse = await page.request.get(
@@ -158,33 +159,18 @@ test("지도 map API는 좁아진 클러스터 bounds에서 marker mode를 다�
   expect(narrowedResponse.ok()).toBeTruthy();
 
   const narrowedPayload = (await narrowedResponse.json()) as {
-    count: number;
     mapMarkers?: Array<{ kind: string }>;
     markerMode?: "cluster" | "place";
   };
-  const expectedMarkerMode = narrowedPayload.count <= 96 ? "place" : "cluster";
-
-  expect(narrowedPayload.markerMode).toBe(expectedMarkerMode);
-
-  if (expectedMarkerMode === "place") {
-    expect(new Set(narrowedPayload.mapMarkers?.map((marker) => marker.kind))).toEqual(
-      new Set(["place"]),
-    );
-  } else {
-    expect(
-      narrowedPayload.mapMarkers?.some((marker) => marker.kind === "cluster"),
-    ).toBe(true);
-  }
+  // 가장 작은 클러스터 하나를 확대하면 개별 마커로 바뀐다.
+  expect(narrowedPayload.markerMode).toBe("place");
+  expect(new Set(narrowedPayload.mapMarkers?.map((marker) => marker.kind))).toEqual(
+    new Set(["place"]),
+  );
 });
 
 test("지도 map API는 같은 viewport 중복 요청을 preview cache로 처리한다", async ({ page }) => {
-  const search = new URLSearchParams({
-    minLat: String(SEOUL_BOOTSTRAP_BOUNDS.minLat),
-    maxLat: String(SEOUL_BOOTSTRAP_BOUNDS.maxLat),
-    minLng: String(SEOUL_BOOTSTRAP_BOUNDS.minLng),
-    maxLng: String(SEOUL_BOOTSTRAP_BOUNDS.maxLng),
-    zoom: String(SEOUL_BOOTSTRAP_ZOOM),
-  });
+  const search = bootstrapSearch(SEOUL_BOOTSTRAP_ZOOM);
   const apiPath = `/api/places/map?${search.toString()}`;
   const firstResponse = await page.request.get(apiPath);
   const secondResponse = await page.request.get(apiPath);
@@ -197,23 +183,7 @@ test("지도 map API는 같은 viewport 중복 요청을 preview cache로 처리
 });
 
 test("지도 검색, 상세 시트, 비회원 좋아요, 공유, 닫기 흐름", async ({ page }) => {
-  await page.addInitScript(() => {
-    (
-      window as typeof window & {
-        __shareCalls?: unknown[];
-      }
-    ).__shareCalls = [];
-    Object.defineProperty(window.navigator, "share", {
-      configurable: true,
-      value: async (payload: unknown) => {
-        (
-          window as typeof window & {
-            __shareCalls?: unknown[];
-          }
-        ).__shareCalls?.push(payload);
-      },
-    });
-  });
+  await stubShare(page);
 
   const place = await pickSearchablePlace(page);
 
@@ -294,23 +264,7 @@ test("지도 검색, 상세 시트, 비회원 좋아요, 공유, 닫기 흐름",
 test("홈에서 인기 장소 섹션이 보이고 상세 패널을 열 수 있다", async ({
   page,
 }) => {
-  await page.addInitScript(() => {
-    (
-      window as typeof window & {
-        __shareCalls?: unknown[];
-      }
-    ).__shareCalls = [];
-    Object.defineProperty(window.navigator, "share", {
-      configurable: true,
-      value: async (payload: unknown) => {
-        (
-          window as typeof window & {
-            __shareCalls?: unknown[];
-          }
-        ).__shareCalls?.push(payload);
-      },
-    });
-  });
+  await stubShare(page);
 
   await page.goto("/");
 

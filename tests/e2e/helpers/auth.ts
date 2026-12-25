@@ -40,7 +40,8 @@ export async function loginWithCredentials(
   expect(loginResponse.status()).toBe(302);
 
   const location = loginResponse.headers()["location"] ?? "";
-  expect(location.startsWith(baseUrl)).toBeTruthy();
+  // 실패도 302라서 요청한 화면으로 돌아왔는지 확인한다.
+  expect(location).toBe(new URL(callbackUrl, baseUrl).toString());
 
   await page.goto(callbackUrl);
 }

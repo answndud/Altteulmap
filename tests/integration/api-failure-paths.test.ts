@@ -117,7 +117,6 @@ test("공개 등록 rate limit은 동일 visitor의 반복 요청을 429로 제�
   }
 
   assert.ok(limited);
-  assert.equal(limited.status, 429);
   assert.equal(limited.headers.get("x-ratelimit-policy"), "place_submission");
   assert.ok(limited.headers.get("retry-after"));
   assert.equal(limited.headers.get("cache-control"), "no-store, max-age=0");

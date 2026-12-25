@@ -30,7 +30,7 @@ async function main() {
 
   try {
     const passwordHash = disableLogin ? null : await hashPassword(newPassword as string);
-    // revokeUserSessions(src/worker/auth/session.ts)와 같은 삭제를 비밀번호 변경과 한 트랜잭션으로 묶는다.
+    // 비밀번호 변경과 사용자의 모든 세션 삭제를 한 트랜잭션으로 묶는다.
     const revoked = await sql.begin(async (transaction) => {
       // postgres의 TransactionSql 타입은 Omit 때문에 태그 호출 시그니처를 잃는다.
       const tx = transaction as unknown as typeof sql;

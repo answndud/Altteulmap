@@ -5,17 +5,11 @@ import type {
   AdminPriceItem,
   ModerationSuggestion,
 } from "@/shared/admin-contracts";
-import { getWorkerDb } from "@/worker/db";
 import { DomainError } from "@/worker/http/api-error";
 import { parseModerationSuggestion } from "@/worker/admin/moderation-suggestion-validation";
+import type { WorkerDbExecutor } from "@/worker/places/places-write-support";
 
-type WorkerDb = ReturnType<typeof getWorkerDb>;
-type WorkerDbTransaction = Parameters<Parameters<WorkerDb["transaction"]>[0]>[0];
-type WorkerDbExecutor = WorkerDb | WorkerDbTransaction;
 type VerificationStatus = "verified" | "unverified";
-
-type ModerationSuggestionRecord = ModerationSuggestion;
-type AdminPriceItemRecord = AdminPriceItem;
 
 const dateFormatter = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Asia/Seoul",
@@ -51,7 +45,7 @@ export function toModerationSuggestionRecord(row: {
   summary: string;
   checks: string[];
   flags: string[];
-}): ModerationSuggestionRecord {
+}): ModerationSuggestion {
   return (
     parseModerationSuggestion(row) ?? {
       suggestedAction: "review",
@@ -73,7 +67,7 @@ export function toAdminPriceItemRecord(item: {
   latestReportedAt: Date | null;
   isRepresentative: boolean;
   isActive: boolean;
-}): AdminPriceItemRecord {
+}): AdminPriceItem {
   return {
     id: item.id,
     label: item.label,

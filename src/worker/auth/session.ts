@@ -30,7 +30,7 @@ type AuthSessionEnv = {
 };
 type SessionEnv = AuthSessionEnv & WorkerDatabaseBindings;
 
-type LocalSession = {
+export type LocalSession = {
   user: {
     id: string;
     email: string;
@@ -286,17 +286,6 @@ export async function revokeSession(request: Request, env: SessionEnv) {
     getWorkerDb(env)
       .delete(authSessions)
       .where(eq(authSessions.sessionToken, hashSessionToken(cookieValue))),
-  );
-}
-
-/** role 강등·비밀번호 변경처럼 사용자의 모든 기기 세션을 끊어야 할 때 쓴다. */
-export async function revokeUserSessions(env: SessionEnv, userId: string) {
-  if (isWorkerMockDataEnabled(env) || !isWorkerDatabaseEnabled(env)) {
-    return;
-  }
-
-  await withExistingOrNewWorkerDatabaseConnection(env, () =>
-    getWorkerDb(env).delete(authSessions).where(eq(authSessions.userId, userId)),
   );
 }
 

@@ -1,15 +1,11 @@
 import type { AssetFetcher } from "@/worker/http/bindings";
 import { getSessionFromRequest } from "@/worker/auth/session";
 import { DomainError } from "@/worker/http/api-error";
+import type { WorkerDatabaseBindings } from "@/worker/db";
 
-export type AdminBindings = {
+export type AdminBindings = WorkerDatabaseBindings & {
   ASSETS: AssetFetcher;
   AUTH_SECRET?: string;
-  DATABASE_URL?: string;
-  HYPERDRIVE?: {
-    connectionString?: string;
-  };
-  USE_MOCK_DATA?: string;
 };
 
 export type AdminVariables = {

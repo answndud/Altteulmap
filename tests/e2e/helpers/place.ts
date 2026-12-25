@@ -7,10 +7,9 @@ type MapPlaceSummary = {
 
 export async function pickSearchablePlace(
   page: Page,
-  query = "김밥",
 ): Promise<MapPlaceSummary> {
   const response = await page.request.get(
-    `/api/places/map?query=${encodeURIComponent(query)}&scope=global`,
+    `/api/places/map?query=${encodeURIComponent("김밥")}&scope=global`,
   );
 
   expect(response.ok()).toBeTruthy();
@@ -22,4 +21,8 @@ export async function pickSearchablePlace(
   expect(payload.items?.length).toBeTruthy();
 
   return payload.items![0]!;
+}
+
+export function parseCount(text: string | null | undefined) {
+  return Number((text ?? "").replace(/[^\d]/g, ""));
 }

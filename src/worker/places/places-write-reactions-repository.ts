@@ -4,7 +4,6 @@ import type { PlaceReactionType } from "@/features/places/types";
 import { DomainError } from "@/worker/http/api-error";
 import { getWorkerDb, type WorkerDatabaseBindings } from "@/worker/db";
 import type { WorkerPublicWriteActor } from "@/worker/abuse/public-write-actor";
-import type { DataSource } from "@/worker/places/places-write-support";
 
 function getReactionActorKey(actor: WorkerPublicWriteActor) {
   if (actor.user?.id) {
@@ -106,7 +105,7 @@ export async function setDatabasePlaceReaction(
 
   return {
     ok: true,
-    source: "database" as DataSource,
+    source: "database" as const,
     reaction,
     likeCount: row.like_count,
     dislikeCount: row.dislike_count,

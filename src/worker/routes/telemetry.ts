@@ -15,15 +15,11 @@ import {
   logWorkerOperationalEvent,
 } from "@/worker/http/errors";
 import { recordWorkerVisitActivity } from "@/worker/telemetry/telemetry-repository";
+import type { WorkerDatabaseBindings } from "@/worker/db";
 
-type TelemetryBindings = {
+type TelemetryBindings = WorkerDatabaseBindings & {
   ASSETS: AssetFetcher;
   AUTH_SECRET?: string;
-  DATABASE_URL?: string;
-  HYPERDRIVE?: {
-    connectionString?: string;
-  };
-  USE_MOCK_DATA?: string;
 };
 
 type TelemetryVariables = {

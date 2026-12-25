@@ -1,8 +1,16 @@
-import "dotenv/config";
-
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { pickSearchablePlace } from "./helpers/place";
+
+async function postComment(page: Page, placeId: string, body: string) {
+  await page.goto(`/place/${placeId}`);
+  await expect(page.getByTestId("place-comments-section")).toBeVisible();
+  await page.getByTestId("comment-body").fill(body);
+  await page.getByTestId("comment-submit").click();
+  await expect(page.getByText("코멘트를 등록했습니다.")).toBeVisible();
+
+  return page.getByTestId("comment-item").filter({ hasText: body }).first();
+}
 
 test("로그인 없이 코멘트를 등록하고 같은 방문자 세션에서 삭제할 수 있다", async ({
   page,
@@ -12,17 +20,7 @@ test("로그인 없이 코멘트를 등록하고 같은 방문자 세션에서 �
   const uniqueComment = `E2E 익명 코멘트 ${Date.now()}`;
   const place = await pickSearchablePlace(page);
 
-  await page.goto(`/place/${place.id}`);
-  await expect(page.getByTestId("place-comments-section")).toBeVisible();
-  await page.getByTestId("comment-body").fill(uniqueComment);
-  await page.getByTestId("comment-submit").click();
-
-  await expect(page.getByText("코멘트를 등록했습니다.")).toBeVisible();
-
-  const createdComment = page
-    .getByTestId("comment-item")
-    .filter({ hasText: uniqueComment })
-    .first();
+  const createdComment = await postComment(page, place.id, uniqueComment);
 
   await expect(createdComment).toBeVisible();
   await createdComment.getByRole("button", { name: "삭제" }).click();
@@ -38,16 +36,7 @@ test("다른 방문자는 코멘트를 삭제할 수 없다", async ({ browser, 
   const uniqueComment = `E2E 소유권 경계 ${Date.now()}`;
   const place = await pickSearchablePlace(page);
 
-  await page.goto(`/place/${place.id}`);
-  await expect(page.getByTestId("place-comments-section")).toBeVisible();
-  await page.getByTestId("comment-body").fill(uniqueComment);
-  await page.getByTestId("comment-submit").click();
-  await expect(page.getByText("코멘트를 등록했습니다.")).toBeVisible();
-
-  const createdComment = page
-    .getByTestId("comment-item")
-    .filter({ hasText: uniqueComment })
-    .first();
+  const createdComment = await postComment(page, place.id, uniqueComment);
   const deleteTestId = await createdComment
     .getByRole("button", { name: "삭제" })
     .getAttribute("data-testid");

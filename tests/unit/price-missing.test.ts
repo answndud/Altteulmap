@@ -45,8 +45,7 @@ test("가격이 없는 장소의 마커와 공유 문구는 준비 중으로 표
 });
 
 test("묶음 최저가는 가격이 없는 장소를 빼고 계산한다", () => {
-  const bounds = { minLat: 37, maxLat: 38, minLng: 126, maxLng: 128 };
-  const [cluster] = getClusterOnlyMapMarkers([missing, costly], bounds, null, 10);
+  const [cluster] = getClusterOnlyMapMarkers([missing, costly], null, 10);
 
   assert.equal(cluster.kind === "cluster" && cluster.minPriceAmount, 9000);
 });
