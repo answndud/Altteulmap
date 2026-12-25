@@ -63,10 +63,9 @@ export function ViteBookmarkToggleButton({
           ok: boolean;
           bookmarked: boolean;
           message: string;
-          requiresAuth?: boolean;
         };
 
-        if (response.status === 401 || result.requiresAuth) {
+        if (response.status === 401) {
           if (loginHref) {
             navigate(loginHref);
             return;

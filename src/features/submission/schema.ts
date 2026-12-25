@@ -126,13 +126,9 @@ function refinePlaceSubmissionLabels(
   });
 }
 
-function createPlaceSubmissionSchema() {
-  return placeSubmissionBaseSchema.superRefine(refinePlaceSubmissionLabels);
-}
-
-export const placeSubmissionFormSchema = createPlaceSubmissionSchema();
-
-export const placeSubmissionSchema = createPlaceSubmissionSchema();
+export const placeSubmissionSchema = placeSubmissionBaseSchema.superRefine(
+  refinePlaceSubmissionLabels,
+);
 
 export const placeModerationSchema = z
   .object({
@@ -165,7 +161,7 @@ export const placeModerationSchema = z
     }
   });
 
-export type PlaceSubmissionFormInput = z.input<typeof placeSubmissionFormSchema>;
-export type PlaceSubmissionFormValues = z.output<typeof placeSubmissionFormSchema>;
+export type PlaceSubmissionFormInput = z.input<typeof placeSubmissionSchema>;
+export type PlaceSubmissionFormValues = z.output<typeof placeSubmissionSchema>;
 export type PlaceSubmissionInput = z.output<typeof placeSubmissionSchema>;
 export type PlaceModerationInput = z.output<typeof placeModerationSchema>;

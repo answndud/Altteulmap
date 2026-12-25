@@ -112,7 +112,6 @@ test("client auth navigation keeps only safe callback URLs", () => {
   assert.equal(normalizeClientCallbackUrl("//evil.test/path"), "/");
   assert.equal(createLoginHref("/bookmarks"), "/login?callbackUrl=%2Fbookmarks");
   assert.equal(createSignupHref("/login"), "/signup?callbackUrl=%2F");
-  assert.equal(createCurrentLoginHref(), "/login?callbackUrl=%2F");
 
   const originalWindow = globalThis.window;
 

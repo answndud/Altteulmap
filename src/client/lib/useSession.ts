@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { AdminSession, AdminSessionUser } from "@/shared/admin-contracts";
 
@@ -31,9 +31,7 @@ export function useSession() {
     };
   }, []);
 
-  const clearSession = useCallback(() => {
-    setSessionUser(null);
-  }, []);
+  const clearSession = () => setSessionUser(null);
 
   return { clearSession, sessionUnknown, sessionUser };
 }

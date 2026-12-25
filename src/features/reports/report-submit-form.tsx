@@ -112,9 +112,6 @@ export function ReportSubmitForm({
             </h2>
           </section>
 
-          <input type="hidden" {...register("placeId")} />
-          <input type="hidden" {...register("placeName")} />
-
           <label className="grid gap-2 text-sm text-[var(--altteul-text-primary)]">
             신고 유형
             <select

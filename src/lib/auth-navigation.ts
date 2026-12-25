@@ -21,12 +21,7 @@ export function createLoginHref(callbackUrl: string) {
 }
 
 export function createCurrentLoginHref() {
-  const callbackUrl =
-    typeof window === "undefined"
-      ? "/"
-      : `${window.location.pathname}${window.location.search}`;
-
-  return createLoginHref(callbackUrl);
+  return createLoginHref(`${window.location.pathname}${window.location.search}`);
 }
 
 export function createSignupHref(callbackUrl: string) {
