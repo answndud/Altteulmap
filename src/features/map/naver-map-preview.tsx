@@ -27,7 +27,7 @@ import {
   isLocalMapFallbackHost,
 } from "@/features/map/naver-map-panel-helpers";
 import {
-  LocalFallbackTileLayer,
+  LocalFallbackGrid,
   PreviewMarkerLayer,
   type PreviewMarkerDisplayItem,
 } from "@/features/map/naver-map-preview-parts";
@@ -281,10 +281,9 @@ export function PreviewMap({
       onPointerCancel={finishLocalPointerDrag}
     >
       {shouldShowLocalTiles ? (
-        <LocalFallbackTileLayer
-          center={localFallbackCenter}
+        <LocalFallbackGrid
+          centerTilePoint={centerTilePoint}
           viewportSize={localFallbackViewportSize}
-          zoom={localFallbackZoom}
         />
       ) : null}
       <PreviewMarkerLayer

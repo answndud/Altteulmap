@@ -28,7 +28,6 @@ const contentSecurityPolicy = [
     "https://naveropenapi.apigw.ntruss.com",
     "https://*.naver.com",
     "https://*.pstatic.net",
-    "https://basemaps.cartocdn.com",
     "https://challenges.cloudflare.com",
   ].join(" "),
   "frame-src https://challenges.cloudflare.com",

@@ -108,9 +108,11 @@ GitHub Actions가 main push와 PR마다 unit·integration·E2E·품질 게이트
 
 ## 화면
 
-| 상세 시트 | 제보 | 관리자 |
+| 상세 | 제보 | 관리자 |
 | --- | --- | --- |
 | ![상세](docs/readme/place-detail.png) | ![제보](docs/readme/submit-form.png) | ![관리자](docs/readme/admin-console.png) |
+
+지도와 상세는 운영 화면이고, 제보와 관리자는 로컬 화면입니다. 관리자 화면의 숫자는 자동 테스트가 만든 데이터이며 실제 이용 기록이 아닙니다.
 
 ## 로컬 실행
 
