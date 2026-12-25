@@ -15,6 +15,7 @@ import {
 import type { PlacePreviewRecord } from "@/features/places/types";
 
 type UseNaverMapActionsOptions = {
+  canBootMap: boolean;
   currentLocationMarkerRef: MutableRefObject<NaverMarkerInstance | null>;
   emitViewportChange: () => unknown;
   failMap: (message: string, error?: unknown) => void;
@@ -27,10 +28,10 @@ type UseNaverMapActionsOptions = {
   ) => void;
   pendingClusterFocusRef: MutableRefObject<ClusterDisplayMarker | null>;
   pendingLocateCurrentPositionRef: MutableRefObject<boolean>;
-  requestMapBoot: () => boolean;
 };
 
 export function useNaverMapActions({
+  canBootMap,
   currentLocationMarkerRef,
   emitViewportChange,
   failMap,
@@ -40,7 +41,6 @@ export function useNaverMapActions({
   onClusterFocusViewport,
   pendingClusterFocusRef,
   pendingLocateCurrentPositionRef,
-  requestMapBoot,
 }: UseNaverMapActionsOptions) {
   const [isLocating, setIsLocating] = useState(false);
   const [locationMessage, setLocationMessage] = useState<string | null>(null);
@@ -90,8 +90,6 @@ export function useNaverMapActions({
 
   const handlePreviewClusterActivate = useCallback(
     (marker: ClusterDisplayMarker) => {
-      const canBootMap = requestMapBoot();
-
       if (!isReady || !mapInstanceRef.current) {
         pendingClusterFocusRef.current = marker;
 
@@ -109,19 +107,17 @@ export function useNaverMapActions({
       focusCluster(marker);
     },
     [
+      canBootMap,
       focusCluster,
       hasMapFailed,
       isReady,
       mapInstanceRef,
       onClusterFocusViewport,
       pendingClusterFocusRef,
-      requestMapBoot,
     ],
   );
 
   const locateCurrentPosition = useCallback(() => {
-    requestMapBoot();
-
     // 버튼은 지도 키가 있을 때만 눌리므로, 준비 전이면 예약해 둔다.
     if (!isReady || !mapInstanceRef.current) {
       pendingLocateCurrentPositionRef.current = true;
@@ -135,7 +131,6 @@ export function useNaverMapActions({
     isReady,
     mapInstanceRef,
     pendingLocateCurrentPositionRef,
-    requestMapBoot,
     runLocateCurrentPosition,
   ]);
 

@@ -55,33 +55,6 @@ export type NaverMapsSdk = {
         listener: (...args: TArgs) => void,
       ) => void;
     };
-    Service?: {
-      Status: {
-        OK: number;
-      };
-      geocode: (
-        options: {
-          query: string;
-          coordinate?: string;
-          filter?: string;
-          page?: number;
-          count?: number;
-        },
-        callback: (
-          status: number,
-          response?: {
-            v2?: {
-              addresses?: Array<{
-                roadAddress?: string;
-                jibunAddress?: string;
-                x?: string;
-                y?: string;
-              }>;
-            };
-          },
-        ) => void,
-      ) => void;
-    };
   };
 };
 
@@ -91,7 +64,6 @@ export type NaverMarkerInstance = InstanceType<NaverMapsSdk["maps"]["Marker"]>;
 type WindowWithNaver = Window &
   typeof globalThis & {
     naver?: NaverMapsSdk;
-    __altteulmapNaverMapReady__?: () => void;
     navermap_authFailure?: () => void;
   };
 
@@ -124,7 +96,6 @@ export function loadNaverMapSdk(keyId: string) {
   }
 
   naverMapSdkPromise = new Promise<NaverMapsSdk>((resolve, reject) => {
-    const callbackName = "__altteulmapNaverMapReady__";
     let settled = false;
     const timeoutId = window.setTimeout(() => {
       settleError(new Error("NAVER Maps SDK timed out while loading."));
@@ -144,11 +115,15 @@ export function loadNaverMapSdk(keyId: string) {
     };
 
     const cleanup = () => {
-      delete sdkWindow[callbackName];
       delete sdkWindow.navermap_authFailure;
     };
 
-    sdkWindow[callbackName] = () => {
+    // SDK의 callback 옵션은 naver.maps가 생기기 직전에 불리므로 스크립트가 끝난 뒤에 확인한다.
+    const handleLoad = () => {
+      if (settled) {
+        return;
+      }
+
       if (sdkWindow.naver?.maps) {
         settled = true;
         window.clearTimeout(timeoutId);
@@ -168,7 +143,8 @@ export function loadNaverMapSdk(keyId: string) {
     script.id = NAVER_MAP_SCRIPT_ID;
     script.async = true;
     script.defer = true;
-    script.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(keyId)}&submodules=geocoder&callback=${callbackName}`;
+    script.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(keyId)}`;
+    script.onload = handleLoad;
     script.onerror = () =>
       settleError(new Error("Failed to load the NAVER Maps SDK script."));
 
