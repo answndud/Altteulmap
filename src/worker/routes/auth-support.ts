@@ -56,13 +56,15 @@ export async function consumeAuthRateLimit(
   const ipBucket = ip
     ? { key: `ip:${ip}:${policyName}`, limit: AUTH_IP_LIMITS[policyName] }
     : null;
-  const extraKeys: Array<{ key: string; limit: number }> = ipBucket ? [ipBucket] : [];
+  const extraKeys: Array<{ key: string; limit: number; gated?: boolean }> = ipBucket ? [ipBucket] : [];
 
   // 로그인은 IP를 분산해도 같은 계정을 계속 시도할 수 없도록 계정 단위 버킷을 더한다.
   if (policyName === "authLogin") {
     extraKeys.push({
       key: `account:${discriminator}`,
       limit: policy.limit * ACCOUNT_LIMIT_MULTIPLIER,
+      // 이미 거부된 시도가 계정 한도를 쓰면 다른 IP의 계정 주인까지 막힌다.
+      gated: true,
     });
   }
 

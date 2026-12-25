@@ -1,4 +1,4 @@
-import { lt, sql } from "drizzle-orm";
+import { lt, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 
 import { publicWriteRateLimits } from "@/db/schema";
 import {
@@ -51,7 +51,57 @@ export const ACCOUNT_LIMIT_MULTIPLIER = 3;
 
 type RateLimitDb = ReturnType<typeof getWorkerDb>;
 
-type BucketRequest = { actorKey: string; limit: number };
+/** gated 버킷은 같은 요청의 나머지(gate) 버킷이 모두 통과할 때만 소비한다. */
+type BucketRequest = { actorKey: string; limit: number; gated?: boolean };
+
+/**
+ * gate 버킷을 올린 결과에 상한 초과가 없을 때만 gated 버킷을 올린다.
+ * 왕복을 늘리지 않으려고 데이터 변경 CTE로 한 문장에 담는다. gated 행은 항상 마지막에 잠겨
+ * 동시 요청 사이에 잠금 순서가 엇갈리지 않는다.
+ */
+async function upsertGated(
+  db: RateLimitDb,
+  gateUpsert: SQLWrapper,
+  gates: BucketRequest[],
+  gatedRows: Array<typeof publicWriteRateLimits.$inferInsert>,
+  set: { count: SQL; expiresAt: Date; updatedAt: Date },
+) {
+  const table = publicWriteRateLimits;
+  const column = (target: { name: string }) => sql.identifier(target.name);
+  const columns = sql.join(
+    [table.scope, table.actorKey, table.bucketStartedAt, table.count, table.expiresAt, table.updatedAt].map(column),
+    sql`, `,
+  );
+  const rejected = sql.join(
+    gates.map((gate) => sql`(${column(table.actorKey)} = ${gate.actorKey} and ${column(table.count)} > ${gate.limit})`),
+    sql` or `,
+  );
+  const values = sql.join(
+    gatedRows.map(
+      (row) => sql`select ${row.scope}, ${row.actorKey}, ${sql.param(row.bucketStartedAt, table.bucketStartedAt)}::timestamptz, 1,
+        ${sql.param(row.expiresAt, table.expiresAt)}::timestamptz, ${sql.param(row.updatedAt, table.updatedAt)}::timestamptz
+        where not exists (select 1 from gate where ${rejected})`,
+    ),
+    sql` union all `,
+  );
+  const rows = await db.execute<{ actor_key: string; count: number; expires_at: string }>(sql`
+    with gate as (${gateUpsert.getSQL()}),
+    gated as (
+      insert into ${table} (${columns}) ${values}
+      on conflict (${column(table.scope)}, ${column(table.actorKey)}, ${column(table.bucketStartedAt)})
+      do update set ${column(table.count)} = ${set.count},
+        ${column(table.expiresAt)} = ${sql.param(set.expiresAt, table.expiresAt)},
+        ${column(table.updatedAt)} = ${sql.param(set.updatedAt, table.updatedAt)}
+      returning ${column(table.actorKey)}, ${column(table.count)}, ${column(table.expiresAt)}
+    )
+    select * from gate union all select * from gated`);
+
+  return [...rows].map((row) => ({
+    actorKey: row.actor_key,
+    count: Number(row.count),
+    expiresAt: new Date(row.expires_at),
+  }));
+}
 
 /**
  * 같은 정책의 여러 버킷(방문자 + IP + 추가 키)을 한 문장으로 올린다.
@@ -70,35 +120,41 @@ async function consumeBuckets(
   // 한 문장에서 같은 행을 두 번 수정할 수 없으므로 같은 키는 한 번만 보낸다.
   const unique = [...new Map(requests.map((request) => [request.actorKey, request])).values()];
 
-  const rows = await db
-    .insert(publicWriteRateLimits)
-    .values(
-      unique.map((request) => ({
-        scope: policy.scope,
-        actorKey: request.actorKey,
-        bucketStartedAt,
-        count: 1,
-        expiresAt,
-        updatedAt: now,
-      })),
-    )
-    .onConflictDoUpdate({
-      target: [
-        publicWriteRateLimits.scope,
-        publicWriteRateLimits.actorKey,
-        publicWriteRateLimits.bucketStartedAt,
-      ],
-      set: {
-        count: sql`${publicWriteRateLimits.count} + 1`,
-        expiresAt,
-        updatedAt: now,
-      },
-    })
-    .returning({
-      actorKey: publicWriteRateLimits.actorKey,
-      count: publicWriteRateLimits.count,
-      expiresAt: publicWriteRateLimits.expiresAt,
-    });
+  const toRow = (request: BucketRequest) => ({
+    scope: policy.scope,
+    actorKey: request.actorKey,
+    bucketStartedAt,
+    count: 1,
+    expiresAt,
+    updatedAt: now,
+  });
+  const onConflict = {
+    target: [
+      publicWriteRateLimits.scope,
+      publicWriteRateLimits.actorKey,
+      publicWriteRateLimits.bucketStartedAt,
+    ],
+    set: {
+      count: sql`${publicWriteRateLimits.count} + 1`,
+      expiresAt,
+      updatedAt: now,
+    },
+  };
+  const upsert = (buckets: BucketRequest[]) =>
+    db
+      .insert(publicWriteRateLimits)
+      .values(buckets.map(toRow))
+      .onConflictDoUpdate(onConflict)
+      .returning({
+        actorKey: publicWriteRateLimits.actorKey,
+        count: publicWriteRateLimits.count,
+        expiresAt: publicWriteRateLimits.expiresAt,
+      });
+  const gates = unique.filter((request) => !request.gated);
+  const gated = unique.filter((request) => request.gated);
+  const rows = gated.length
+    ? await upsertGated(db, upsert(gates), gates, gated.map(toRow), onConflict.set)
+    : await upsert(gates);
   const rowByKey = new Map(rows.map((row) => [row.actorKey, row]));
 
   return requests.map((request) => {
@@ -131,7 +187,7 @@ export async function consumeWorkerPersistentRateLimit(
   env: WorkerDatabaseBindings,
   policyName: RateLimitPolicyName,
   actor: WorkerPublicWriteActor,
-  options?: { extraKeys?: Array<{ key: string; limit: number }> },
+  options?: { extraKeys?: Array<{ key: string; limit: number; gated?: boolean }> },
 ): Promise<RateLimitResult | null> {
   if (!isWorkerDatabaseEnabled(env)) {
     return null;
@@ -155,6 +211,7 @@ export async function consumeWorkerPersistentRateLimit(
     ...extraKeys.map((extra) => ({
       actorKey: extra.key.slice(0, 160),
       limit: extra.limit,
+      gated: extra.gated,
     })),
   ]);
 
