@@ -16,27 +16,11 @@ Observable finish state:
 
 ## Active
 
-### Phase 1. 감사 1차 나머지 버그 수정
-
-각 slice는 실패하는 테스트를 먼저 추가하고, 서로 겹치지 않는 파일만 고친다.
-
-1. **인증과 요청 제한** (branch `claude/fix-round1-auth`)
-   - Files: `src/worker/auth/*`, `src/worker/abuse/*`, `src/worker/routes/auth-*.ts`, `src/worker/routes/telemetry.ts`, `src/worker/http/errors.ts`, `src/worker/http/urls.ts`, `src/lib/auth-navigation.ts`, `scripts/set-credentials-password.ts`
-   - Changes: 로그인 뒤 이동은 같은 출처만 허용하고, 비밀번호 계정에 소셜 계정을 자동 연결하지 않으며, 인증·방문 기록에 IP 상한을 두고, 오류 로그에서 요청 값을 뺀다. 비밀번호를 바꾸면 세션을 폐기한다.
-   - Verify: `npm run verify`, `INTEGRATION`
-   - Done: 각 항목의 회귀 테스트가 통과하고, 로그인 요청의 DB 구문 수가 늘지 않는다.
-2. **가격 데이터** (branch `claude/fix-round1-price`)
-   - Files: `src/worker/admin/admin-price-*.ts`, `src/worker/places/*`, `src/worker/services/price-report-*.ts`, `src/features/submission/*`, `src/client/features/map/PlaceCard.tsx`
-   - Changes: 같은 장소의 가격 변경을 순서대로 처리하고, 오래된 제보가 최신 가격을 덮지 않으며, 처리된 제보의 재제보를 받고, 가격 없는 장소를 0원으로 다루지 않는다. 가격 항목 수에 상한을 둔다.
-   - Verify: `npm run verify`, `INTEGRATION`
-   - Done: 동시 승인 반복 시험에서 대표 가격 오류와 deadlock이 0건이다.
-3. **백업과 DB 대상 보호** (branch `claude/fix-round1-ops`)
-   - Files: `deploy/vps/*`, `scripts/pull-vps-backup.sh`, `scripts/offsite-backup.sh`, `src/db/seed.ts`, `scripts/prepare-test-database.mjs`, `package.json`, `.github/workflows/ci.yml`
-   - Changes: 검증을 통과한 덤프만 최종 이름을 갖고, seed는 명시적 허용 없이는 실행되지 않으며, 권한 부여 대상 DB를 호출자가 정한다.
-   - Verify: `npm run verify`, `INTEGRATION`, `bash -n deploy/vps/*.sh scripts/*.sh`
-   - Done: 중간에 끊긴 덤프가 최신 백업으로 선택되지 않고, 허용 표시 없는 seed가 DB를 바꾸지 않는다.
+No active work
 
 ## Backlog
+- 가격 제보 승인 1건이 운영 왕복 지연에서 약 5초 걸리므로 승인 트랜잭션의 구문을 줄이기. `admin-price-review-repository.ts`의 조회와 갱신을 합치고, 왕복을 더한 로컬 프록시로 전후를 잰다
+- 배포 뒤 VPS에 `deploy/vps/backup.sh`와 `deploy/vps/grant-app-role.sh`를 다시 복사하고, 체크섬 없는 덤프와 각 app role의 DB별 권한 범위를 확인하기
 - 다음 배포 뒤 브라우저 주소창으로 `/api/docs`, `/robots.txt`, OAuth 시작 주소를 열고, 실제 NAVER 지도에서 장소 선택 뒤 상세 시트가 유지되는지 확인하기
 - 가격 제보(구문 4개)와 로그인이 staging에서도 1.3~1.5초라, 남은 구문 왕복과 Turnstile 검증 호출이 각각 얼마인지 구성 요소별로 재서 줄일 수 있는 것(`price_items` 조회와 insert 합치기 등)을 줄이기. 재측정은 `npm run deploy:staging` 후 `npm run measure:staging`(`deploy/vps/README.md` §6)
 - 사용자 작업이 필요한 운영 증적: 오프사이트 백업 개인키(`backups/offsite/age-identity.txt`)를 비밀번호 관리자 등 맥 밖에 보관(분실 시 KV 사본 복호화 불가), R2 활성화 후 오프사이트 대상을 KV에서 R2로 전환, 실제 Kakao/Naver 로그인 callback 확인, Cloudflare 알림 수신 확인
