@@ -206,10 +206,28 @@ test("client interaction performance baseline", async ({ page }) => {
       await page.getByTestId("map-refresh-button").click();
 
       await expect(page.locator('[data-marker-kind="cluster"]').first()).toBeVisible();
+
+      // 클릭 전부터 있던 마커로 통과하지 않도록, 클릭이 일으킨 응답에만 있는 마커를 기다린다.
+      const zoomedResponsePromise = page.waitForResponse((response) => {
+        const url = new URL(response.url());
+
+        return (
+          url.pathname === "/api/places/map" &&
+          Number(url.searchParams.get("zoom")) > 9
+        );
+      });
       await clickFirstViewportCluster(page);
-      await expect(
-        page.locator('[data-testid^="map-preview-marker-"]').first(),
-      ).toBeVisible();
+      const zoomedResponse = await zoomedResponsePromise;
+
+      expect(zoomedResponse.ok()).toBeTruthy();
+
+      const fixtureIds = new Set(clusterPayload.mapMarkers.map((marker) => marker.id));
+      const newMarker = ((await zoomedResponse.json()) as MapPlacesResponse).mapMarkers.find(
+        (marker) => !fixtureIds.has(marker.id),
+      );
+
+      expect(newMarker, "cluster click should load new markers").toBeDefined();
+      await expect(page.getByTestId(`map-preview-marker-${newMarker?.id}`)).toBeVisible();
     }),
   );
 
